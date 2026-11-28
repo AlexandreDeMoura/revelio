@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { ExtensionMessage, KnowledgeBase, WebviewMessage } from "../../src/messages";
 import { App } from "./app";
 import type { Host } from "./host";
+import type { OverviewView } from "./to-overview";
 
 afterEach(cleanup);
 
@@ -11,11 +12,13 @@ afterEach(cleanup);
 function fakeHost(saved?: string) {
   const sent: WebviewMessage[] = [];
   const listeners = new Set<(message: ExtensionMessage) => void>();
-  const kept = { flow: saved };
+  const kept: { flow?: string; overviewView?: OverviewView } = { flow: saved };
   const host: Host = {
     post: (message) => sent.push(message),
     savedFlow: () => kept.flow,
     saveFlow: (id) => (kept.flow = id),
+    savedOverviewView: () => kept.overviewView,
+    saveOverviewView: (view) => (kept.overviewView = view),
     onMessage: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -74,6 +77,7 @@ describe("App", () => {
     send({ type: "knowledgeBase", knowledgeBase: twoFlows });
     expect(heading()).toBe("pantry");
 
+    fireEvent.click(screen.getByRole("button", { name: /^Grocery list/ }));
     fireEvent.click(screen.getByRole("button", { name: /Remove an item/ }));
     expect(heading()).toBe("Remove an item");
     expect(screen.getByText("The goal of Remove an item.")).toBeTruthy();
@@ -89,6 +93,7 @@ describe("App", () => {
     expect(heading()).toBe("pantry");
     expect(kept.flow).toBeUndefined();
 
+    fireEvent.click(screen.getByRole("button", { name: /^Grocery list/ }));
     fireEvent.click(screen.getByRole("button", { name: /Add an item/ }));
     fireEvent.click(screen.getByRole("button", { name: "pantry" }));
     expect(heading()).toBe("pantry");
@@ -102,6 +107,62 @@ describe("App", () => {
     send({ type: "knowledgeBase", knowledgeBase: toWrite });
     expect(heading()).toBe("pantry");
     expect(screen.getByText(/No Flow is written yet/)).toBeTruthy();
+  });
+
+  it("asks the agent to map the app, and checks the knowledge base in the terminal", () => {
+    const { host, send, sent } = fakeHost();
+    const toWrite = kb({ "add-an-item": flow("Add an item", "list") });
+    toWrite.areas.list!.flows_to_write = { share: { name: "Share the list", is: "Gives it to the household." } };
+    render(<App host={host} />);
+    send({ type: "knowledgeBase", knowledgeBase: toWrite });
+
+    fireEvent.click(screen.getByRole("button", { name: "Map it with the agent" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check it in the terminal" }));
+
+    expect(sent).toContainEqual({ type: "askAgent", prompt: "/map-the-app" });
+    expect(sent).toContainEqual({ type: "openTerminal", command: "npx revelio-ai check" });
+  });
+
+  it("shows every Area closed at first, and keeps those the Builder opened while a Flow page shows", () => {
+    const { host, send } = fakeHost();
+    render(<App host={host} />);
+    send({ type: "knowledgeBase", knowledgeBase: twoFlows });
+    const grocery = () => screen.getByRole("button", { name: /^Grocery list/ });
+    expect(grocery().getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(grocery());
+    fireEvent.click(screen.getByRole("button", { name: /^Add an item/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+    expect(grocery().getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("keeps the view the Builder chose for the Overview", () => {
+    const { host, send, kept } = fakeHost();
+    render(<App host={host} />);
+    send({ type: "knowledgeBase", knowledgeBase: twoFlows });
+    fireEvent.click(screen.getByRole("button", { name: "List" }));
+    expect(kept.overviewView).toBe("list");
+  });
+
+  it("lists what changed in the knowledge base since the view opened, the newest first, even after a Flow page", () => {
+    const { host, send } = fakeHost();
+    render(<App host={host} />);
+    send({ type: "knowledgeBase", knowledgeBase: kb({ "add-an-item": flow("Add an item", "list") }) });
+    expect(screen.getByText(/Nothing has changed since you opened this view/)).toBeTruthy();
+
+    send({ type: "knowledgeBase", knowledgeBase: twoFlows });
+    const later = { ...twoFlows, flows: { ...twoFlows.flows, "add-an-item": flow("Add an item", "list", { goal: "Another goal." }) } };
+    send({ type: "knowledgeBase", knowledgeBase: later });
+
+    fireEvent.click(screen.getByRole("button", { name: /^Grocery list/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Remove an item/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+    const feed = within(screen.getByRole("region", { name: /Happening now/ })).getAllByRole("listitem");
+    expect(feed.map((item) => item.querySelector("span")?.textContent)).toEqual([
+      "Changed the Flow “Add an item”",
+      "Linked 1 Part to “Remove an item”",
+      "Saved the Flow “Remove an item”",
+    ]);
   });
 
   it("moves to the next Flow and back", () => {

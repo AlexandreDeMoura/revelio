@@ -1,0 +1,9 @@
+name: Deterministic Check
+is: Checks every file of knowledge-base/ without judgment, that it is well formed, that each Actor, Area, Flow, Flow to write and Part it names exists, that every Part is named by a Step, and that every Anchor points to a file and a symbol the code has, and names the file of each problem.
+anchors:
+  - label: The check of every file and every Anchor
+    at: src/deterministic-check.ts#runDeterministicCheck
+    side: backend
+  - label: The check command, and what it prints
+    at: src/cli.ts#check
+    side: backend

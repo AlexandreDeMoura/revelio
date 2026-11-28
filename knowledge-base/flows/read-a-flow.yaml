@@ -7,7 +7,7 @@ outcome: The Builder has read the Steps of the Flow's main path and of each of i
 preconditions:
   - flow: open-the-web-view
     so_that: The web view is open in the browser.
-  - flow_to_write: write-a-flow
+  - flow: write-a-flow
     so_that: At least one Flow is written.
 steps:
   - id: open

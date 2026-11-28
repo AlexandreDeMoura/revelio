@@ -1,5 +1,6 @@
 // The extension, as the webview talks to it. The page receives a Host, so tests can stand in for VS Code.
 import type { ExtensionMessage, WebviewMessage } from "../../src/messages";
+import type { OverviewView } from "./to-overview";
 
 export type Host = {
   post(message: WebviewMessage): void;
@@ -9,9 +10,12 @@ export type Host = {
   // when it showed the Overview.
   savedFlow(): string | undefined;
   saveFlow(id: string | undefined): void;
+  // How the Overview showed the app, kept the same way. Undefined until the Builder chose.
+  savedOverviewView(): OverviewView | undefined;
+  saveOverviewView(view: OverviewView): void;
 };
 
-type SavedState = { flow?: string };
+type SavedState = { flow?: string; overviewView?: OverviewView };
 
 // Given to the webview by VS Code. It can be called only once per page.
 declare function acquireVsCodeApi(): {
@@ -31,5 +35,7 @@ export function vscodeHost(): Host {
     },
     savedFlow: () => vscode.getState()?.flow,
     saveFlow: (flow) => vscode.setState({ ...vscode.getState(), flow }),
+    savedOverviewView: () => vscode.getState()?.overviewView,
+    saveOverviewView: (overviewView) => vscode.setState({ ...vscode.getState(), overviewView }),
   };
 }

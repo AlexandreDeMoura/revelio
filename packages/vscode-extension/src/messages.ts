@@ -40,8 +40,9 @@ export type WebviewMessage =
   | ({ type: "noteQaResult"; note: string } & QaStepRef)
   // Sets every QA Step of a path back to not checked.
   | { type: "resetQaResults"; flow: string; path: string }
-  // Opens a terminal in the app's folder.
-  | { type: "openTerminal" };
+  // Opens a terminal in the app's folder. With a command, opens it in the folder that has the
+  // Revelio package, and runs the command there.
+  | { type: "openTerminal"; command?: string };
 
 // From the extension to the webview.
 export type ExtensionMessage =

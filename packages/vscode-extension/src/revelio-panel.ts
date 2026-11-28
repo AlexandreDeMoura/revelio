@@ -90,7 +90,7 @@ export class RevelioPanel {
       case "openCommit":
         return void (root && openCommit(root, message.sha, message.files));
       case "openTerminal":
-        return openTerminal(root);
+        return openTerminal(root, message.command);
       case "recordQaResult":
       case "noteQaResult":
       case "resetQaResults":

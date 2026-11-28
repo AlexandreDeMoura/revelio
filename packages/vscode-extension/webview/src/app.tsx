@@ -1,17 +1,22 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FlowChange, KnowledgeBase, QaResult, QaResults } from "../../src/messages";
 import { FlowPage, type FlowActions, type FlowLink } from "./flow-page";
 import type { Host } from "./host";
+import { happenings, type Happening } from "./happening-now";
 import { OverviewPage } from "./overview-page";
 import { askPrompt, fixPrompt, flowOrder, toFlow } from "./to-flow";
-import { toOverview } from "./to-overview";
+import { checkCommand, toOverview, writePrompt, type OverviewView } from "./to-overview";
 
 // The knowledge base, or why there is none.
 type Received = { knowledgeBase: KnowledgeBase } | { error: string } | undefined;
 
+// Happening now keeps this many, the newest first.
+const FEED_KEPT = 50;
+
 // The Revelio view: the Overview of the knowledge base the extension sends, or the Flow page of
 // one of its Flows, shown again each time the extension sends it. A QA Result the Builder
-// records shows at once, before the extension sends the QA Results again.
+// records shows at once, before the extension sends the QA Results again. What changed in the
+// knowledge base since the view opened is kept for the Overview's Happening now.
 export function App({ host }: { host: Host }) {
   const [received, setReceived] = useState<Received>();
   const [changes, setChanges] = useState<Record<string, FlowChange> | null>();
@@ -19,10 +24,21 @@ export function App({ host }: { host: Host }) {
   const [chosen, setChosen] = useState<string | undefined>(() => host.savedFlow());
   // Null when results cannot be recorded; undefined until the extension has sent them.
   const [qaResults, setQaResults] = useState<QaResults | null>();
+  const [view, setView] = useState<OverviewView>(() => host.savedOverviewView() ?? "list");
+  const [feed, setFeed] = useState<Happening[]>([]);
+  // The Areas open in the Overview's list: none at first, so Happening now shows without a scroll.
+  const [openAreas, setOpenAreas] = useState<ReadonlySet<string>>(new Set());
+  // The knowledge base the extension sent last, to say what the next one changed.
+  const last = useRef<KnowledgeBase>(undefined);
 
   useEffect(() => {
     const stop = host.onMessage((message) => {
-      if (message.type === "knowledgeBase") setReceived({ knowledgeBase: message.knowledgeBase });
+      if (message.type === "knowledgeBase") {
+        const found = last.current ? happenings(last.current, message.knowledgeBase, Date.now()) : [];
+        last.current = message.knowledgeBase;
+        if (found.length) setFeed((was) => [...found.reverse(), ...was].slice(0, FEED_KEPT));
+        setReceived({ knowledgeBase: message.knowledgeBase });
+      }
       else if (message.type === "changes") setChanges(message.flows);
       else if (message.type === "qaResults") setQaResults(message.results);
       else setReceived({ error: message.message });
@@ -53,7 +69,29 @@ export function App({ host }: { host: Host }) {
   if (!flow) {
     const overview = toOverview(kb);
     if (overview.written === 0 && overview.toWrite === 0) return <Notice>No Flow is written yet.</Notice>;
-    return <OverviewPage overview={overview} actions={{ openFlow }} />;
+    return (
+      <OverviewPage
+        overview={overview}
+        view={view}
+        feed={feed}
+        openAreas={openAreas}
+        actions={{
+          openFlow,
+          toggleArea: (area) =>
+            setOpenAreas((was) => {
+              const now = new Set(was);
+              if (!now.delete(area)) now.add(area);
+              return now;
+            }),
+          showView: (chosen) => {
+            setView(chosen);
+            host.saveOverviewView(chosen);
+          },
+          askToMap: () => host.post({ type: "askAgent", prompt: writePrompt() }),
+          checkInTerminal: () => host.post({ type: "openTerminal", command: checkCommand }),
+        }}
+      />
+    );
   }
   const id = flow.id;
   const at = order.indexOf(id);

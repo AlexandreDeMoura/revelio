@@ -1,0 +1,13 @@
+name: Theme choice
+entity: true
+is: The theme the Builder picked for the web view, follow the system, light or dark, kept in this browser between visits, and dark when none is kept.
+anchors:
+  - label: The three themes a choice can be
+    at: view/view.js#THEMES
+    side: screen
+  - label: Reading the choice kept in this browser
+    at: view/view.js#savedTheme
+    side: screen
+  - label: Keeping a new choice
+    at: view/view.js#pickTheme
+    side: screen

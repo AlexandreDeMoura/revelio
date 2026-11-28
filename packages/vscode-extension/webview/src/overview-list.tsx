@@ -1,0 +1,144 @@
+// The Overview as a list: one row per Area, which opens on a click to show its written Flows,
+// each of which opens its Flow page, then its Flows to write by name. The list is also the
+// accessible version of the map.
+import { ChevronRight } from "./icons";
+import { plural } from "./text";
+import type { Overview, OverviewArea, OverviewFlow, OverviewFlowToWrite } from "./to-overview";
+
+// At most this many squares for a Flow's Parts: "N Parts" says how many there are.
+const PART_SQUARES = 6;
+
+export function OverviewList({
+  overview,
+  open,
+  onToggle,
+  onOpenFlow,
+}: {
+  overview: Overview;
+  // The ids of the Areas open. The others show only their row.
+  open: ReadonlySet<string>;
+  onToggle: (area: string) => void;
+  onOpenFlow: (id: string) => void;
+}) {
+  return (
+    <>
+      {overview.areas.map((area) => (
+        <AreaRows key={area.id} area={area} open={open.has(area.id)} onToggle={() => onToggle(area.id)} onOpenFlow={onOpenFlow} />
+      ))}
+      <ul aria-label="What the marks mean" className="overview-legend">
+        <li>
+          <span className="mark written" />
+          Flow written
+        </li>
+        <li>
+          <span className="mark to-write" />
+          Flow still to write
+        </li>
+        <li>
+          <span className="part-square" />
+          Part: the code that makes a Flow work
+        </li>
+      </ul>
+    </>
+  );
+}
+
+function AreaRows({
+  area,
+  open,
+  onToggle,
+  onOpenFlow,
+}: {
+  area: OverviewArea;
+  open: boolean;
+  onToggle: () => void;
+  onOpenFlow: (id: string) => void;
+}) {
+  const written = area.flows.length;
+  const meta = `${written} of ${written + area.toWrite.length} written`;
+  return (
+    <div className="list-area">
+      <button type="button" className="list-area-toggle" aria-expanded={open} onClick={onToggle}>
+        <ChevronRight className="chevron muted" />
+        <span className="list-area-name">{area.name}</span>
+        <span className="list-area-meta">{meta}</span>
+        <span role="img" aria-label={meta} className="list-area-bar">
+          {[...area.flows, ...area.toWrite].map((flow, i) => (
+            <span key={flow.id} className={i < written ? "written" : ""} />
+          ))}
+        </span>
+      </button>
+      {open && written + area.toWrite.length > 0 && (
+        <ul className="list-flows">
+          {area.flows.map((flow) => (
+            <li key={flow.id}>
+              <WrittenFlow flow={flow} onOpen={() => onOpenFlow(flow.id)} />
+            </li>
+          ))}
+          {area.toWrite.map((flow) => (
+            <li key={flow.id} className="list-flow">
+              <FlowToWrite flow={flow} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function WrittenFlow({ flow, onOpen }: { flow: OverviewFlow; onOpen: () => void }) {
+  const about = [
+    flow.actor,
+    ...(flow.needs.length ? [`needs ${quoted(flow.needs)} first`] : []),
+    ...(flow.neededBy.length ? [`needed before ${quoted(flow.neededBy)}`] : []),
+  ].join(" · ");
+  return (
+    <button type="button" className="list-flow" onClick={onOpen}>
+      <span className="mark written" />
+      <span className="list-flow-text">
+        <span className="list-flow-name">{flow.name}</span>
+        <span className="list-flow-about">{about}</span>
+      </span>
+      <span className="list-flow-end">
+        {flow.parts.length > 0 && (
+          <span className="list-flow-parts">
+            {flow.parts.slice(0, PART_SQUARES).map((part) => (
+              <span key={part} className="part-square" />
+            ))}
+            <span>{plural(flow.parts.length, "Part")}</span>
+          </span>
+        )}
+        <ChevronRight size={14} className="muted" />
+      </span>
+    </button>
+  );
+}
+
+function FlowToWrite({ flow }: { flow: OverviewFlowToWrite }) {
+  const depend =
+    flow.dependents === 0
+      ? ""
+      : flow.dependents === 1
+        ? " A written Flow already depends on it."
+        : ` ${flow.dependents} written Flows already depend on it.`;
+  return (
+    <>
+      <span className="mark to-write" />
+      <span className="list-flow-text">
+        <span className="list-flow-name to-write">
+          {flow.name}
+          {flow.startHere && <span className="start-here">Start here</span>}
+        </span>
+        <span className="list-flow-about">Still to write.{depend}</span>
+      </span>
+    </>
+  );
+}
+
+// “A”, “A” and “B”, “A”, “B” and 2 others.
+function quoted(names: string[]): string {
+  const q = (name: string) => `“${name}”`;
+  if (names.length === 1) return q(names[0]!);
+  if (names.length === 2) return `${q(names[0]!)} and ${q(names[1]!)}`;
+  return `${q(names[0]!)}, ${q(names[1]!)} and ${plural(names.length - 2, "other")}`;
+}

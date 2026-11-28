@@ -1,6 +1,6 @@
 # Plan: the Overview as a map or a list
 
-Status: in progress, milestones 1 and 2 done. Written on 19 November 2026. Card: [#17](https://github.com/AlexandreDeMoura/revelio/issues/17).
+Status: in progress, milestones 1 to 3 done. Written on 19 November 2026. Card: [#17](https://github.com/AlexandreDeMoura/revelio/issues/17).
 
 This plan replaces the Overview of commit `4d13206` with the design's two variants: a **map** of the app and a **list** of it. The design is in the canvas "Revelio VS Code extension" (`https://claude.ai/code/artifact/ac7760c4-4690-4a34-9445-bc0f041d8aa3`), artboards `MapOverview`, `MapNow`, `MapAfter`, `MapInIDE`, `ListNow`, `ListAfter` and `ListInIDE`. `MapOverview.dc.html` holds both views: its `view` tweak picks map or list, and its `stage` tweak plays a mapping session (before, live, after).
 
@@ -30,7 +30,7 @@ A dot and a heading, then one line of text. With what the view knows today, it s
 
 ### The list
 
-One row per Area, open at first, that closes and opens on a click. The Area row shows its name, "N of M written", and a small bar with one segment per Flow. Under it is one row per Flow:
+One row per Area, closed at first so that the cards show without a scroll, that opens and closes on a click. The view keeps the Areas open while a Flow page shows. The Area row shows its name, "N of M written", and a small bar with one segment per Flow. Under it is one row per Flow:
 
 - A **written Flow**: a filled ring, its name, then "<Actor> · needs “<Flow>” first" or "<Actor> · needed before “<Flow>”" when a precondition links it to another Flow. On the right are its Parts as small squares, "N Parts", and an arrow that opens its Flow page.
 - A **Flow to write**: a dashed ring and its name, with "Still to write." The one to start with has a **Start here** badge and "Still to write. A written Flow already depends on it." The design groups them as "4 Flows still to write". Since the knowledge base has their names, the list shows each one by name.
@@ -102,6 +102,7 @@ type Overview = {
 - **Check it in the terminal**: `openTerminal` gets an optional `command`. `src/actions.ts` then calls `terminal.sendText(command)` after `show()`. This is a small protocol change, which the Builder accepted.
 - **Happening now**, first version: the webview compares each knowledge base it receives with the one before, and lists "Saved the Flow “X”", "Changed the Flow “X”", "Removed the Flow “X”", "Linked N Parts to “X”" and "Added the Flow to write “X”" with the source "file". It lists only what changed since the view opened, so it starts empty. This needs no protocol change, and milestone 6 adds the agent's and the terminal's events.
 - The default view is the map, as in the design, once milestone 4 is done. Until then the switch shows only **List**.
+- Done: **Check it in the terminal** runs `npx revelio-ai check` in the folder that has the Revelio package, as milestone 0 says. `src/package-folder.ts` finds it: the app's folder, else the folder the Stop hook runs Revelio from (`.dogfood/` in this repo). **Happening now** shows the newest 5, and a toast at the bottom of the view says what just happened, for 6 seconds: clicking it scrolls to **Happening now**. **What to map next** says how many written Flows depend on each Flow to write it names, and "Every Flow is written." when none is left.
 
 ### 4. The map
 

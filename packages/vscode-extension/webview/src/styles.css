@@ -1231,14 +1231,23 @@ kbd {
 .overview {
   max-width: 780px;
   margin: 0 auto;
-  padding: 32px 32px 64px;
+  padding: 28px 32px 64px;
   box-sizing: border-box;
 }
 
 .overview-header {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.overview-title {
+  display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .overview-eyebrow {
@@ -1255,12 +1264,9 @@ kbd {
 }
 
 .overview-summary {
+  margin-top: 4px;
   font-size: 15px;
   color: var(--rv-fg-muted);
-}
-
-.overview-header h1 + .overview-summary {
-  margin-top: 10px;
 }
 
 .overview-summary strong {
@@ -1269,8 +1275,9 @@ kbd {
 }
 
 .overview-progress {
-  margin-top: 10px;
-  max-width: 420px;
+  margin-top: 4px;
+  width: 360px;
+  max-width: 100%;
   display: flex;
   gap: 3px;
 }
@@ -1287,97 +1294,463 @@ kbd {
   background: var(--rv-fg);
 }
 
-.overview-areas {
-  margin-top: 36px;
+.overview-views {
+  display: flex;
+  padding: 2px;
+  background: var(--rv-bg-sunken);
+  border: 1px solid var(--rv-border);
+  border-radius: 6px;
 }
 
-.overview-areas-head {
+.overview-views button {
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 4px;
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 8px;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--rv-fg-muted);
+}
+
+.overview-views button[aria-pressed="true"] {
+  background: var(--rv-input-bg);
+  color: var(--rv-fg-strong);
+}
+
+/* The map or the list, in one frame: a status line, then the app, then what the marks mean. */
+.overview-panel {
+  margin-top: 24px;
+  background: var(--rv-bg-sunken);
+  border: 1px solid var(--rv-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.overview-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 9px 14px;
   border-bottom: 1px solid var(--rv-border);
   font-size: 12px;
 }
 
-.overview-areas-head h2 {
-  font-size: 13px;
+.overview-status h2 {
+  font-size: 12px;
   font-weight: 600;
   color: var(--rv-fg-strong);
 }
 
-.overview-area {
-  border-bottom: 1px solid var(--rv-border);
+.overview-status-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--rv-passed);
 }
 
-.overview-area-toggle {
+/* A Flow's mark: filled when written, a dashed ring when still to write. A Part is a small square. */
+.mark {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border-radius: 5px;
+}
+
+.mark.written {
+  background: var(--rv-fg);
+  border: 1.5px solid var(--rv-fg);
+}
+
+.mark.to-write {
+  border: 1.5px dashed var(--rv-fg-muted);
+}
+
+.part-square {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 1.5px;
+  background: var(--rv-fg-muted);
+}
+
+.list-area + .list-area {
+  border-top: 1px solid var(--rv-border);
+}
+
+.list-area-toggle {
   width: 100%;
   box-sizing: border-box;
-  padding: 12px 4px;
+  padding: 12px 14px 8px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 10px;
   text-align: left;
 }
 
-.overview-area-toggle .chevron {
+.list-area-toggle .chevron {
   flex: none;
-  transition: transform 0.15s;
+  transition: transform 0.2s;
 }
 
-.overview-area-toggle[aria-expanded="true"] .chevron {
+.list-area-toggle[aria-expanded="true"] .chevron {
   transform: rotate(90deg);
 }
 
-.overview-area-name {
+.list-area-name {
   font-size: 14px;
   font-weight: 600;
   color: var(--rv-fg-strong);
 }
 
-.overview-area-meta {
-  margin-left: auto;
+.list-area-meta {
   font-size: 12px;
   color: var(--rv-fg-muted);
 }
 
-.overview-flows {
-  margin: 0 0 10px;
-  padding: 0 0 0 24px;
+.list-area-bar {
+  margin-left: auto;
+  width: 120px;
+  display: flex;
+  gap: 2px;
+}
+
+.list-area-bar span {
+  flex: 1;
+  min-width: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--rv-border-strong);
+}
+
+.list-area-bar span.written {
+  background: var(--rv-fg);
+}
+
+.list-flows {
+  margin: 0;
+  padding: 0 8px 10px 30px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.list-flow {
+  width: 100%;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-items: start;
+  padding: 8px 10px;
+  border-radius: 4px;
+  text-align: left;
+}
+
+li.list-flow {
+  grid-template-columns: 16px minmax(0, 1fr);
+}
+
+button.list-flow:hover {
+  background: var(--rv-hover);
+}
+
+.list-flow .mark {
+  margin-top: 5px;
+}
+
+.list-flow-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.list-flow-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 14px;
+  color: var(--rv-fg-strong);
+}
+
+.list-flow-name.to-write {
+  color: var(--rv-fg);
+}
+
+.list-flow-about {
+  font-size: 12px;
+  color: var(--rv-fg-muted);
+}
+
+.start-here {
+  padding: 0 6px;
+  border: 1px solid var(--rv-border-strong);
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--rv-fg-strong);
+}
+
+.list-flow-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 3px;
+}
+
+.list-flow-parts {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--rv-fg-muted);
+}
+
+.list-flow-parts > span:last-child {
+  margin-left: 3px;
+}
+
+.overview-legend {
+  margin: 0;
+  padding: 10px 14px;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  border-top: 1px solid var(--rv-border);
+  font-size: 11px;
+  color: var(--rv-fg-muted);
+}
+
+.overview-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.overview-legend .mark {
+  width: 9px;
+  height: 9px;
+}
+
+.overview-cards {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.overview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  background: var(--rv-bg-sunken);
+  border: 1px solid var(--rv-border);
+  border-radius: 6px;
+}
+
+.overview-card h2 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rv-fg-strong);
+}
+
+.next-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.next-list li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 10px;
+}
+
+.next-list .mark {
+  margin-top: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+}
+
+.next-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.next-name {
+  font-size: 14px;
+  color: var(--rv-fg-strong);
+}
+
+.next-name .muted {
+  font-size: 12px;
+}
+
+.next-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.next-handed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--rv-fg-muted);
+}
+
+.next-foot {
+  font-size: 12px;
+}
+
+.next-foot code {
+  white-space: nowrap;
+}
+
+.overview-card h2.feed-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.feed-title .muted {
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.feed {
+  margin: 0;
+  padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.overview-flow {
-  width: 100%;
-  box-sizing: border-box;
+.feed li {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto 16px;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
   gap: 10px;
-  align-items: center;
-  padding: 7px 8px;
+  align-items: start;
+  margin: 0 -8px;
+  padding: 6px 8px;
   border-radius: 4px;
+  color: var(--rv-fg-muted);
+}
+
+.feed li svg {
+  margin-top: 2px;
+}
+
+.feed li.newest {
+  color: var(--rv-fg-strong);
+  animation: feed-new 1.8s ease-out;
+}
+
+.feed-when {
+  padding-top: 2px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* What just happened lights up, then fades. */
+@keyframes feed-new {
+  from {
+    background: color-mix(in srgb, var(--rv-accent) 18%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+/* Happening now is reached from the toast: no ring on a card the Builder did not tab to. */
+.overview-card:focus {
+  outline: none;
+}
+
+/* Says at the bottom of the screen what just happened. Clicking it goes to Happening now. */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 10;
+  transform: translateX(-50%);
+  max-width: min(560px, calc(100vw - 32px));
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--vscode-notifications-border, var(--rv-border-strong));
+  border-radius: 6px;
+  background: var(--vscode-notifications-background, var(--rv-input-bg));
+  color: var(--vscode-notifications-foreground, var(--rv-fg));
+  box-shadow: 0 4px 16px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36));
   text-align: left;
+  animation: toast-in 0.2s ease-out;
 }
 
-button.overview-flow:hover {
-  background: var(--rv-hover);
+.toast strong {
+  flex: none;
+  font-weight: 600;
+  color: var(--rv-fg-strong);
 }
 
-.overview-flow-name {
-  font-size: 14px;
+.toast-text {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.overview-flow-actor {
-  font-size: 12px;
-  color: var(--rv-fg-muted);
+.toast-go {
+  flex: none;
+  color: var(--rv-link);
 }
 
-.overview-flow.to-write {
-  grid-template-columns: 16px minmax(0, 1fr);
-  color: var(--rv-fg-muted);
+.toast:hover .toast-go {
+  text-decoration: underline;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feed li.newest {
+    animation: none;
+  }
+
+  .toast {
+    animation: none;
+  }
+
+  .list-area-toggle .chevron {
+    transition: none;
+  }
 }

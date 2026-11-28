@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Happening } from "./happening-now";
 import { OverviewPage, type OverviewActions } from "./overview-page";
 import type { Overview } from "./to-overview";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const written = (id: string, name: string) => ({ id, name, actor: "Cook", parts: [], needs: [], neededBy: [] });
-const toWrite = (id: string, startHere = false) => ({ id, name: id, is: `${id}.`, dependents: startHere ? 1 : 0, startHere });
+const toWrite = (id: string, name: string, dependents = 0, startHere = false) => ({ id, name, is: `${name}.`, dependents, startHere });
 
 const overview: Overview = {
   app: "pantry",
@@ -17,7 +21,7 @@ const overview: Overview = {
     {
       id: "list",
       name: "Grocery list",
-      toWrite: ["sort", "print", "scan", "reorder"].map((id) => toWrite(id)),
+      toWrite: ["Sort", "Print", "Scan", "Reorder"].map((name) => toWrite(name.toLowerCase(), name)),
       flows: [
         written("add-an-item", "Add an item to the list"),
         written("share", "Share the list with the household"),
@@ -25,64 +29,192 @@ const overview: Overview = {
       ],
     },
     { id: "account", name: "Account", toWrite: [], flows: [written("sign-up", "Sign up with an email")] },
-    { id: "meals", name: "Meal plan", toWrite: [toWrite("plan-meals", true)], flows: [] },
+    { id: "meals", name: "Meal plan", toWrite: [toWrite("plan-meals", "Plan the week’s meals", 1, true)], flows: [] },
   ],
-  next: { flowsToWrite: [{ ...toWrite("plan-meals", true), area: "Meal plan" }], areasLeft: [{ area: "Grocery list", toWrite: 4 }] },
+  next: {
+    flowsToWrite: [{ ...toWrite("plan-meals", "Plan the week’s meals", 1, true), area: "Meal plan" }],
+    areasLeft: [{ area: "Grocery list", toWrite: 4 }],
+  },
   links: [],
 };
 
-function page(shown: Overview = overview) {
-  const actions: OverviewActions = { openFlow: vi.fn() };
-  return { ...render(<OverviewPage overview={shown} actions={actions} />), actions };
+const now = Date.parse("2026-11-28T12:00:00Z");
+
+function page({ shown = overview, feed = [] as Happening[], open = [] as string[] } = {}) {
+  const actions: OverviewActions = {
+    openFlow: vi.fn(),
+    showView: vi.fn(),
+    toggleArea: vi.fn(),
+    askToMap: vi.fn(),
+    checkInTerminal: vi.fn(),
+  };
+  const shownWith = (later: Happening[]) => (
+    <OverviewPage overview={shown} view="list" feed={later} now={now} openAreas={new Set(open)} actions={actions} />
+  );
+  const rendered = render(shownWith(feed));
+  // Shows the page again with what happened since.
+  const happen = (later: Happening[]) => rendered.rerender(shownWith(later));
+  return { ...rendered, actions, happen };
 }
 
-const text = (element: Element | null) => element?.textContent?.replace(/\s+/g, " ").trim();
+const saved: Happening = { text: "Saved the Flow “Plan the week’s meals”", source: "file", at: now };
+const linked: Happening = { text: "Linked 2 Parts to “Plan the week’s meals”", source: "file", at: now };
+
+// The text of an element, with a space between the texts of its elements, as the page shows them.
+function text(element: Element | null): string {
+  const walker = document.createTreeWalker(element!, NodeFilter.SHOW_TEXT);
+  const pieces: string[] = [];
+  while (walker.nextNode()) pieces.push(walker.currentNode.textContent ?? "");
+  return pieces.join(" ").replace(/\s+/g, " ").trim();
+}
 
 describe("OverviewPage", () => {
   it("names the app and says how far the map has come", () => {
     page();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("pantry");
-    expect(screen.getByText(/are written\./).textContent).toBe("4 Flows are written. 5 more are waiting to be written.");
-    expect(screen.getByRole("img", { name: "4 of 9 Flows written" })).toBeTruthy();
+    expect(text(screen.getByText(/are written\./))).toBe("4 of 9 Flows are written. 5 more are waiting to be written.");
+    expect(screen.getByRole("img", { name: "4 of 9 Flows written" }).children).toHaveLength(9);
   });
 
   it("says when no Flow is written yet", () => {
-    page({ ...overview, written: 0, areas: [{ id: "meals", name: "Meal plan", toWrite: [toWrite("plan-meals")], flows: [] }] });
-    expect(screen.getByText(/No Flow is written yet/).textContent).toBe("No Flow is written yet. 5 are waiting to be written.");
+    page({ shown: { ...overview, written: 0, areas: [overview.areas[2]!] } });
+    expect(text(screen.getByText(/No Flow is written yet/))).toBe("No Flow is written yet. 5 are waiting to be written.");
   });
 
-  it("has no last commit, no Still to write, no Read it again and no words: the map or the list takes their place", () => {
-    page();
-    expect(screen.queryByRole("region", { name: "In the last commit" })).toBeNull();
-    expect(screen.queryByRole("region", { name: "Still to write" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Read it again" })).toBeNull();
-    expect(screen.queryByText(/Knowledge base read/)).toBeNull();
-    expect(screen.queryByText(/changed on your computer/)).toBeNull();
-    expect(screen.queryByText("Get to know the words")).toBeNull();
-  });
-
-  it("lists the Areas with their Flows, and opens a Flow", () => {
+  it("shows the list, the only view until the map is there, and keeps it when it is chosen", () => {
     const { actions } = page();
-    const areas = screen.getByRole("region", { name: "Areas" });
-    expect(text(areas)).toContain("3 Areas · 9 Flows");
-    expect(within(within(areas).getByRole("button", { name: /Grocery list/ })).getByText("3 written · 4 to write")).toBeTruthy();
-    expect(within(within(areas).getByRole("button", { name: /Account/ })).getByText("1 written")).toBeTruthy();
-    expect(within(within(areas).getByRole("button", { name: /Meal plan/ })).getByText("0 written · 1 to write")).toBeTruthy();
-    expect(within(areas).getByText("4 Flows still to write")).toBeTruthy();
-    expect(within(areas).getByText("1 Flow still to write")).toBeTruthy();
+    const views = screen.getByRole("group", { name: "How to show the Overview" });
+    expect(within(views).getAllByRole("button").map((button) => [button.textContent, button.getAttribute("aria-pressed")])).toEqual([
+      ["List", "true"],
+    ]);
+    fireEvent.click(within(views).getByRole("button", { name: "List" }));
+    expect(actions.showView).toHaveBeenCalledWith("list");
+    expect(screen.getByRole("button", { name: /^Grocery list/ })).toBeTruthy();
+  });
 
-    fireEvent.click(within(areas).getByRole("button", { name: /Sign up with an email/ }));
+  it("says it is live, watching knowledge-base/", () => {
+    page();
+    expect(text(screen.getByRole("status"))).toBe("Live Watching knowledge-base/. Changes show up here the moment they are saved.");
+  });
+
+  it("shows open only the Areas it is given open, and opens one on a click", () => {
+    const { actions } = page({ open: ["account"] });
+    expect(screen.queryByRole("button", { name: /^Add an item to the list/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Grocery list/ }));
+    expect(actions.toggleArea).toHaveBeenCalledWith("list");
+    fireEvent.click(screen.getByRole("button", { name: /^Sign up with an email/ }));
     expect(actions.openFlow).toHaveBeenCalledWith("sign-up");
   });
 
-  it("closes an Area and opens it again", () => {
+  it("says what to map next: the Flow to write to start with, then what each Area has left", () => {
     page();
-    const list = screen.getByRole("button", { name: /Grocery list/ });
-    expect(list.getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(list);
-    expect(list.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByRole("button", { name: /Add an item to the list/ })).toBeNull();
-    fireEvent.click(list);
-    expect(screen.getByRole("button", { name: /Add an item to the list/ })).toBeTruthy();
+    const next = screen.getByRole("region", { name: "What to map next" });
+    expect(within(next).getAllByRole("listitem").map(text)).toEqual([
+      "Plan the week’s meals · Meal plan Start here: a written Flow already depends on it.",
+      "4 Flows · Grocery list Still to write.",
+    ]);
+    expect(text(next)).toContain("The agent runs /map-the-app . The terminal runs npx revelio-ai check .");
+  });
+
+  it("says how many written Flows depend on each Flow to write it names", () => {
+    const flowsToWrite = [
+      { ...toWrite("share", "Share the list", 3, true), area: "Grocery list" },
+      { ...toWrite("plan-meals", "Plan the week’s meals", 1), area: "Meal plan" },
+    ];
+    page({ shown: { ...overview, next: { flowsToWrite, areasLeft: [] } } });
+    const next = screen.getByRole("region", { name: "What to map next" });
+    expect(within(next).getAllByRole("listitem").map(text)).toEqual([
+      "Share the list · Grocery list Start here: 3 written Flows already depend on it.",
+      "Plan the week’s meals · Meal plan A written Flow already depends on it.",
+    ]);
+  });
+
+  it("hands the mapping to the agent, then says so", () => {
+    const { actions } = page();
+    fireEvent.click(screen.getByRole("button", { name: "Map it with the agent" }));
+    expect(actions.askToMap).toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Map it with the agent" })).toBeNull();
+    expect(screen.getByText("Handed to the agent: send it from the chat.")).toBeTruthy();
+  });
+
+  it("checks the knowledge base in the terminal", () => {
+    const { actions } = page();
+    fireEvent.click(screen.getByRole("button", { name: "Check it in the terminal" }));
+    expect(actions.checkInTerminal).toHaveBeenCalled();
+  });
+
+  it("has nothing to map once every Flow is written, and still checks it in the terminal", () => {
+    page({ shown: { ...overview, toWrite: 0, areas: [overview.areas[1]!], next: { flowsToWrite: [], areasLeft: [] } } });
+    const next = screen.getByRole("region", { name: "What to map next" });
+    expect(within(next).getByText("Every Flow is written.")).toBeTruthy();
+    expect(within(next).queryByRole("button", { name: "Map it with the agent" })).toBeNull();
+    expect(within(next).getByRole("button", { name: "Check it in the terminal" })).toBeTruthy();
+    expect(text(next)).toContain("The terminal runs npx revelio-ai check .");
+    expect(text(next)).not.toContain("/map-the-app");
+  });
+
+  it("says nothing has happened since the view opened", () => {
+    page();
+    const feed = screen.getByRole("region", { name: /Happening now/ });
+    expect(text(feed)).toBe(
+      "Happening now watching knowledge-base/ Nothing has changed since you opened this view. When the agent or the terminal saves a Flow, it shows up here at once.",
+    );
+  });
+
+  it("lists what happened, as given, with how long ago, five at most", () => {
+    const feed: Happening[] = [
+      { text: "Linked 2 Parts to “Plan the week’s meals”", source: "file", at: now - 1_000 },
+      { text: "Saved the Flow “Plan the week’s meals”", source: "file", at: now - 12_000 },
+      ...["One", "Two", "Three", "Four"].map((name) => ({ text: `Changed the Flow “${name}”`, source: "file" as const, at: now - 600_000 })),
+    ];
+    page({ feed });
+    const items = within(screen.getByRole("region", { name: /Happening now/ })).getAllByRole("listitem").map(text);
+    expect(items).toEqual([
+      "Linked 2 Parts to “Plan the week’s meals” now",
+      "Saved the Flow “Plan the week’s meals” 12s ago",
+      "Changed the Flow “One” 10 min ago",
+      "Changed the Flow “Two” 10 min ago",
+      "Changed the Flow “Three” 10 min ago",
+    ]);
+  });
+
+  it("shows a toast with what just happened, and takes the Builder to Happening now when clicked", () => {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    const { happen } = page();
+    expect(screen.queryByRole("button", { name: /^Happening now:/ })).toBeNull();
+
+    happen([saved]);
+    const toast = screen.getByRole("button", { name: /^Happening now:/ });
+    expect(text(toast)).toBe("Happening now: Saved the Flow “Plan the week’s meals” See it");
+
+    fireEvent.click(toast);
+    const feed = screen.getByRole("region", { name: /Happening now/ });
+    expect(scrolled.mock.contexts[0]).toBe(feed);
+    expect(document.activeElement).toBe(feed);
+    expect(screen.queryByRole("button", { name: /^Happening now:/ })).toBeNull();
+  });
+
+  it("says how many more things happened at once", () => {
+    const { happen } = page();
+    happen([linked, saved]);
+    expect(text(screen.getByRole("button", { name: /^Happening now:/ }))).toBe(
+      "Happening now: Linked 2 Parts to “Plan the week’s meals” and 1 more See it",
+    );
+  });
+
+  it("shows no toast for what happened before the page opened", () => {
+    page({ feed: [saved] });
+    expect(screen.queryByRole("button", { name: /^Happening now:/ })).toBeNull();
+  });
+
+  it("takes the toast away after a few seconds", () => {
+    vi.useFakeTimers();
+    const { happen } = page();
+    happen([saved]);
+    act(() => vi.advanceTimersByTime(5_000));
+    expect(screen.getByRole("button", { name: /^Happening now:/ })).toBeTruthy();
+    act(() => vi.advanceTimersByTime(1_500));
+    expect(screen.queryByRole("button", { name: /^Happening now:/ })).toBeNull();
   });
 });

@@ -4,6 +4,7 @@ import nodePath from "node:path";
 import * as vscode from "vscode";
 import { anchorTarget, definitionOffset } from "./anchor-target";
 import { commitChanges, fileAt } from "./commit-changes";
+import { packageFolder } from "./package-folder";
 
 // Opens beside the view the place `at` names, at its symbol when it names one.
 export async function openAnchor(appRoot: string, at: string): Promise<void> {
@@ -83,9 +84,13 @@ async function focusBeside(): Promise<void> {
   }
 }
 
-// Opens a terminal in the app's folder, or in VS Code's own folder when none is open.
-export function openTerminal(appRoot: string | undefined): void {
-  vscode.window.createTerminal({ name: "Revelio", ...(appRoot && { cwd: appRoot }) }).show();
+// Opens a terminal in the app's folder, or in VS Code's own folder when none is open. With a
+// command, opens it in the folder that has the Revelio package, and runs the command there.
+export function openTerminal(appRoot: string | undefined, command?: string): void {
+  const cwd = appRoot && (command ? packageFolder(appRoot) : appRoot);
+  const terminal = vscode.window.createTerminal({ name: "Revelio", ...(cwd && { cwd }) });
+  terminal.show();
+  if (command) terminal.sendText(command);
 }
 
 const claudeCode = "anthropic.claude-code";
