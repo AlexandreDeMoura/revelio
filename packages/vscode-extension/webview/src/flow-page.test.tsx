@@ -233,6 +233,7 @@ describe("FlowPage", () => {
     expect(options[2]!.textContent).toContain("The phone is offline");
     expect(options[2]!.textContent).not.toContain("The second phone has no network.");
     expect(options[2]!.textContent).toContain("2 Steps · leaves at Step 2");
+    expect(within(pathMenu()).queryByText("Main path", { selector: "p" })).toBeNull();
   });
 
   it("shows the Variant chosen: the Steps it shares, where it leaves the main path, and how it ends", () => {
@@ -264,7 +265,8 @@ describe("FlowPage", () => {
     page();
     choosePath(/The phone is offline/);
     choosePath(/^Main path/);
-    expect(picker().textContent).toContain("Follow the main path");
+    expect(picker().textContent).toContain("Main path");
+    expect(picker().textContent).not.toContain("Follow the main path");
     expect(steps()).toHaveLength(3);
   });
 

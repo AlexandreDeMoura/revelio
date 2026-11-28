@@ -419,6 +419,7 @@ kbd {
   top: calc(100% + 4px);
   left: 0;
   width: min(440px, calc(100vw - 32px));
+  min-width: 100%;
   max-height: min(440px, 60vh);
   overflow-y: auto;
   box-sizing: border-box;
@@ -429,27 +430,25 @@ kbd {
   box-shadow: 0 8px 24px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36));
 }
 
+/* "Variants" and how many, under a line that sets them apart from the main path. */
 .path-heading {
   display: flex;
   justify-content: space-between;
-  padding: 6px 8px 4px;
+  margin: 4px -4px 0;
+  padding: 10px 12px 4px;
+  border-top: 1px solid var(--rv-border);
   font-size: 11px;
   font-weight: 600;
   color: var(--rv-fg-muted);
 }
 
-.path-heading.variants {
-  margin-top: 4px;
-  padding-top: 8px;
-  border-top: 1px solid var(--rv-border);
-}
-
+/* Every path has the same height and look; the path shown has only its check and an accent icon. */
 .path-option {
   display: flex;
   align-items: flex-start;
   gap: 10px;
   width: 100%;
-  padding: 8px;
+  padding: 6px 8px;
   border-radius: 4px;
   text-align: left;
 }
@@ -463,9 +462,9 @@ kbd {
   background: var(--rv-hover);
 }
 
-.path-option[aria-pressed="true"] {
-  background: var(--vscode-list-activeSelectionBackground, rgba(0, 120, 212, 0.16));
-  color: var(--vscode-list-activeSelectionForeground, inherit);
+.path-option[aria-pressed="true"] > svg,
+.path-option-check {
+  color: var(--rv-accent);
 }
 
 .path-option:focus-visible {

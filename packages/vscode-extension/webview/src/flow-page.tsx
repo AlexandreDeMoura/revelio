@@ -289,8 +289,8 @@ function PathPicker({ paths, shown, onChoose }: { paths: Path[]; shown: Path; on
         onClick={() => setExpanded((was) => !was)}
       >
         {isMain ? <ArrowDown className="muted" /> : <Fork className="muted" />}
-        <span className="path-kind">{isMain ? "Main path" : "Variant"}</span>
-        <span className="path-name path-shown">{isMain ? "Follow the main path" : shown.name}</span>
+        {!isMain && <span className="path-kind">Variant</span>}
+        <span className="path-name path-shown">{shown.name}</span>
         {variants > 0 && <span className="count">{plural(variants, "Variant")}</span>}
         <ChevronDown className="chevron" />
       </button>
@@ -307,11 +307,10 @@ function PathPicker({ paths, shown, onChoose }: { paths: Path[]; shown: Path; on
             }
           }}
         >
-          <p className="path-heading">Main path</p>
           {option(paths[0]!)}
           {variants > 0 && (
             <>
-              <p className="path-heading variants">
+              <p className="path-heading">
                 Variants <span>{variants}</span>
               </p>
               {paths.slice(1).map(option)}

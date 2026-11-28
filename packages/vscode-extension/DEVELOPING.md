@@ -87,7 +87,7 @@ One checklist per thing the view does. Run them in the installed extension (see 
 - [ ] The breadcrumb names the app, the Area and the Flow.
 - [ ] The Flow page shows the Flow's goal, Actor, Trigger, what comes before it, its Steps and its Outcome, as the Flow file says. A Flow named under "Before it starts" opens when clicked.
 - [ ] The header says "Last changed in" with the commit and how long ago, and "Changes not committed" when code one of the Flow's Anchors points to has changes not yet committed.
-- [ ] The path picker lists the main path and the Variants, each with only its name and its Steps (how many, and where a Variant leaves the main path). Choosing a Variant shows its Steps and Outcome; a Variant link under a Step does the same.
+- [ ] The path picker shows "Main path", or "Variant" and the Variant's name. Its menu lists the main path first, then "Variants" under a line, each with only its name and its Steps (how many, and where a Variant leaves the main path). All rows have the same height; the path shown has a check and no filled background. Choosing a Variant shows its Steps and Outcome; a Variant link under a Step does the same.
 - [ ] Clicking a Part opens it under its Step; clicking it again closes it.
 
 ### Check by hand
