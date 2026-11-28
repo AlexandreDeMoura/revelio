@@ -37,8 +37,6 @@ const kb: KnowledgeBase = {
   parts: {},
 };
 
-const now = Date.parse("2026-11-19T12:00:00Z");
-
 describe("toOverview", () => {
   it("counts the Flows written and the Flows to write", () => {
     const overview = toOverview(kb);
@@ -76,25 +74,8 @@ describe("toOverview", () => {
     ]);
   });
 
-  it("counts the Flows whose code has changes not committed", () => {
-    const changes = { "add-an-item": { uncommitted: true }, "sign-up": { uncommitted: false }, gone: { uncommitted: true } };
-    expect(toOverview(kb, changes).uncommitted).toBe(1);
-  });
-
-  it("says what the last commit changed, once git has said", () => {
-    expect(toOverview(kb).lastCommit).toBeUndefined();
-    const lastCommit = { sha: "e94d1c7a2b", subject: "Parse", date: "2026-11-19T10:00:00Z", flows: ["check-off", "gone"] };
-    expect(toOverview(kb, {}, lastCommit, now).lastCommit).toEqual({
-      sha: "e94d1c7a2b",
-      short: "e94d1c7",
-      subject: "Parse",
-      ago: "2 hours ago",
-      flows: [{ id: "check-off", name: "Check off an item" }],
-    });
-  });
-
-  it("gives an Area of areas.yaml as an example of what an Area is", () => {
-    expect(toOverview(kb).areaExamples).toEqual(["Grocery list", "Account"]);
+  it("gives the Overview no commit, no changes not committed and no examples of an Area", () => {
+    expect(Object.keys(toOverview(kb)).sort()).toEqual(["app", "areas", "toWrite", "waited", "written"]);
   });
 });
 

@@ -104,27 +104,6 @@ describe("App", () => {
     expect(screen.getByText(/No Flow is written yet/)).toBeTruthy();
   });
 
-  it("asks the extension to read the knowledge base again, to show a commit, and the agent to write the Flows to write", () => {
-    const { host, send, sent } = fakeHost();
-    const toWrite = kb({ "add-an-item": flow("Add an item", "list") });
-    toWrite.areas.list!.flows_to_write = { share: { name: "Share the list", is: "Gives it to the household." } };
-    render(<App host={host} />);
-    send({ type: "knowledgeBase", knowledgeBase: toWrite });
-    send({
-      type: "changes",
-      flows: {},
-      lastCommit: { sha: "e94d1c7a2b", subject: "chore: release", date: new Date().toISOString(), flows: ["add-an-item"] },
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: "Read it again" }));
-    fireEvent.click(screen.getByRole("button", { name: "e94d1c7" }));
-    fireEvent.click(screen.getByRole("button", { name: "Write them with the agent" }));
-
-    expect(sent).toContainEqual({ type: "readAgain" });
-    expect(sent).toContainEqual({ type: "openCommit", sha: "e94d1c7a2b", files: [] });
-    expect(sent).toContainEqual({ type: "askAgent", prompt: "/map-the-app" });
-  });
-
   it("moves to the next Flow and back", () => {
     const { host, send } = fakeHost("add-an-item");
     render(<App host={host} />);

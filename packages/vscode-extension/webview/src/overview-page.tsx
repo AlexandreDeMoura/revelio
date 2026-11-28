@@ -1,38 +1,20 @@
 // The Overview: the app in plain words. How many Flows are written and how many are still to
-// write, what the last commit changed, what to write next, and every Area with its Flows, each
-// of which opens its Flow page.
+// write, and every Area with its Flows, each of which opens its Flow page.
 //
-// See every change, like the toolbar's search and Changes, does nothing yet: it waits for the
-// Changes page.
-import { useEffect, useState, type ReactNode } from "react";
-import { AppIcon, ArrowRight, Chat, Check, ChevronRight, Commit, FlowMark, ReadAgain, ToWrite, ToWriteMark } from "./icons";
+// The map or the list (packages/vscode-extension/docs/plans/overview-map-and-list.md) takes the
+// place of the Areas. The toolbar's search and Changes do nothing yet: they wait for the Changes page.
+import { useState } from "react";
+import { AppIcon, ChevronRight, FlowMark, ToWriteMark } from "./icons";
 import { plural } from "./text";
-import { ago } from "./to-flow";
 import type { Overview, OverviewArea } from "./to-overview";
 import { Toolbar } from "./toolbar";
 
 export type OverviewActions = {
   openFlow(id: string): void;
-  // Shows what this commit changed.
-  openCommit(sha: string): void;
-  // Asks the extension for the knowledge base again.
-  readAgain(): void;
-  // Puts in the agent's chat a request to write the Flows to write, or the one named.
-  askToWrite(flowToWrite?: string): void;
 };
 
-export function OverviewPage({
-  overview,
-  readAt,
-  actions,
-}: {
-  overview: Overview;
-  // When the extension last sent the knowledge base, in ms.
-  readAt: number;
-  actions: OverviewActions;
-}) {
+export function OverviewPage({ overview, actions }: { overview: Overview; actions: OverviewActions }) {
   const { app, written, toWrite } = overview;
-  const now = useNow();
 
   return (
     <div className="overview-page">
@@ -69,45 +51,13 @@ export function OverviewPage({
               </>
             )}
           </p>
-          {overview.uncommitted > 0 && (
-            <p className="overview-summary">
-              <strong className="uncommitted">{overview.uncommitted}</strong> changed on your computer since the last commit.
-            </p>
-          )}
           <Progress written={written} total={written + toWrite} />
-          <p className="overview-read">
-            <span className="overview-read-dot" aria-hidden="true" />
-            Knowledge base read {ago(new Date(readAt).toISOString(), now)}
-            <span aria-hidden="true">·</span>
-            <button type="button" className="link overview-read-again" onClick={actions.readAgain}>
-              <ReadAgain size={14} />
-              Read it again
-            </button>
-          </p>
         </header>
 
-        {(overview.lastCommit || toWrite > 0) && (
-          <div className="overview-cards">
-            {overview.lastCommit && <LastCommit overview={overview} actions={actions} />}
-            {toWrite > 0 && <StillToWrite overview={overview} actions={actions} />}
-          </div>
-        )}
-
         <Areas overview={overview} onOpenFlow={actions.openFlow} />
-        <Words examples={overview.areaExamples} />
       </main>
     </div>
   );
-}
-
-// Now, in ms, again every minute, so how long ago something was stays true.
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
 }
 
 // One segment per Flow, written or to write.
@@ -118,109 +68,6 @@ function Progress({ written, total }: { written: number; total: number }) {
         <span key={i} className={i < written ? "written" : ""} />
       ))}
     </div>
-  );
-}
-
-function LastCommit({ overview, actions }: { overview: Overview; actions: OverviewActions }) {
-  const commit = overview.lastCommit!;
-  return (
-    <section aria-label="In the last commit" className="overview-card">
-      <h2>
-        <Commit className="muted" />
-        In the last commit
-      </h2>
-      <p className="overview-commit">
-        <button type="button" className="link mono" title={commit.sha} onClick={() => actions.openCommit(commit.sha)}>
-          {commit.short}
-        </button>{" "}
-        “{commit.subject}” · {commit.ago}
-      </p>
-      <p className="overview-card-text">
-        {commit.flows.length === 0 ? (
-          "It changed no Flow."
-        ) : (
-          <>
-            It changed{" "}
-            {joined(
-              commit.flows.map((flow) => (
-                <button key={flow.id} type="button" className="link" onClick={() => actions.openFlow(flow.id)}>
-                  {flow.name}
-                </button>
-              )),
-            )}
-            .
-          </>
-        )}
-      </p>
-      <button type="button" className="link overview-card-foot">
-        See every change
-        <ArrowRight size={14} />
-      </button>
-    </section>
-  );
-}
-
-function StillToWrite({ overview, actions }: { overview: Overview; actions: OverviewActions }) {
-  const [handed, setHanded] = useState(false);
-  const perArea = overview.areas.filter((area) => area.toWrite > 0).map((area) => `${area.toWrite} in ${area.name}`);
-  // The Flows to write that written Flows wait for come first: the most waited for, at most three.
-  const { waited } = overview;
-  const named: ReactNode[] = waited.slice(0, 3).map((entry) => (
-    <button
-      key={entry.id}
-      type="button"
-      className="link overview-to-write"
-      onClick={() => {
-        actions.askToWrite(entry.name);
-        setHanded(true);
-      }}
-    >
-      {entry.name}
-    </button>
-  ));
-  if (waited.length > 3) named.push(plural(waited.length - 3, "other"));
-  const many = waited.length > 1 || (waited[0]?.dependents ?? 0) > 1;
-
-  return (
-    <section aria-label="Still to write" className="overview-card">
-      <h2>
-        <ToWrite className="muted" />
-        Still to write
-      </h2>
-      <p className="overview-card-text">
-        {perArea.join(", ")}.
-        {waited.length > 0 && (
-          <>
-            {" "}
-            Start with {joined(named)}: {many ? "written Flows already depend" : "a written Flow already depends"} on{" "}
-            {waited.length > 1 ? "them" : "it"}.
-          </>
-        )}
-      </p>
-      {handed ? (
-        <p className="overview-card-foot overview-handed">
-          <Check size={14} />
-          Handed to the agent: send it from the chat. New Flows show up here as soon as they are saved.
-        </p>
-      ) : (
-        <div className="overview-card-foot overview-write">
-          <button
-            type="button"
-            className="primary-button"
-            onClick={() => {
-              actions.askToWrite();
-              setHanded(true);
-            }}
-          >
-            <Chat size={14} />
-            Write them with the agent
-          </button>
-          <span className="muted">
-            Puts <code>/map-the-app</code> in the agent's chat, for you to send.
-          </span>
-        </div>
-      )}
-    </section>
   );
 }
 
@@ -290,34 +137,4 @@ function AreaRow({
       )}
     </div>
   );
-}
-
-// The words of the page, for a Builder new to them.
-function Words({ examples }: { examples: string[] }) {
-  const such = examples.length ? `, such as ${examples.join(" or ")}` : "";
-  const words: [string, string][] = [
-    ["Area", `A region of your app that groups Flows${such}.`],
-    ["Flow", "Something a person does in your app, written step by step."],
-    ["Step", "One moment of a Flow: what the person does, what they see, and what the app does behind the scenes."],
-    ["Variant", "A way a Flow can go differently from its main path, such as the phone being offline."],
-    ["Part", "A piece of your app that a Step relies on, with where it lives in the code."],
-  ];
-  return (
-    <details className="overview-words">
-      <summary>Get to know the words</summary>
-      <dl>
-        {words.map(([word, means]) => (
-          <div key={word}>
-            <dt>{word}</dt>
-            <dd>{means}</dd>
-          </div>
-        ))}
-      </dl>
-    </details>
-  );
-}
-
-// "a", "a and b", "a, b and c".
-function joined(items: ReactNode[]): ReactNode[] {
-  return items.flatMap((item, i) => [i === 0 ? "" : i === items.length - 1 ? " and " : ", ", item]);
 }

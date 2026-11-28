@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useState } from "react";
-import type { FlowChange, KnowledgeBase, LastCommit, QaResult, QaResults } from "../../src/messages";
+import type { FlowChange, KnowledgeBase, QaResult, QaResults } from "../../src/messages";
 import { FlowPage, type FlowActions, type FlowLink } from "./flow-page";
 import type { Host } from "./host";
 import { OverviewPage } from "./overview-page";
 import { askPrompt, fixPrompt, flowOrder, toFlow } from "./to-flow";
-import { toOverview, writePrompt } from "./to-overview";
+import { toOverview } from "./to-overview";
 
-// The knowledge base, with when it was received, in ms.
-type Received = { knowledgeBase: KnowledgeBase; at: number } | { error: string } | undefined;
+// The knowledge base, or why there is none.
+type Received = { knowledgeBase: KnowledgeBase } | { error: string } | undefined;
 
 // The Revelio view: the Overview of the knowledge base the extension sends, or the Flow page of
 // one of its Flows, shown again each time the extension sends it. A QA Result the Builder
@@ -15,7 +15,6 @@ type Received = { knowledgeBase: KnowledgeBase; at: number } | { error: string }
 export function App({ host }: { host: Host }) {
   const [received, setReceived] = useState<Received>();
   const [changes, setChanges] = useState<Record<string, FlowChange> | null>();
-  const [lastCommit, setLastCommit] = useState<LastCommit>();
   // The Flow shown, or undefined for the Overview.
   const [chosen, setChosen] = useState<string | undefined>(() => host.savedFlow());
   // Null when results cannot be recorded; undefined until the extension has sent them.
@@ -23,11 +22,8 @@ export function App({ host }: { host: Host }) {
 
   useEffect(() => {
     const stop = host.onMessage((message) => {
-      if (message.type === "knowledgeBase") setReceived({ knowledgeBase: message.knowledgeBase, at: Date.now() });
-      else if (message.type === "changes") {
-        setChanges(message.flows);
-        setLastCommit(message.lastCommit);
-      }
+      if (message.type === "knowledgeBase") setReceived({ knowledgeBase: message.knowledgeBase });
+      else if (message.type === "changes") setChanges(message.flows);
       else if (message.type === "qaResults") setQaResults(message.results);
       else setReceived({ error: message.message });
     });
@@ -55,20 +51,9 @@ export function App({ host }: { host: Host }) {
   const flow = shown === undefined ? undefined : toFlow(kb, shown, changes);
 
   if (!flow) {
-    const overview = toOverview(kb, changes, lastCommit);
+    const overview = toOverview(kb);
     if (overview.written === 0 && overview.toWrite === 0) return <Notice>No Flow is written yet.</Notice>;
-    return (
-      <OverviewPage
-        overview={overview}
-        readAt={received.at}
-        actions={{
-          openFlow,
-          openCommit: (sha) => host.post({ type: "openCommit", sha, files: [] }),
-          readAgain: () => host.post({ type: "readAgain" }),
-          askToWrite: (flowToWrite) => host.post({ type: "askAgent", prompt: writePrompt(flowToWrite) }),
-        }}
-      />
-    );
+    return <OverviewPage overview={overview} actions={{ openFlow }} />;
   }
   const id = flow.id;
   const at = order.indexOf(id);

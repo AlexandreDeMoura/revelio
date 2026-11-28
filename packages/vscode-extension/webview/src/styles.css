@@ -1268,10 +1268,6 @@ kbd {
   color: var(--rv-fg-strong);
 }
 
-.overview-summary strong.uncommitted {
-  color: var(--rv-could-not);
-}
-
 .overview-progress {
   margin-top: 10px;
   max-width: 420px;
@@ -1289,87 +1285,6 @@ kbd {
 
 .overview-progress span.written {
   background: var(--rv-fg);
-}
-
-.overview-read {
-  margin-top: 8px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  font-size: 12px;
-  color: var(--rv-fg-muted);
-}
-
-.overview-read-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--rv-passed);
-}
-
-.overview-read-again,
-.overview-card-foot {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.overview-cards {
-  margin-top: 28px;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 12px;
-}
-
-.overview-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px 18px;
-  background: var(--rv-bg-sunken);
-  border: 1px solid var(--rv-border);
-  border-radius: 6px;
-}
-
-.overview-card h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--rv-fg-strong);
-}
-
-.overview-commit {
-  font-size: 12px;
-  color: var(--rv-fg-muted);
-}
-
-.overview-card-text {
-  font-size: 14px;
-}
-
-.overview-to-write {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.overview-card-foot {
-  margin-top: auto;
-  padding-top: 6px;
-  align-self: flex-start;
-  gap: 6px;
-  font-size: 12px;
-}
-
-.overview-write {
-  flex-wrap: wrap;
-  gap: 6px 10px;
-}
-
-.overview-handed {
-  color: var(--rv-fg-muted);
 }
 
 .overview-areas {
@@ -1465,39 +1380,4 @@ button.overview-flow:hover {
 .overview-flow.to-write {
   grid-template-columns: 16px minmax(0, 1fr);
   color: var(--rv-fg-muted);
-}
-
-.overview-words {
-  margin-top: 28px;
-}
-
-.overview-words summary {
-  cursor: pointer;
-  padding: 4px 0;
-}
-
-.overview-words dl {
-  margin: 12px 0 0;
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  background: var(--rv-bg-sunken);
-  border: 1px solid var(--rv-border);
-  border-radius: 6px;
-}
-
-.overview-words dl > div {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  gap: 16px;
-}
-
-.overview-words dt {
-  font-weight: 600;
-  color: var(--rv-fg-strong);
-}
-
-.overview-words dd {
-  margin: 0;
 }

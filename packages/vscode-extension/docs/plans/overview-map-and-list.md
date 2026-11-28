@@ -1,6 +1,6 @@
 # Plan: the Overview as a map or a list
 
-Status: planned, not started. Written on 19 November 2026. Card: [#17](https://github.com/AlexandreDeMoura/revelio/issues/17).
+Status: in progress, milestone 1 done. Written on 19 November 2026. Card: [#17](https://github.com/AlexandreDeMoura/revelio/issues/17).
 
 This plan replaces the Overview of commit `4d13206` with the design's two variants: a **map** of the app and a **list** of it. The design is in the canvas "Revelio VS Code extension" (`https://claude.ai/code/artifact/ac7760c4-4690-4a34-9445-bc0f041d8aa3`), artboards `MapOverview`, `MapNow`, `MapAfter`, `MapInIDE`, `ListNow`, `ListAfter` and `ListInIDE`. `MapOverview.dc.html` holds both views: its `view` tweak picks map or list, and its `stage` tweak plays a mapping session (before, live, after).
 
@@ -71,6 +71,7 @@ With it, `git revelio` goes away. Where this plan says `git revelio check` or `g
 
 - Files: `src/messages.ts`, `src/changes-message.ts`, `src/changes-message.test.ts`, `src/revelio-panel.ts`, `webview/src/overview-page.tsx`, `webview/src/overview-page.test.tsx`, `webview/src/to-overview.ts`, `webview/src/to-overview.test.ts`, `webview/src/app.tsx`, `webview/src/app.test.tsx`, `webview/src/styles.css` and `DEVELOPING.md`.
 - The `changes` message goes back to `{ type, flows }`. `npm run test:integration` runs, since `src/` changes.
+- The **Areas** section stays until milestone 3's list takes its place, so that the Overview still opens each Flow page in between.
 
 ### 2. The data: `to-overview.ts`
 

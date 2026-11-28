@@ -1,7 +1,6 @@
 // Turns the knowledge base the extension sends into what the Overview shows: how far the map has
-// come, what the last commit changed, what is still to write, and the Areas with their Flows.
-import type { FlowChange, KnowledgeBase, LastCommit } from "../../src/messages";
-import { ago } from "./to-flow";
+// come, what is still to write, and the Areas with their Flows.
+import type { KnowledgeBase } from "../../src/messages";
 
 export type OverviewFlow = { id: string; name: string; actor: string };
 
@@ -21,24 +20,13 @@ export type Overview = {
   // How many Flows are written, and how many are Flows to write.
   written: number;
   toWrite: number;
-  // How many written Flows have changes not committed in the code their Anchors point to.
-  uncommitted: number;
   // Every Area of areas.yaml, in its order, even one with no Flow, then the Areas a Flow names that areas.yaml lacks.
   areas: OverviewArea[];
   // The most depended on first.
   waited: WaitedFlowToWrite[];
-  // Once git has said: the last commit of the branch, and the written Flows it changed.
-  lastCommit?: { sha: string; short: string; subject: string; ago: string; flows: { id: string; name: string }[] };
-  // Names of Areas, at most two, to explain what an Area is.
-  areaExamples: string[];
 };
 
-export function toOverview(
-  kb: KnowledgeBase,
-  changes?: Record<string, FlowChange> | null,
-  lastCommit?: LastCommit,
-  now = Date.now(),
-): Overview {
+export function toOverview(kb: KnowledgeBase): Overview {
   const flowIds = Object.keys(kb.flows).filter((id) => kb.flows[id]);
   const flow = (id: string) => kb.flows[id]!;
   const areaIds = [...new Set([...Object.keys(kb.areas), ...flowIds.map((id) => flow(id).area)])];
@@ -67,21 +55,8 @@ export function toOverview(
     app: kb.repo.name,
     written: flowIds.length,
     toWrite: areas.reduce((sum, area) => sum + area.toWrite, 0),
-    uncommitted: flowIds.filter((id) => changes?.[id]?.uncommitted).length,
     areas,
     waited,
-    ...(lastCommit && {
-      lastCommit: {
-        sha: lastCommit.sha,
-        short: lastCommit.sha.slice(0, 7),
-        subject: lastCommit.subject,
-        ago: ago(lastCommit.date, now),
-        flows: lastCommit.flows.filter((id) => kb.flows[id]).map((id) => ({ id, name: flow(id).name })),
-      },
-    }),
-    areaExamples: Object.values(kb.areas)
-      .map((area) => area.name)
-      .slice(0, 2),
   };
 }
 
