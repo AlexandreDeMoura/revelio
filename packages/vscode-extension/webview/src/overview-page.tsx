@@ -107,7 +107,8 @@ function AreaRow({
   onToggle: () => void;
   onOpenFlow: (id: string) => void;
 }) {
-  const meta = area.toWrite > 0 ? `${area.flows.length} written · ${area.toWrite} to write` : `${area.flows.length} written`;
+  const toWrite = area.toWrite.length;
+  const meta = toWrite > 0 ? `${area.flows.length} written · ${toWrite} to write` : `${area.flows.length} written`;
   return (
     <div className="overview-area">
       <button type="button" className="overview-area-toggle" aria-expanded={open} onClick={onToggle}>
@@ -115,7 +116,7 @@ function AreaRow({
         <span className="overview-area-name">{area.name}</span>
         <span className="overview-area-meta">{meta}</span>
       </button>
-      {open && (area.flows.length > 0 || area.toWrite > 0) && (
+      {open && (area.flows.length > 0 || toWrite > 0) && (
         <ul className="overview-flows">
           {area.flows.map((flow) => (
             <li key={flow.id}>
@@ -127,10 +128,10 @@ function AreaRow({
               </button>
             </li>
           ))}
-          {area.toWrite > 0 && (
+          {toWrite > 0 && (
             <li className="overview-flow to-write">
               <ToWriteMark size={14} />
-              <span>{plural(area.toWrite, "Flow")} still to write</span>
+              <span>{plural(toWrite, "Flow")} still to write</span>
             </li>
           )}
         </ul>

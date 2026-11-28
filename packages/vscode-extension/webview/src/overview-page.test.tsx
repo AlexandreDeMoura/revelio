@@ -6,6 +6,9 @@ import type { Overview } from "./to-overview";
 
 afterEach(cleanup);
 
+const written = (id: string, name: string) => ({ id, name, actor: "Cook", parts: [], needs: [], neededBy: [] });
+const toWrite = (id: string, startHere = false) => ({ id, name: id, is: `${id}.`, dependents: startHere ? 1 : 0, startHere });
+
 const overview: Overview = {
   app: "pantry",
   written: 4,
@@ -14,17 +17,18 @@ const overview: Overview = {
     {
       id: "list",
       name: "Grocery list",
-      toWrite: 4,
+      toWrite: ["sort", "print", "scan", "reorder"].map((id) => toWrite(id)),
       flows: [
-        { id: "add-an-item", name: "Add an item to the list", actor: "Cook" },
-        { id: "share", name: "Share the list with the household", actor: "Cook" },
-        { id: "check-off", name: "Check off items in the store", actor: "Cook" },
+        written("add-an-item", "Add an item to the list"),
+        written("share", "Share the list with the household"),
+        written("check-off", "Check off items in the store"),
       ],
     },
-    { id: "account", name: "Account", toWrite: 0, flows: [{ id: "sign-up", name: "Sign up with an email", actor: "Cook" }] },
-    { id: "meals", name: "Meal plan", toWrite: 1, flows: [] },
+    { id: "account", name: "Account", toWrite: [], flows: [written("sign-up", "Sign up with an email")] },
+    { id: "meals", name: "Meal plan", toWrite: [toWrite("plan-meals", true)], flows: [] },
   ],
-  waited: [{ id: "plan-meals", name: "Plan the week’s meals", dependents: 1 }],
+  next: { flowsToWrite: [{ ...toWrite("plan-meals", true), area: "Meal plan" }], areasLeft: [{ area: "Grocery list", toWrite: 4 }] },
+  links: [],
 };
 
 function page(shown: Overview = overview) {
@@ -43,7 +47,7 @@ describe("OverviewPage", () => {
   });
 
   it("says when no Flow is written yet", () => {
-    page({ ...overview, written: 0, areas: [{ id: "meals", name: "Meal plan", toWrite: 1, flows: [] }] });
+    page({ ...overview, written: 0, areas: [{ id: "meals", name: "Meal plan", toWrite: [toWrite("plan-meals")], flows: [] }] });
     expect(screen.getByText(/No Flow is written yet/).textContent).toBe("No Flow is written yet. 5 are waiting to be written.");
   });
 
