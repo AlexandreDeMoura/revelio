@@ -43,13 +43,12 @@ const now = Date.parse("2026-11-28T12:00:00Z");
 function page({ shown = overview, feed = [] as Happening[], open = [] as string[] } = {}) {
   const actions: OverviewActions = {
     openFlow: vi.fn(),
-    showView: vi.fn(),
     toggleArea: vi.fn(),
     askToMap: vi.fn(),
     checkInTerminal: vi.fn(),
   };
   const shownWith = (later: Happening[]) => (
-    <OverviewPage overview={shown} view="list" feed={later} now={now} openAreas={new Set(open)} actions={actions} />
+    <OverviewPage overview={shown} feed={later} now={now} openAreas={new Set(open)} actions={actions} />
   );
   const rendered = render(shownWith(feed));
   // Shows the page again with what happened since.
@@ -81,14 +80,10 @@ describe("OverviewPage", () => {
     expect(text(screen.getByText(/No Flow is written yet/))).toBe("No Flow is written yet. 5 are waiting to be written.");
   });
 
-  it("shows the list, the only view until the map is there, and keeps it when it is chosen", () => {
-    const { actions } = page();
-    const views = screen.getByRole("group", { name: "How to show the Overview" });
-    expect(within(views).getAllByRole("button").map((button) => [button.textContent, button.getAttribute("aria-pressed")])).toEqual([
-      ["List", "true"],
-    ]);
-    fireEvent.click(within(views).getByRole("button", { name: "List" }));
-    expect(actions.showView).toHaveBeenCalledWith("list");
+  it("shows the app as a list, with no other view to choose", () => {
+    page();
+    expect(screen.queryByRole("group", { name: "How to show the Overview" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Your app, as a list" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Grocery list/ })).toBeTruthy();
   });
 

@@ -98,4 +98,3 @@ export const Checklist = icon(
     <path d="M5.5 2V1h5v1M5.5 7.5l1.5 1.5 3-3M5.5 12h5" />
   </>,
 );
-export const List = icon(<path d="M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.5M2.5 8h.5M2.5 12h.5" />);

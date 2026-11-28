@@ -1,6 +1,8 @@
 # Plan: the Overview as a map or a list
 
-Status: in progress, milestones 1 to 3 done. Written on 19 November 2026. Card: [#17](https://github.com/AlexandreDeMoura/revelio/issues/17).
+Status: closed on 29 November 2026, after milestones 1 to 3. Written on 19 November 2026. Card: [#17](https://github.com/AlexandreDeMoura/revelio/issues/17), closed.
+
+**The map is removed from the spec.** Milestone 4 was built, then the Builder saw it in VS Code and chose not to keep it. The Overview shows the app only as the list, with no Map | List switch, and the view no longer saves which view was chosen. Milestones 4, 5 and 6 are not built. Below is the plan as it was written, kept for its record of the design.
 
 This plan replaces the Overview of commit `4d13206` with the design's two variants: a **map** of the app and a **list** of it. The design is in the canvas "Revelio VS Code extension" (`https://claude.ai/code/artifact/ac7760c4-4690-4a34-9445-bc0f041d8aa3`), artboards `MapOverview`, `MapNow`, `MapAfter`, `MapInIDE`, `ListNow`, `ListAfter` and `ListInIDE`. `MapOverview.dc.html` holds both views: its `view` tweak picks map or list, and its `stage` tweak plays a mapping session (before, live, after).
 

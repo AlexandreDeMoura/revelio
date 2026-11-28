@@ -1,21 +1,18 @@
 // The Overview: the app in plain words. How many Flows are written and how many are still to
-// write, the app as a list (the map comes next: packages/vscode-extension/docs/plans/overview-map-and-list.md),
-// what to map next, and what is happening now in knowledge-base/.
+// write, the app as a list, what to map next, and what is happening now in knowledge-base/.
 //
 // The toolbar's search and Changes do nothing yet: they wait for the pages they open.
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Happening } from "./happening-now";
 import { since } from "./happening-now";
-import { AppIcon, Chat, Check, ChevronRight, File, List, Terminal } from "./icons";
+import { AppIcon, Chat, Check, ChevronRight, File, Terminal } from "./icons";
 import { OverviewList } from "./overview-list";
 import { plural } from "./text";
-import { checkCommand, type Overview, type OverviewView } from "./to-overview";
+import { checkCommand, type Overview } from "./to-overview";
 import { Toolbar } from "./toolbar";
 
 export type OverviewActions = {
   openFlow(id: string): void;
-  // Keeps the view chosen, map or list.
-  showView(view: OverviewView): void;
   // Opens the Area in the list, or closes it.
   toggleArea(id: string): void;
   // Puts /map-the-app in the agent's chat, for the Builder to send.
@@ -23,9 +20,6 @@ export type OverviewActions = {
   // Opens a terminal that runs the Deterministic Check.
   checkInTerminal(): void;
 };
-
-// The views the switch offers. The map comes with milestone 4 of the plan.
-const VIEWS: { view: OverviewView; label: string }[] = [{ view: "list", label: "List" }];
 
 // Happening now shows this many, the newest first.
 const FEED_LENGTH = 5;
@@ -35,14 +29,12 @@ const TOAST_MS = 6_000;
 
 export function OverviewPage({
   overview,
-  view,
   feed,
   now,
   openAreas,
   actions,
 }: {
   overview: Overview;
-  view: OverviewView;
   // The ids of the Areas open in the list.
   openAreas: ReadonlySet<string>;
   // What happened since the view opened, the newest first.
@@ -79,14 +71,6 @@ export function OverviewPage({
             <h1>{app}</h1>
             <Summary overview={overview} />
             <Progress written={overview.written} total={overview.written + overview.toWrite} />
-          </div>
-          <div role="group" aria-label="How to show the Overview" className="overview-views">
-            {VIEWS.map(({ view: each, label }) => (
-              <button key={each} type="button" aria-pressed={each === view} onClick={() => actions.showView(each)}>
-                <List size={14} />
-                {label}
-              </button>
-            ))}
           </div>
         </header>
 

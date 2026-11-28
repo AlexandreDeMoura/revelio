@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { ExtensionMessage, KnowledgeBase, WebviewMessage } from "../../src/messages";
 import { App } from "./app";
 import type { Host } from "./host";
-import type { OverviewView } from "./to-overview";
 
 afterEach(cleanup);
 
@@ -12,13 +11,11 @@ afterEach(cleanup);
 function fakeHost(saved?: string) {
   const sent: WebviewMessage[] = [];
   const listeners = new Set<(message: ExtensionMessage) => void>();
-  const kept: { flow?: string; overviewView?: OverviewView } = { flow: saved };
+  const kept: { flow?: string } = { flow: saved };
   const host: Host = {
     post: (message) => sent.push(message),
     savedFlow: () => kept.flow,
     saveFlow: (id) => (kept.flow = id),
-    savedOverviewView: () => kept.overviewView,
-    saveOverviewView: (view) => (kept.overviewView = view),
     onMessage: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -134,14 +131,6 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Add an item/ }));
     fireEvent.click(screen.getByRole("button", { name: "Overview" }));
     expect(grocery().getAttribute("aria-expanded")).toBe("true");
-  });
-
-  it("keeps the view the Builder chose for the Overview", () => {
-    const { host, send, kept } = fakeHost();
-    render(<App host={host} />);
-    send({ type: "knowledgeBase", knowledgeBase: twoFlows });
-    fireEvent.click(screen.getByRole("button", { name: "List" }));
-    expect(kept.overviewView).toBe("list");
   });
 
   it("lists what changed in the knowledge base since the view opened, the newest first, even after a Flow page", () => {

@@ -5,7 +5,7 @@ import type { Host } from "./host";
 import { happenings, type Happening } from "./happening-now";
 import { OverviewPage } from "./overview-page";
 import { askPrompt, fixPrompt, flowOrder, toFlow } from "./to-flow";
-import { checkCommand, toOverview, writePrompt, type OverviewView } from "./to-overview";
+import { checkCommand, toOverview, writePrompt } from "./to-overview";
 
 // The knowledge base, or why there is none.
 type Received = { knowledgeBase: KnowledgeBase } | { error: string } | undefined;
@@ -24,7 +24,6 @@ export function App({ host }: { host: Host }) {
   const [chosen, setChosen] = useState<string | undefined>(() => host.savedFlow());
   // Null when results cannot be recorded; undefined until the extension has sent them.
   const [qaResults, setQaResults] = useState<QaResults | null>();
-  const [view, setView] = useState<OverviewView>(() => host.savedOverviewView() ?? "list");
   const [feed, setFeed] = useState<Happening[]>([]);
   // The Areas open in the Overview's list: none at first, so Happening now shows without a scroll.
   const [openAreas, setOpenAreas] = useState<ReadonlySet<string>>(new Set());
@@ -72,7 +71,6 @@ export function App({ host }: { host: Host }) {
     return (
       <OverviewPage
         overview={overview}
-        view={view}
         feed={feed}
         openAreas={openAreas}
         actions={{
@@ -83,10 +81,6 @@ export function App({ host }: { host: Host }) {
               if (!now.delete(area)) now.add(area);
               return now;
             }),
-          showView: (chosen) => {
-            setView(chosen);
-            host.saveOverviewView(chosen);
-          },
           askToMap: () => host.post({ type: "askAgent", prompt: writePrompt() }),
           checkInTerminal: () => host.post({ type: "openTerminal", command: checkCommand }),
         }}

@@ -1,6 +1,5 @@
 // The Overview as a list: one row per Area, which opens on a click to show its written Flows,
-// each of which opens its Flow page, then its Flows to write by name. The list is also the
-// accessible version of the map.
+// each of which opens its Flow page, then its Flows to write by name.
 import { ChevronRight } from "./icons";
 import { plural } from "./text";
 import type { Overview, OverviewArea, OverviewFlow, OverviewFlowToWrite } from "./to-overview";

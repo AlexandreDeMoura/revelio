@@ -1293,31 +1293,7 @@ kbd {
   background: var(--rv-fg);
 }
 
-.overview-views {
-  display: flex;
-  padding: 2px;
-  background: var(--rv-bg-sunken);
-  border: 1px solid var(--rv-border);
-  border-radius: 6px;
-}
-
-.overview-views button {
-  height: 26px;
-  padding: 0 12px;
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--rv-fg-muted);
-}
-
-.overview-views button[aria-pressed="true"] {
-  background: var(--rv-input-bg);
-  color: var(--rv-fg-strong);
-}
-
-/* The map or the list, in one frame: a status line, then the app, then what the marks mean. */
+/* The list, in one frame: a status line, then the app, then what the marks mean. */
 .overview-panel {
   margin-top: 24px;
   background: var(--rv-bg-sunken);

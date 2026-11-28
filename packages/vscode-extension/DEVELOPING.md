@@ -69,7 +69,6 @@ One checklist per thing the view does. Run them in the installed extension (see 
 
 - [ ] The view opens on the Overview, or on the Flow it last showed when it was hidden or the window reloaded. The breadcrumb says "<app> › Overview", and the toolbar's **Overview** is shown as the page you are on.
 - [ ] The Overview says "N of M Flows are written. K more are waiting to be written.", as `knowledge-base/` says, over a bar with one segment per Flow, the written ones filled. With Flows to write and no Flow written, it says "No Flow is written yet." instead of the first sentence.
-- [ ] On the right of the header, the switch shows **List**, pressed. Clicking it keeps the list after **Developer: Reload Window**.
 - [ ] The list's frame starts with a green dot, **Live** and "Watching knowledge-base/. Changes show up here the moment they are saved.", and ends with what the marks mean: Flow written, Flow still to write, Part.
 - [ ] The list shows every Area of `areas.yaml`, closed, with "N of M written" and a small bar, so **Happening now** shows without a scroll. Clicking an Area opens it; clicking again closes it. Open an Area, open a Flow, then go back to the Overview: the Area is still open.
 - [ ] Each written Flow shows its Actor, the Flows it "needs … first" and the Flows it is "needed before", as its "Before it starts" says, and its Parts as small squares with "N Parts". Clicking it opens its Flow page at its top.

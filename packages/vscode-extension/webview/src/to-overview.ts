@@ -3,9 +3,6 @@
 // each Flow, which Flow is needed before which, and what to map next.
 import type { KnowledgeBase } from "../../src/messages";
 
-// How the Overview shows the app. The map comes with milestone 4 of the plan.
-export type OverviewView = "list";
-
 // What the Overview's Check it in the terminal runs, in the folder that has the Revelio package.
 export const checkCommand = "npx revelio-ai check";
 
