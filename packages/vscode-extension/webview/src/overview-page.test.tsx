@@ -45,6 +45,7 @@ const now = Date.parse("2026-11-28T12:00:00Z");
 function page({ shown = overview, feed = [] as Happening[], open = [] as string[], live = undefined as LiveWork | undefined } = {}) {
   const actions: OverviewActions = {
     openFlow: vi.fn(),
+    openChanges: vi.fn(),
     toggleArea: vi.fn(),
     askToMap: vi.fn(),
     checkInTerminal: vi.fn(),

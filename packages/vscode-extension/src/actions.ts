@@ -1,5 +1,6 @@
 // What the buttons of the Revelio view do in VS Code: open a place in the code or a Flow file
-// beside the view, show what a commit changed, open a terminal, and hand the agent a question.
+// beside the view, show what a commit changed or what is not committed yet in a file, open a
+// terminal, and hand the agent a question.
 import nodePath from "node:path";
 import * as vscode from "vscode";
 import { anchorTarget, definitionOffset } from "./anchor-target";
@@ -52,6 +53,15 @@ export async function openCommit(appRoot: string, sha: string, files: string[]):
   ]);
   await focusBeside();
   await vscode.commands.executeCommand("vscode.changes", `${short} · ${subject}`, resources);
+}
+
+// Shows beside the view, in VS Code's diff editor, what is not committed yet in `file`, from the
+// app's root: the file as the last commit has it, then as it is on disk.
+export async function openUncommitted(appRoot: string, file: string): Promise<void> {
+  const onDisk = vscode.Uri.file(nodePath.join(appRoot, file));
+  await vscode.commands.executeCommand("vscode.diff", commitFileUri(appRoot, "HEAD", file), onDisk, `${file} · not committed`, {
+    viewColumn: vscode.ViewColumn.Beside,
+  });
 }
 
 // The scheme of a file as a commit has it, which `commitContent` reads from git.

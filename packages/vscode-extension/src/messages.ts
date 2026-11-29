@@ -32,6 +32,14 @@ export type FlowChange = {
   last?: { sha: string; subject: string; date: string; files: string[] };
 };
 
+// One of the last commits of the branch, and the Flows it changed: each by its id, with the
+// files (from the app's root) whose change in that commit changed it. None when it changed no Flow.
+export type RecentCommit = { sha: string; subject: string; date: string; flows: Record<string, string[]> };
+
+// One file whose change not committed yet changed a Flow, from the app's root, with the ids of
+// the Flow's Parts whose Anchors point into it.
+export type UncommittedFile = { file: string; parts: string[] };
+
 // A QA Result, as the page shows it.
 export type QaState = "passed" | "failed" | "could-not-perform";
 export type QaResult = { state: QaState; note: string; date: string };
@@ -54,6 +62,8 @@ export type WebviewMessage =
   // Shows beside the view what the commit `sha` changed in these files, from the app's root:
   // in every file it changed when it changed none of them.
   | { type: "openCommit"; sha: string; files: string[] }
+  // Shows beside the view what is not committed yet in this file, from the app's root.
+  | { type: "openUncommitted"; file: string }
   // Records the Builder's QA Result on a QA Step, with their note.
   | ({ type: "recordQaResult"; state: QaState; note: string } & QaStepRef)
   // Changes the note of a QA Result already recorded.
@@ -69,8 +79,15 @@ export type ExtensionMessage =
   | { type: "knowledgeBase"; knowledgeBase: KnowledgeBase }
   // Sent after the knowledge base, since git takes longer. `flows` is null when git cannot say,
   // outside a repo for one. `newFlows` holds the ids of the Flows whose file is not committed yet:
-  // not tracked, or added only. None outside a git repo.
-  | { type: "changes"; flows: Record<string, FlowChange> | null; newFlows: string[] }
+  // not tracked, or added only. None outside a git repo. `recent` holds the last 30 commits, the
+  // newest first, and `uncommitted` the files not committed yet of each Flow they changed, by its id.
+  | {
+      type: "changes";
+      flows: Record<string, FlowChange> | null;
+      newFlows: string[];
+      recent: RecentCommit[];
+      uncommitted: Record<string, UncommittedFile[]>;
+    }
   // The Builder's QA Results. Null when they cannot be recorded: outside a git repo, or in one with no commit.
   | { type: "qaResults"; results: QaResults | null }
   // What the agent, the Stop hook and the terminal did. Sent again when they do more, and when

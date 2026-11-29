@@ -1,9 +1,12 @@
 // What git says of each Flow, read by the same code as the web view's, and which Flows are new:
-// their file is not committed yet.
+// their file is not committed yet. With it, for the Changes page, the last commits and the Flows
+// each changed, and the files not committed yet that changed a Flow.
 import path from "node:path";
 import { readGit } from "../../../src/change-git.js";
+import type { FileChange } from "../../../src/code-changes.js";
+import { flowAnchors, knowledgeBaseFiles, type FlowAnchors } from "../../../src/flow-anchors.js";
 import { changeReader } from "../../../src/flow-changes.js";
-import type { ExtensionMessage, FlowChange } from "./messages";
+import type { ExtensionMessage, FlowChange, RecentCommit, UncommittedFile } from "./messages";
 
 // `appRoot` is the folder open in VS Code, or undefined when none is. `home` is the Builder's
 // home folder, where Revelio keeps its Knowledge base versions of the app.
@@ -11,7 +14,7 @@ export async function changesMessage(
   appRoot: string | undefined,
   home: string,
 ): Promise<Extract<ExtensionMessage, { type: "changes" }>> {
-  if (!appRoot) return { type: "changes", flows: null, newFlows: [] };
+  if (!appRoot) return { type: "changes", flows: null, newFlows: [], recent: [], uncommitted: {} };
   const newFlows = newFlowsOf(appRoot);
   let reader: Awaited<ReturnType<typeof changeReader>> | undefined;
   try {
@@ -25,18 +28,46 @@ export async function changesMessage(
               sha: last.sha,
               subject: last.subject,
               date: last.date,
-              files: last.files.filter((file) => file.flows.includes(flow)).map((file) => file.path),
+              files: filesThatChanged(last.files, flow),
             },
           }
         : { uncommitted };
     }
-    return { type: "changes", flows, newFlows };
+    const recent: RecentCommit[] = reader.changes.recent.map((commit) => ({
+      sha: commit.sha,
+      subject: commit.subject,
+      date: commit.date,
+      flows: Object.fromEntries(commit.flows.map((flow) => [flow, filesThatChanged(commit.files, flow)])),
+    }));
+    const anchors = flowAnchors(knowledgeBaseFiles(appRoot));
+    const uncommitted: Record<string, UncommittedFile[]> = {};
+    for (const flow of reader.changes.uncommitted.flows) {
+      uncommitted[flow] = reader.changes.uncommitted.files
+        .filter((file) => file.flows.includes(flow))
+        .map((file) => ({ file: file.path, parts: partsChanged(file, flow, anchors) }));
+    }
+    return { type: "changes", flows, newFlows, recent, uncommitted };
   } catch {
     // Outside a git repo, or in one with no commit, git has nothing to say: the page shows the Flow without it.
-    return { type: "changes", flows: null, newFlows };
+    return { type: "changes", flows: null, newFlows, recent: [], uncommitted: {} };
   } finally {
     reader?.close();
   }
+}
+
+// The files whose change changed the Flow.
+function filesThatChanged(files: FileChange[], flow: string): string[] {
+  return files.filter((file) => file.flows.includes(flow)).map((file) => file.path);
+}
+
+// The ids of the Flow's Parts whose change in the file changed it: those whose Anchor names a
+// symbol that changed, and those whose Anchor names the whole file. When git cannot say which
+// symbols changed, as in a binary file, every Part of the Flow that points into the file.
+function partsChanged(file: FileChange, flow: string, anchors: FlowAnchors): string[] {
+  const own = (anchors[flow] ?? []).filter((anchor) => anchor.file === file.path);
+  const changed = new Set(file.symbols.filter((symbol) => symbol.flows.includes(flow)).map((symbol) => symbol.name));
+  const named = own.filter((anchor) => !anchor.symbol || changed.has(anchor.symbol));
+  return [...new Set((named.length ? named : own).map((anchor) => anchor.part))];
 }
 
 // Where the Flow files are, from the app's root.

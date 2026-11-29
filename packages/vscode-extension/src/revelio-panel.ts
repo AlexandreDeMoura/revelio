@@ -3,7 +3,7 @@ import path from "node:path";
 import * as vscode from "vscode";
 import { activityFolder } from "../../../src/activity.js";
 import { qaResultsFile } from "../../../src/qa-results.js";
-import { askAgent, claudeCode, openAnchor, openCommit, openFlowFile, openTerminal } from "./actions";
+import { askAgent, claudeCode, openAnchor, openCommit, openFlowFile, openTerminal, openUncommitted } from "./actions";
 import { activityMessage } from "./activity-message";
 import { watchActivity } from "./activity-watch";
 import { wantsPoll } from "./agent-work";
@@ -108,6 +108,8 @@ export class RevelioPanel {
         return void askAgent(message.prompt);
       case "openCommit":
         return void (root && openCommit(root, message.sha, message.files));
+      case "openUncommitted":
+        return void (root && openUncommitted(root, message.file));
       case "openTerminal":
         return openTerminal(root, message.command);
       case "recordQaResult":

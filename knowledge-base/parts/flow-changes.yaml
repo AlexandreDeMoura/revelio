@@ -4,6 +4,6 @@ anchors:
   - label: Which Flows each change touched
     at: src/flow-changes.ts#changeReader
     side: backend
-  - label: What the Revelio view in VS Code takes of it for each Flow
+  - label: What the Revelio view in VS Code takes of it, for each Flow and for Changes
     at: packages/vscode-extension/src/changes-message.ts#changesMessage
     side: backend

@@ -13,3 +13,10 @@ export function plural(n: number, word: string): string {
 export function notCommitted(fresh: number): string {
   return fresh > 0 ? `, ${fresh} new and not committed yet` : "";
 }
+
+// "a Cook", but "an Admin". A name that starts with a vowel sounded as "you" or "one" takes "a",
+// as "a User" does, and a name with its own article keeps it.
+export function withArticle(name: string): string {
+  if (/^(a|an|the)\s/i.test(name)) return name;
+  return `${/^[aeiou]/i.test(name) && !/^(us|uni|eu|one)/i.test(name) ? "an" : "a"} ${name}`;
+}

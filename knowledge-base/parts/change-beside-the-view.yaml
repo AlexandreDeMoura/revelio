@@ -1,0 +1,12 @@
+name: A change beside the view
+is: Opens beside the Revelio view what a commit changed in the files that changed its Flows, or what is not committed yet in one file, each file before and after.
+anchors:
+  - label: Opening a commit in VS Code's changes editor
+    at: packages/vscode-extension/src/actions.ts#openCommit
+    side: screen
+  - label: Reading from git the files a commit changed
+    at: packages/vscode-extension/src/commit-changes.ts#commitChanges
+    side: backend
+  - label: Opening a file not committed yet in VS Code's diff editor
+    at: packages/vscode-extension/src/actions.ts#openUncommitted
+    side: screen

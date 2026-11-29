@@ -1,32 +1,40 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { agentWork } from "../../src/agent-work";
-import type { Activity, FlowChange, KnowledgeBase, QaResult, QaResults } from "../../src/messages";
+import type { Activity, ExtensionMessage, KnowledgeBase, QaResult, QaResults } from "../../src/messages";
 import { activityHappenings, activityWords, liveWork, merged, withSources } from "./activity";
-import { FlowPage, type FlowActions, type FlowLink } from "./flow-page";
-import type { Host } from "./host";
+import { ChangesPage } from "./changes-page";
+import { FlowPage, type FlowActions, type FlowLink, type Tab } from "./flow-page";
+import type { Host, Page } from "./host";
 import { happenings, type Happening } from "./happening-now";
 import { OverviewPage, useNow } from "./overview-page";
+import { toChanges } from "./to-changes";
 import { askPrompt, fixPrompt, flowOrder, toFlow } from "./to-flow";
 import { checkCommand, toOverview, writePrompt } from "./to-overview";
 
 // The knowledge base, or why there is none.
 type Received = { knowledgeBase: KnowledgeBase } | { error: string } | undefined;
 
+// What git says of the Flows, as the extension sent it last.
+type GitSays = Omit<Extract<ExtensionMessage, { type: "changes" }>, "type">;
+
 // Happening now keeps this many, the newest first.
 const FEED_KEPT = 50;
 
-// The Revelio view: the Overview of the knowledge base the extension sends, or the Flow page of
-// one of its Flows, shown again each time the extension sends it. A QA Result the Builder
+// The Revelio view: the Overview of the knowledge base the extension sends, Changes, or the Flow
+// page of one of its Flows, shown again each time the extension sends it. A QA Result the Builder
 // records shows at once, before the extension sends the QA Results again. What changed in the
 // knowledge base since the view opened is kept for the Overview's Happening now, with what the
 // agent and the terminal did since then.
 export function App({ host }: { host: Host }) {
   const [received, setReceived] = useState<Received>();
-  const [changes, setChanges] = useState<Record<string, FlowChange> | null>();
+  // Undefined until the extension has sent it.
+  const [git, setGit] = useState<GitSays>();
+  const changes = git?.flows;
   // The Flows whose file git sees as new, not committed yet.
-  const [newFlows, setNewFlows] = useState<string[]>([]);
-  // The Flow shown, or undefined for the Overview.
-  const [chosen, setChosen] = useState<string | undefined>(() => host.savedFlow());
+  const newFlows = git?.newFlows ?? [];
+  // The page chosen, and the tab a Flow page opens on.
+  const [chosen, setChosen] = useState<Page>(() => host.savedPage());
+  const [firstTab, setFirstTab] = useState<Tab>("read");
   // Null when results cannot be recorded; undefined until the extension has sent them.
   const [qaResults, setQaResults] = useState<QaResults | null>();
   const [feed, setFeed] = useState<Happening[]>([]);
@@ -50,8 +58,8 @@ export function App({ host }: { host: Host }) {
         setReceived({ knowledgeBase: message.knowledgeBase });
       }
       else if (message.type === "changes") {
-        setChanges(message.flows);
-        setNewFlows(message.newFlows);
+        const { type: _, ...says } = message;
+        setGit(says);
       }
       else if (message.type === "qaResults") setQaResults(message.results);
       else if (message.type === "activity") setActivity({ events: message.events, sessions: message.sessions, mapping: message.mapping });
@@ -62,12 +70,13 @@ export function App({ host }: { host: Host }) {
   }, [host]);
 
   const order = received && "knowledgeBase" in received ? flowOrder(received.knowledgeBase) : [];
-  // The Flow chosen, while the knowledge base still has it, else the Overview.
-  const shown = chosen !== undefined && order.includes(chosen) ? chosen : undefined;
+  // The page chosen, unless it is a Flow the knowledge base no longer has: the Overview then.
+  const page: Page = chosen.name === "flow" && !order.includes(chosen.flow) ? { name: "overview" } : chosen;
+  const pageKey = page.name === "flow" ? `flow:${page.flow}` : page.name;
   // A page opens at its top.
   useLayoutEffect(() => {
     document.documentElement.scrollTop = 0;
-  }, [shown]);
+  }, [pageKey]);
 
   const kbShown = received && "knowledgeBase" in received ? received.knowledgeBase : undefined;
   const words = useMemo(() => kbShown && activityWords(kbShown, activity.mapping), [kbShown, activity.mapping]);
@@ -80,13 +89,32 @@ export function App({ host }: { host: Host }) {
   if ("error" in received) return <Notice>{received.error}</Notice>;
 
   const kb = received.knowledgeBase;
-  const show = (other: string | undefined) => {
+  const show = (other: Page, tab: Tab = "read") => {
     setChosen(other);
-    host.saveFlow(other);
+    setFirstTab(tab);
+    host.savePage(other);
   };
-  const openFlow = (other: string) => show(other);
-  const flow = shown === undefined ? undefined : toFlow(kb, shown, changes);
+  const openFlow = (other: string) => show({ name: "flow", flow: other });
+  const openOverview = () => show({ name: "overview" });
+  const openChanges = () => show({ name: "changes" });
 
+  if (page.name === "changes") {
+    return (
+      <ChangesPage
+        app={kb.repo.name}
+        changes={git && (git.flows === null ? null : toChanges(kb, git.recent, git.uncommitted))}
+        actions={{
+          openOverview,
+          openFlow,
+          checkByHand: (other) => show({ name: "flow", flow: other }, "check"),
+          openCommit: (sha, files) => host.post({ type: "openCommit", sha, files }),
+          openUncommitted: (file) => host.post({ type: "openUncommitted", file }),
+        }}
+      />
+    );
+  }
+
+  const flow = page.name === "flow" ? toFlow(kb, page.flow, changes) : undefined;
   if (!flow) {
     const overview = toOverview(kb, newFlows);
     if (overview.written === 0 && overview.toWrite === 0) return <Notice>No Flow is written yet.</Notice>;
@@ -99,6 +127,7 @@ export function App({ host }: { host: Host }) {
         openAreas={openAreas}
         actions={{
           openFlow,
+          openChanges,
           toggleArea: (area) =>
             setOpenAreas((was) => {
               const now = new Set(was);
@@ -117,7 +146,8 @@ export function App({ host }: { host: Host }) {
     other === undefined ? undefined : { name: kb.flows[other]?.name ?? other, open: () => openFlow(other) };
   const actions: FlowActions = {
     openFlow,
-    openOverview: () => show(undefined),
+    openOverview,
+    openChanges,
     openFlowFile: () => host.post({ type: "openFlowFile", flow: id }),
     openAnchor: (anchor) => host.post({ type: "openAnchor", at: anchor }),
     askAbout: (part) => host.post({ type: "askAgent", prompt: askPrompt(flow, part) }),
@@ -153,6 +183,7 @@ export function App({ host }: { host: Host }) {
       next={link(order[at + 1])}
       results={qaResults?.[id]}
       recordable={qaResults !== null}
+      tab={firstTab}
     />
   );
 }

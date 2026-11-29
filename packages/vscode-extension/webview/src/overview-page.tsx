@@ -1,7 +1,7 @@
 // The Overview: the app in plain words. How many Flows are written and how many are still to
 // write, the app as a list, what to map next, and what is happening now in knowledge-base/.
 //
-// The toolbar's search and Changes do nothing yet: they wait for the pages they open.
+// The toolbar's search does nothing yet: it waits for the page it opens.
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { LiveWork } from "./activity";
 import type { Happening } from "./happening-now";
@@ -14,6 +14,7 @@ import { Toolbar } from "./toolbar";
 
 export type OverviewActions = {
   openFlow(id: string): void;
+  openChanges(): void;
   // Opens the Area in the list, or closes it.
   toggleArea(id: string): void;
   // Puts /map-the-app in the agent's chat, for the Builder to send.
@@ -55,6 +56,7 @@ export function OverviewPage({
   return (
     <div className="overview-page">
       <Toolbar
+        onChanges={actions.openChanges}
         crumbs={
           <>
             <span className="crumb">

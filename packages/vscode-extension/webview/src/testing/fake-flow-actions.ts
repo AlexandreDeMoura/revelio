@@ -9,6 +9,7 @@ export function fakeFlowActions(): FakeFlowActions {
   return {
     openFlow: vi.fn(),
     openOverview: vi.fn(),
+    openChanges: vi.fn(),
     openFlowFile: vi.fn(),
     openAnchor: vi.fn(),
     askAbout: vi.fn(),

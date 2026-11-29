@@ -7,7 +7,7 @@ import path from "node:path";
 import * as vscode from "vscode";
 import { activityFolder, recordActivity } from "../../../../src/activity.js";
 import { recordQaResult } from "../../../../src/qa-results.js";
-import { commitFileUri, openCommit } from "../../src/actions";
+import { commitFileUri, openCommit, openUncommitted } from "../../src/actions";
 import { watchActivity } from "../../src/activity-watch";
 import { watchQaResults } from "../../src/qa-results-watch";
 
@@ -155,6 +155,29 @@ describe("A commit's changes", () => {
     const { root } = appWithTwoCommits();
     await openCommit(root, "0".repeat(40), ["list.ts"]);
     assert.ok(vscode.window.tabGroups.all.every((group) => group.tabs.length === 0));
+  });
+});
+
+describe("A file's changes not committed", () => {
+  afterEach(async () => {
+    await closeAllEditors();
+    await until(() => vscode.window.tabGroups.all.every((group) => group.tabs.length === 0), "every tab is closed");
+  });
+
+  it("open beside the active editor, in VS Code's diff editor, the last commit's file against the one on disk", async () => {
+    const { root } = appWithTwoCommits();
+    fs.writeFileSync(path.join(root, "list.ts"), "export const list = [1, 2];\n");
+    await vscode.commands.executeCommand("workbench.action.files.newUntitledFile");
+
+    await openUncommitted(root, "list.ts");
+
+    const title = "list.ts · not committed";
+    await until(() => tabsLabelled(title).length === 1, "the file's changes are open");
+    const tab = tabsLabelled(title)[0]!;
+    assert.equal(tab.group.viewColumn, vscode.ViewColumn.Two);
+    assert.ok(tab.input instanceof vscode.TabInputTextDiff);
+    assert.equal(tab.input.modified.fsPath, path.join(root, "list.ts"));
+    assert.equal((await vscode.workspace.openTextDocument(tab.input.original)).getText(), "export const list = [1];\n");
   });
 });
 

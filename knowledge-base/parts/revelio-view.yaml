@@ -10,7 +10,7 @@ anchors:
   - label: Reading the knowledge base of the folder open, or why there is none
     at: packages/vscode-extension/src/knowledge-base-message.ts#knowledgeBaseMessage
     side: backend
-  - label: The page that shows the Overview or a Flow page, or why there is nothing to show
+  - label: The page that shows the Overview, Changes or a Flow page, or why there is nothing to show
     at: packages/vscode-extension/webview/src/app.tsx#App
     side: screen
   - label: Reading what the agent, the Stop hook and the terminal recorded, and the Mapping record

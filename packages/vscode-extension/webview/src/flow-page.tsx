@@ -4,8 +4,9 @@
 // The path picker and the Variant links show a Variant's Steps instead. Check by hand, which
 // the C key opens and the R key leaves, shows the Manual QA Check of the path chosen.
 //
-// The app's name in the breadcrumb and the Overview button open the Overview. The search,
-// Changes and the breadcrumb menus do nothing yet: they wait for the pages they open.
+// The app's name in the breadcrumb and the Overview button open the Overview, and the Changes
+// button opens Changes. The search and the breadcrumb menus do nothing yet: they wait for the
+// pages they open.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { QaResult, QaState } from "../../src/messages";
 import { CheckByHand, tally } from "./check-by-hand";
@@ -38,6 +39,7 @@ export type FlowLink = { name: string; open: () => void };
 export type FlowActions = {
   openFlow(id: string): void;
   openOverview(): void;
+  openChanges(): void;
   openFlowFile(): void;
   openAnchor(at: string): void;
   askAbout(part: Part): void;
@@ -51,7 +53,7 @@ export type FlowActions = {
   openTerminal(): void;
 };
 
-type Tab = "read" | "check";
+export type Tab = "read" | "check";
 
 export function FlowPage({
   flow,
@@ -60,6 +62,7 @@ export function FlowPage({
   next,
   results = {},
   recordable = true,
+  tab: firstTab = "read",
 }: {
   flow: Flow;
   actions: FlowActions;
@@ -69,10 +72,12 @@ export function FlowPage({
   results?: Record<string, Record<string, QaResult>>;
   // False when results cannot be recorded: outside a git repo, or in one with no commit.
   recordable?: boolean;
+  // The tab the page opens on: Read the Flow, or Check by hand.
+  tab?: Tab;
 }) {
   const [open, setOpen] = useState<OpenPart>(null);
   const [pathId, setPathId] = useState("main");
-  const [tab, setTab] = useState<Tab>("read");
+  const [tab, setTab] = useState<Tab>(firstTab);
   useTabKeys(setTab);
   const toggle = (step: number, part: string) =>
     setOpen((current) => (current?.step === step && current.part === part ? null : { step, part }));
@@ -87,7 +92,7 @@ export function FlowPage({
 
   return (
     <div className="flow-page">
-      <FlowToolbar flow={flow} previous={previous} next={next} onOverview={actions.openOverview} />
+      <FlowToolbar flow={flow} previous={previous} next={next} actions={actions} />
       <main className="flow">
         <Header flow={flow} actions={actions} />
         {tab === "read" && <About flow={flow} actions={actions} />}
@@ -332,19 +337,20 @@ function FlowToolbar({
   flow,
   previous,
   next,
-  onOverview,
+  actions,
 }: {
   flow: Flow;
   previous?: FlowLink;
   next?: FlowLink;
-  onOverview: () => void;
+  actions: FlowActions;
 }) {
   return (
     <Toolbar
-      onOverview={onOverview}
+      onOverview={actions.openOverview}
+      onChanges={actions.openChanges}
       crumbs={
         <>
-          <button type="button" className="crumb" onClick={onOverview}>
+          <button type="button" className="crumb" onClick={actions.openOverview}>
             <AppIcon />
             {flow.app}
           </button>

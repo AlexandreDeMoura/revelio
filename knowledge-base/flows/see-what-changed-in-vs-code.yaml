@@ -1,0 +1,80 @@
+name: See what changed in VS Code
+area: vs-code
+actor: builder
+goal: Know which Flows the work not committed yet and the last commits changed, to check them by hand while the change is fresh.
+trigger: The Builder clicks Changes in the toolbar of the Revelio view.
+outcome: The Builder knows which Flows changed and why, and is on Check by hand of a Flow the work changed.
+preconditions:
+  - The Revelio AI extension is installed in VS Code, the app's folder is the first folder open, and it is a git repo with commits.
+  - flow: write-a-flow
+    so_that: The app has at least one written Flow.
+steps:
+  - id: open
+    does: Clicks Changes in the toolbar of the Overview or of a Flow page.
+    sees: '"<app> › Changes", "Changes" and "Which Flows changed, newest first.", with "Your work not committed, then the last 30 commits" at the right. First "Your work not committed yet", with how many Flows and "Updates each time you save", then each commit that changed a Flow, with its short id, its subject, how long ago, how many Flows, and those Flows.'
+    system: Reads from git the work not committed and the last 30 commits, and works out which Flows each changed.
+    parts: [revelio-view, flow-changes, vs-code-changes]
+  - id: save
+    does: Changes and saves the code at one of a Flow's Anchors.
+    sees: 'Without a reload, the Flow shows under "Your work not committed yet" in a blue frame, with its Area, "done by" its Actor, and "Because the code of its Part <Part> changed in <file>". Below, "Check the Flows your work touches before you commit, while the change is still fresh."'
+    system: Sees the code change, reads git again, and names the Parts whose Anchors point into the file saved.
+    parts: [revelio-view, flow-changes, vs-code-changes]
+  - id: file
+    does: Clicks the file.
+    sees: 'Beside the view, a diff named "<file> · not committed": the file as the last commit has it, then as it is saved.'
+    system: Reads the file as the last commit has it.
+    parts: [change-beside-the-view]
+  - id: commit
+    does: Clicks the short id of a commit that changed a Flow.
+    sees: Beside the view, VS Code's changes editor named with the short id and the subject, showing only the files whose change changed those Flows.
+    system: Reads from git each of those files before and after the commit.
+    parts: [change-beside-the-view]
+  - id: quiet
+    does: 'Clicks Show on "N commits changed no Flow".'
+    sees: 'Each of those commits, with its short id and its subject, and "Hide" in place of "Show". Before, the line showed their day, such as "Today", and their subjects one after the other.'
+  - id: check
+    does: Clicks Check it by hand on the Flow the work changed.
+    sees: The Flow page opens on Check by hand, with the Manual QA Check of its main path.
+    parts: [vs-code-changes, vs-code-flow-page]
+qa:
+  setup:
+    - Install the Revelio AI extension in VS Code, and open an app that is a git repo with a written Flow.
+    - In the Revelio view, open the Overview.
+  steps:
+    - id: open
+      do: Click Changes in the toolbar.
+      expect: '"<app> › Changes" and "Which Flows changed, newest first." "Your work not committed yet" says "no Flow" and "Nothing you changed touches a Flow so far.", then the commits that changed a Flow show with their Flows.'
+    - id: save
+      do: Change the code inside the function an Anchor of a Flow names, and save.
+      expect: 'Without a reload, the Flow shows under "Your work not committed yet" in a blue frame, with "Because the code of its Part <Part> changed in <file>".'
+    - id: file
+      do: Click the file.
+      expect: 'A diff named "<file> · not committed" opens beside the view, with your change on the right.'
+    - id: commit
+      do: Click the short id of a commit that changed a Flow.
+      expect: VS Code's changes editor opens beside the view, named with the short id and the subject, with only the files that changed those Flows.
+    - id: quiet
+      do: 'Click Show on a line "N commits changed no Flow", when there is one.'
+      expect: Each of those commits shows with its short id and its subject, and the button says Hide.
+    - id: check
+      do: Click Check it by hand on the Flow you changed.
+      expect: The Flow page opens on Check by hand.
+variants:
+  - id: no-git
+    name: The folder is not a git repo
+    diverges_at: open
+    when: The app's folder is not a git repo.
+    outcome: The Builder knows Changes has no commit to show.
+    steps:
+      - id: open
+        does: Clicks Changes in the toolbar of the Overview or of a Flow page.
+        sees: '"Changes", then "Your work not committed yet" with "Nothing you changed touches a Flow so far.", and "This folder has no commit yet."'
+        system: Finds no commit to read.
+        parts: [flow-changes, vs-code-changes]
+    qa:
+      setup:
+        - Install the Revelio AI extension in VS Code, and open a copy of an app's folder with a written Flow and no .git folder.
+      steps:
+        - id: open
+          do: In the Revelio view, click Changes in the toolbar.
+          expect: 'The page says "Nothing you changed touches a Flow so far." and "This folder has no commit yet."'

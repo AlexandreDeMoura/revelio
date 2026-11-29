@@ -3,19 +3,22 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it } from "vitest";
 import type { ExtensionMessage, KnowledgeBase, WebviewMessage } from "../../src/messages";
 import { App } from "./app";
-import type { Host } from "./host";
+import type { Host, Page } from "./host";
 
 afterEach(cleanup);
 
 // Stands in for the extension: records what the page sends, and sends it messages.
-function fakeHost(saved?: string) {
+// `saved` is the page VS Code kept: a Flow by its id, or another page.
+function fakeHost(saved?: string | Page) {
   const sent: WebviewMessage[] = [];
   const listeners = new Set<(message: ExtensionMessage) => void>();
-  const kept: { flow?: string } = { flow: saved };
+  const kept: { page: Page } = {
+    page: typeof saved === "string" ? { name: "flow", flow: saved } : (saved ?? { name: "overview" }),
+  };
   const host: Host = {
     post: (message) => sent.push(message),
-    savedFlow: () => kept.flow,
-    saveFlow: (id) => (kept.flow = id),
+    savedPage: () => kept.page,
+    savePage: (page) => (kept.page = page),
     onMessage: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -78,7 +81,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /Remove an item/ }));
     expect(heading()).toBe("Remove an item");
     expect(screen.getByText("The goal of Remove an item.")).toBeTruthy();
-    expect(kept.flow).toBe("remove-an-item");
+    expect(kept.page).toEqual({ name: "flow", flow: "remove-an-item" });
   });
 
   it("goes back to the Overview from a Flow page, by its button or the app's name", () => {
@@ -88,7 +91,7 @@ describe("App", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Overview" }));
     expect(heading()).toBe("pantry");
-    expect(kept.flow).toBeUndefined();
+    expect(kept.page).toEqual({ name: "overview" });
 
     fireEvent.click(screen.getByRole("button", { name: /^Grocery list/ }));
     fireEvent.click(screen.getByRole("button", { name: /Add an item/ }));
@@ -245,6 +248,8 @@ describe("App", () => {
       type: "changes",
       flows: { "add-an-item": { uncommitted: false, last: { sha: "7c2e9a4b5d", subject: "Parse", date: new Date().toISOString(), files: ["src/Box.tsx"] } } },
       newFlows: [],
+      recent: [],
+      uncommitted: {},
     });
     expect(screen.getByTitle("Parse").textContent).toBe("7c2e9a4");
   });
@@ -257,11 +262,11 @@ describe("App", () => {
     const remove = () => screen.getByRole("button", { name: /^Remove an item/ });
     expect(remove().textContent).not.toContain("New · not committed");
 
-    send({ type: "changes", flows: null, newFlows: ["remove-an-item"] });
+    send({ type: "changes", flows: null, newFlows: ["remove-an-item"], recent: [], uncommitted: {} });
     expect(remove().textContent).toContain("New · not committed");
     expect(screen.getByRole("button", { name: /^Add an item/ }).textContent).not.toContain("New · not committed");
 
-    send({ type: "changes", flows: null, newFlows: [] });
+    send({ type: "changes", flows: null, newFlows: [], recent: [], uncommitted: {} });
     expect(remove().textContent).not.toContain("New · not committed");
   });
 
@@ -288,6 +293,8 @@ describe("App", () => {
       type: "changes",
       flows: { "add-an-item": { uncommitted: false, last: { sha: "7c2e9a4b5d", subject: "Parse", date: new Date().toISOString(), files: ["src/Box.tsx"] } } },
       newFlows: [],
+      recent: [],
+      uncommitted: {},
     });
 
     fireEvent.click(screen.getByRole("button", { name: "7c2e9a4" }));
@@ -309,6 +316,61 @@ describe("App", () => {
     expect(heading()).toBe("Remove an item");
   });
 
+  it("opens Changes from the toolbar of the Overview and of a Flow page, and goes back to the Overview", () => {
+    const { host, send, kept } = fakeHost();
+    render(<App host={host} />);
+    send({ type: "knowledgeBase", knowledgeBase: twoFlows });
+
+    fireEvent.click(screen.getByRole("button", { name: "Changes" }));
+    expect(heading()).toBe("Changes");
+    expect(kept.page).toEqual({ name: "changes" });
+    expect(screen.getByText("Reading what git says…")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+    expect(heading()).toBe("pantry");
+
+    fireEvent.click(screen.getByRole("button", { name: /^Grocery list/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Add an item/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Changes" }));
+    expect(heading()).toBe("Changes");
+  });
+
+  it("opens again on Changes when it showed Changes before VS Code reloaded the view", () => {
+    const { host, send } = fakeHost({ name: "changes" });
+    render(<App host={host} />);
+    send({ type: "knowledgeBase", knowledgeBase: twoFlows });
+    expect(heading()).toBe("Changes");
+  });
+
+  it("shows in Changes what git says, and opens from it a commit, a file not committed, and a Flow on Check by hand", () => {
+    const { host, send, sent, kept } = fakeHost({ name: "changes" });
+    render(<App host={host} />);
+    send({ type: "knowledgeBase", knowledgeBase: twoFlows });
+    send({
+      type: "changes",
+      flows: { "add-an-item": { uncommitted: true }, "remove-an-item": { uncommitted: false } },
+      newFlows: [],
+      recent: [{ sha: "7c2e9a4b5d", subject: "Parse", date: new Date().toISOString(), flows: { "remove-an-item": ["src/Box.tsx"] } }],
+      uncommitted: { "add-an-item": [{ file: "src/Box.tsx", parts: ["box"] }] },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Open commit 7c2e9a4" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show what changed in src/Box.tsx" }));
+    expect(sent).toContainEqual({ type: "openCommit", sha: "7c2e9a4b5d", files: ["src/Box.tsx"] });
+    expect(sent).toContainEqual({ type: "openUncommitted", file: "src/Box.tsx" });
+    expect(screen.getByText("Add item box")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Check it by hand: Add an item" }));
+    expect(heading()).toBe("Add an item");
+    expect(screen.getByRole("tab", { name: /Check by hand/ }).getAttribute("aria-selected")).toBe("true");
+    expect(kept.page).toEqual({ name: "flow", flow: "add-an-item" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Remove an item" }));
+    expect(heading()).toBe("Remove an item");
+    expect(screen.getByRole("tab", { name: /Read the Flow/ }).getAttribute("aria-selected")).toBe("true");
+  });
+
   it("opens again on the Flow it showed before VS Code reloaded the view", () => {
     const { host, send, kept } = fakeHost("remove-an-item");
     render(<App host={host} />);
@@ -316,7 +378,7 @@ describe("App", () => {
     expect(heading()).toBe("Remove an item");
 
     fireEvent.click(screen.getByRole("button", { name: "Previous Flow: Add an item" }));
-    expect(kept.flow).toBe("add-an-item");
+    expect(kept.page).toEqual({ name: "flow", flow: "add-an-item" });
   });
 
   it("shows the QA Results the extension sends, and records the one picked at once", () => {

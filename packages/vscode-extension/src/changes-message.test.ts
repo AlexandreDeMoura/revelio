@@ -74,7 +74,41 @@ describe("changesMessage", () => {
 
     const message = await changesMessage(root, home());
 
-    expect(Object.keys(message).sort()).toEqual(["flows", "newFlows", "type"]);
+    expect(Object.keys(message).sort()).toEqual(["flows", "newFlows", "recent", "type", "uncommitted"]);
+  });
+
+  it("sends the last commits, the newest first, each with the Flows it changed and the files that changed them", async () => {
+    const root = app();
+    const first = commitAll(root, "first");
+    fs.writeFileSync(path.join(root, "README.md"), "Another file\n");
+    const readme = commitAll(root, "Write a README");
+    changeTheCode(root);
+    fs.appendFileSync(path.join(root, "README.md"), "More\n");
+    const code = commitAll(root, "Make the tool step return one");
+
+    const { recent } = await changesMessage(root, home());
+
+    expect(recent.map((commit) => commit.sha)).toEqual([code, readme, first]);
+    expect(recent[0]).toMatchObject({ subject: "Make the tool step return one", flows: { [flowId]: [codeFile] } });
+    expect(Object.keys(recent[0]!).sort()).toEqual(["date", "flows", "sha", "subject"]);
+    expect(recent[1]!.flows).toEqual({});
+  });
+
+  it("sends, of each Flow with changes not committed, the files that changed it and its Parts that point into them", async () => {
+    const root = app();
+    commitAll(root, "first");
+    changeTheCode(root);
+
+    const { uncommitted } = await changesMessage(root, home());
+
+    expect(uncommitted).toEqual({ [flowId]: [{ file: codeFile, parts: ["tool-approval"] }] });
+  });
+
+  it("sends no Flow with changes not committed when the code is as committed", async () => {
+    const root = app();
+    commitAll(root, "first");
+
+    expect((await changesMessage(root, home())).uncommitted).toEqual({});
   });
 
   it("sends the Flows whose files git sees as new: not tracked yet, or added and not committed", async () => {
@@ -135,6 +169,6 @@ describe("changesMessage", () => {
   });
 
   it("sends no changes with no folder open", async () => {
-    expect(await changesMessage(undefined, home())).toEqual({ type: "changes", flows: null, newFlows: [] });
+    expect(await changesMessage(undefined, home())).toEqual({ type: "changes", flows: null, newFlows: [], recent: [], uncommitted: {} });
   });
 });
