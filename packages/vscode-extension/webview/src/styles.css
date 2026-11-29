@@ -1748,8 +1748,88 @@ button.list-flow.new:hover {
   }
 }
 
+/* While the agent maps: the status line, the Area it works in and the Flow to write it writes are
+   blue, and what is live pulses. Waiting for the Builder is blue too, without the pulse. */
+.overview-status.mapping .overview-status-dot,
+.overview-status.waiting .overview-status-dot,
+.live-dot {
+  background: var(--rv-link);
+}
+
+.overview-status.mapping h2,
+.overview-status.waiting h2 {
+  color: var(--rv-link);
+}
+
+.overview-status.mapping .overview-status-dot,
+.live-dot,
+.mark.to-write.writing {
+  animation: live-pulse 1.6s ease-in-out infinite;
+}
+
+.list-area.working {
+  background: color-mix(in srgb, var(--rv-accent) 6%, transparent);
+  box-shadow: inset 2px 0 0 var(--rv-link);
+}
+
+.list-area.working .list-area-name {
+  color: var(--rv-link);
+}
+
+.working-badge {
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--rv-link) 55%, transparent);
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--rv-link);
+}
+
+.list-flow.writing {
+  background: color-mix(in srgb, var(--rv-accent) 8%, transparent);
+}
+
+.list-flow.writing .list-flow-about {
+  color: var(--rv-link);
+}
+
+.mark.to-write.writing {
+  border-color: var(--rv-link);
+}
+
+.next-live {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--rv-link);
+}
+
+.live-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.feed-source {
+  display: flex;
+}
+
+@keyframes live-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .feed li.newest {
+    animation: none;
+  }
+
+  .overview-status.mapping .overview-status-dot,
+  .live-dot,
+  .mark.to-write.writing {
     animation: none;
   }
 

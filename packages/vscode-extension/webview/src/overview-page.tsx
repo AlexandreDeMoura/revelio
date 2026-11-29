@@ -3,6 +3,7 @@
 //
 // The toolbar's search and Changes do nothing yet: they wait for the pages they open.
 import { useEffect, useRef, useState, type RefObject } from "react";
+import type { LiveWork } from "./activity";
 import type { Happening } from "./happening-now";
 import { since } from "./happening-now";
 import { AppIcon, Chat, Check, ChevronRight, File, Terminal } from "./icons";
@@ -32,9 +33,12 @@ export function OverviewPage({
   feed,
   now,
   openAreas,
+  live,
   actions,
 }: {
   overview: Overview;
+  // What the agent does while it maps the app. Undefined while it does not.
+  live?: LiveWork;
   // The ids of the Areas open in the list.
   openAreas: ReadonlySet<string>;
   // What happened since the view opened, the newest first.
@@ -46,7 +50,7 @@ export function OverviewPage({
   const { app } = overview;
   const ticking = useNow(feed.length > 0);
   const feedSection = useRef<HTMLElement>(null);
-  const [toast, hideToast] = useToast(feed);
+  const [toast, hideToast] = useToast(feed.filter((happening) => happening.toast !== false));
 
   return (
     <div className="overview-page">
@@ -75,16 +79,22 @@ export function OverviewPage({
         </header>
 
         <section aria-label="Your app, as a list" className="overview-panel">
-          <div role="status" className="overview-status">
+          <div role="status" className={live ? `overview-status ${live.waiting ? "waiting" : "mapping"}` : "overview-status"}>
             <span className="overview-status-dot" aria-hidden="true" />
-            <h2>Live</h2>
-            <span className="muted">Watching knowledge-base/. Changes show up here the moment they are saved.</span>
+            <h2>{live ? (live.waiting ? "Waiting for you" : "Mapping now") : "Live"}</h2>
+            <span className="muted">{live ? live.text : "Watching knowledge-base/. Changes show up here the moment they are saved."}</span>
           </div>
-          <OverviewList overview={overview} open={openAreas} onToggle={actions.toggleArea} onOpenFlow={actions.openFlow} />
+          <OverviewList
+            overview={overview}
+            open={openAreas}
+            working={live}
+            onToggle={actions.toggleArea}
+            onOpenFlow={actions.openFlow}
+          />
         </section>
 
         <div className="overview-cards">
-          <WhatToMapNext overview={overview} actions={actions} />
+          <WhatToMapNext overview={overview} live={live} actions={actions} />
           <HappeningNow feed={feed} now={now ?? ticking} section={feedSection} />
         </div>
       </main>
@@ -137,7 +147,7 @@ function reducedMotion(): boolean {
 }
 
 // Now, in ms, again every few seconds while `often`, else every minute, so how long ago something was stays true.
-function useNow(often: boolean): number {
+export function useNow(often: boolean): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     setNow(Date.now());
@@ -181,8 +191,13 @@ function Progress({ written, fresh, total }: { written: number; fresh: number; t
   );
 }
 
-function WhatToMapNext({ overview, actions }: { overview: Overview; actions: OverviewActions }) {
+function WhatToMapNext({ overview, live, actions }: { overview: Overview; live?: LiveWork; actions: OverviewActions }) {
   const [handed, setHanded] = useState(false);
+  // Once the agent has started, what was handed to it is done: the button comes back when it stops.
+  const working = live !== undefined;
+  useEffect(() => {
+    if (working) setHanded(false);
+  }, [working]);
   const { flowsToWrite, areasLeft } = overview.next;
   const toMap = overview.toWrite > 0;
 
@@ -221,7 +236,12 @@ function WhatToMapNext({ overview, actions }: { overview: Overview; actions: Ove
       )}
       <div className="next-actions">
         {toMap &&
-          (handed ? (
+          (live ? (
+            <p className="next-live">
+              <span className="live-dot" aria-hidden="true" />
+              {live.waiting ? "The agent is waiting for you in the chat." : "The agent is mapping in the chat."}
+            </p>
+          ) : handed ? (
             <p className="next-handed">
               <Check size={14} />
               Handed to the agent: send it from the chat.
@@ -276,13 +296,23 @@ function HappeningNow({ feed, now, section }: { feed: Happening[]; now: number; 
         <ul aria-live="polite" className="feed">
           {feed.slice(0, FEED_LENGTH).map((happening, i) => (
             <li key={`${happening.at}-${i}`} className={i === 0 ? "newest" : ""}>
-              <File size={14} className="muted" />
-              <span>{happening.text}</span>
+              <Source source={happening.source} />
+              <span className="feed-text">{happening.text}</span>
               <span className="feed-when muted">{since(happening.at, now)}</span>
             </li>
           ))}
         </ul>
       )}
     </section>
+  );
+}
+
+// Where an entry of Happening now comes from, as an icon with its words for a screen reader.
+function Source({ source }: { source: Happening["source"] }) {
+  const [Icon, label] = source === "agent" ? [Chat, "In the chat"] : source === "terminal" ? [Terminal, "In a terminal"] : [File, "In knowledge-base/"];
+  return (
+    <span role="img" aria-label={label} title={label} className="feed-source muted">
+      <Icon size={14} />
+    </span>
   );
 }

@@ -23,7 +23,7 @@ vs-code:
   flows_to_write:
     follow-the-mapping-in-vs-code:
       name: Follow the mapping in VS Code
-      is: The Builder reads on the Overview of the Revelio view what to map next, hands /map-the-app to the agent or runs the Deterministic Check in a terminal, and sees in Happening now, and in a toast at the bottom of the view that leads there, what changed in knowledge-base/ since the view opened.
+      is: The Builder reads on the Overview of the Revelio view what to map next, hands /map-the-app to the agent or runs the Deterministic Check in a terminal, sees while the agent maps what it does, the Area it works in and the Flow to write it writes, in blue, and sees in Happening now, and in a toast at the bottom of the view that leads there, what changed in knowledge-base/, what the agent did and each run of the check since the view opened.
     see-where-a-part-lives-in-vs-code:
       name: See where a Part lives in VS Code
       is: The Builder opens a Part under a Step of a Flow page in the Revelio view, opens where it lives in the code beside the view or asks the agent about it, sees the Flow's last commit and its changes not committed kept up to date as code is changed and committed, and clicks that commit to see beside the view what it changed in the Flow's code.

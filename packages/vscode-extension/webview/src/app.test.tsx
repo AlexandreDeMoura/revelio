@@ -147,11 +147,42 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Remove an item/ }));
     fireEvent.click(screen.getByRole("button", { name: "Overview" }));
     const feed = within(screen.getByRole("region", { name: /Happening now/ })).getAllByRole("listitem");
-    expect(feed.map((item) => item.querySelector("span")?.textContent)).toEqual([
+    expect(feed.map((item) => item.querySelector(".feed-text")?.textContent)).toEqual([
       "Changed the Flow “Add an item”",
       "Linked 1 Part to “Remove an item”",
       "Saved the Flow “Remove an item”",
     ]);
+  });
+
+  it("says what the agent maps now, and lists what the agent and the terminal did since the view opened", () => {
+    const { host, send } = fakeHost();
+    render(<App host={host} />);
+    send({ type: "knowledgeBase", knowledgeBase: twoFlows });
+    const at = (ms: number) => new Date(Date.now() + ms).toISOString();
+    const event = { v: 1 as const, checkout: "/apps/pantry", session: "s1", by: "agent" as const };
+    send({
+      type: "activity",
+      events: [
+        { ...event, at: at(-3_600_000), event: "prompt", skill: "write-a-flow" },
+        { ...event, at: at(1), event: "prompt", skill: "map-the-app" },
+        { ...event, at: at(2), event: "progress", area: "Grocery list" },
+        { v: 1, checkout: "/apps/pantry", by: "terminal", at: at(3), event: "check", passed: true, problems: 0 },
+      ],
+      sessions: { s1: "busy" },
+      mapping: null,
+    });
+
+    expect(screen.getByRole("status").textContent).toBe("Mapping nowWorking on the Area “Grocery list”.");
+    expect(screen.getByRole("button", { name: /^Grocery list/ }).textContent).toContain("The agent is working here");
+    const feed = within(screen.getByRole("region", { name: /Happening now/ })).getAllByRole("listitem");
+    expect(feed.map((item) => item.textContent?.replace(/(now|\d+s ago)$/, ""))).toEqual([
+      "npx revelio-ai check: Knowledge base check passed.",
+      "Working on the Area “Grocery list”",
+      "The agent started mapping with /map-the-app",
+    ]);
+
+    send({ type: "activity", events: [], sessions: { s1: "idle" }, mapping: null });
+    expect(screen.getByRole("status").textContent).toContain("Live");
   });
 
   it("moves to the next Flow and back", () => {

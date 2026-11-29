@@ -1,8 +1,28 @@
 // The messages between the extension and the webview, in both directions. Both halves import
 // this file, so it holds only types: the webview runs in a browser, with no Node.
+import type { ActivityEvent } from "../../../src/activity-event.js";
 import type { KnowledgeBase } from "../../../src/knowledge-base.js";
 
-export type { KnowledgeBase };
+export type { ActivityEvent, KnowledgeBase };
+
+// What `claude agents --json` says of a Claude Code session of the app.
+export type SessionStatus = "busy" | "waiting" | "idle";
+
+// What the Mapping record, `knowledge-base/mapping-record.md`, says while the app is mapped: each
+// Area by its name with its State, and the Area of each file that declares an Entry point, from
+// the app's root.
+export type MappingRecord = { areas: { name: string; state: string }[]; files: Record<string, string> };
+
+// What the agent, the Stop hook and the terminal did, and what the Overview needs to show it.
+export type Activity = {
+  // The events of this checkout, in the order they happened.
+  events: ActivityEvent[];
+  // Each live session of the app by its id, as Claude Code says. Null when the extension does
+  // not ask, or cannot: the events alone then say what the agent does.
+  sessions: Record<string, SessionStatus> | null;
+  // Null when the app has no Mapping record.
+  mapping: MappingRecord | null;
+};
 
 // What git says of one Flow: whether the code its Parts' Anchors point to has changes not
 // committed, and the last commit that changed it, if one did, with the files (from the app's
@@ -53,5 +73,8 @@ export type ExtensionMessage =
   | { type: "changes"; flows: Record<string, FlowChange> | null; newFlows: string[] }
   // The Builder's QA Results. Null when they cannot be recorded: outside a git repo, or in one with no commit.
   | { type: "qaResults"; results: QaResults | null }
+  // What the agent, the Stop hook and the terminal did. Sent again when they do more, and when
+  // Claude Code says a session changed.
+  | ({ type: "activity" } & Activity)
   // Why there is no knowledge base to show, in words for the Builder.
   | { type: "error"; message: string };

@@ -1,15 +1,24 @@
 import os from "node:os";
 import path from "node:path";
 import * as vscode from "vscode";
+import { activityFolder } from "../../../src/activity.js";
 import { qaResultsFile } from "../../../src/qa-results.js";
-import { askAgent, openAnchor, openCommit, openFlowFile, openTerminal } from "./actions";
+import { askAgent, claudeCode, openAnchor, openCommit, openFlowFile, openTerminal } from "./actions";
+import { activityMessage } from "./activity-message";
+import { watchActivity } from "./activity-watch";
+import { wantsPoll } from "./agent-work";
+import { findClaude, readAgentSessions } from "./agent-sessions";
 import { changesMessage } from "./changes-message";
 import { knowledgeBaseMessage } from "./knowledge-base-message";
-import type { ExtensionMessage, FlowChange, WebviewMessage } from "./messages";
+import type { ActivityEvent, ExtensionMessage, FlowChange, SessionStatus, WebviewMessage } from "./messages";
 import { changeQaResults, qaResultsMessage, type QaChange } from "./qa-results-message";
 import { watchQaResults } from "./qa-results-watch";
 import { anchoredFiles, refreshFor, refresher, type Refresh } from "./refresh";
 import { newNonce, webviewHtml } from "./webview-html";
+
+// How often the view asks Claude Code how its sessions are, in ms, while it is visible and a
+// session may be working.
+const POLL_MS = 5_000;
 
 // The Revelio view: a tab in the editor that shows the webview built into `dist/webview`.
 // There is at most one. Opening it again brings the one already open to the front.
@@ -48,6 +57,14 @@ export class RevelioPanel {
   private sends = 0;
   // What git said of each Flow last, which a QA Result records as it is recorded.
   private flowChanges: Record<string, FlowChange> | null = null;
+  // Watches the folder where Revelio records what the agent, the Stop hook and the terminal do.
+  private activityWatch: { folder: string; watcher: vscode.Disposable } | undefined;
+  private readonly activityRefresh = refresher(() => this.postActivity(), 100);
+  // The events sent last, and what Claude Code said last of its sessions: null when not asked.
+  private events: ActivityEvent[] = [];
+  private sessions: Record<string, SessionStatus> | null = null;
+  private readonly poll = setInterval(() => void this.pollSessions(), POLL_MS);
+  private polling = false;
 
   private constructor(
     private readonly panel: vscode.WebviewPanel,
@@ -65,6 +82,8 @@ export class RevelioPanel {
     });
     panel.webview.onDidReceiveMessage((message: WebviewMessage) => this.answer(message), null, this.disposables);
     panel.onDidDispose(() => this.dispose(), null, this.disposables);
+    // What happened while the view was hidden shows as soon as it is visible again.
+    panel.onDidChangeViewState(() => panel.visible && this.postActivity(), null, this.disposables);
     vscode.workspace.onDidChangeWorkspaceFolders(
       () => {
         this.watch();
@@ -124,11 +143,14 @@ export class RevelioPanel {
     const send = ++this.sends;
     const root = appRoot();
     this.watchQaResults(root);
+    this.watchActivity(root);
     if (what === "knowledgeBase") {
       const message = knowledgeBaseMessage(root);
       this.anchored = message.type === "knowledgeBase" ? anchoredFiles(message.knowledgeBase) : new Set();
       this.post(message);
       this.postQaResults(root);
+      // The Mapping record is in the knowledge base.
+      this.postActivity();
     }
     const changes = await changesMessage(root, os.homedir());
     if (send !== this.sends) return;
@@ -169,6 +191,45 @@ export class RevelioPanel {
     }
   }
 
+  // Watches the activity folder of the app open now, which moves with its first commit as the QA
+  // Results file does.
+  private watchActivity(root: string | undefined): void {
+    const folder = root && activityFolder(root, os.homedir());
+    if (folder === this.activityWatch?.folder) return;
+    this.activityWatch?.watcher.dispose();
+    this.activityWatch = undefined;
+    if (!folder) return;
+    try {
+      this.activityWatch = { folder, watcher: watchActivity(folder, () => this.activityRefresh.schedule("changes")) };
+    } catch {
+      // The Overview then shows only what the files say.
+    }
+  }
+
+  private postActivity(): void {
+    const message = activityMessage(appRoot(), os.homedir(), this.sessions);
+    this.events = message.events;
+    this.post(message);
+  }
+
+  // Asks Claude Code how its sessions are, while the view is visible and the events, or its last
+  // answer, say one may be working. It sends the activity again when the answer changes.
+  private async pollSessions(): Promise<void> {
+    const root = appRoot();
+    if (this.polling || !this.panel.visible || !root) return;
+    const mayWork = wantsPoll(this.events, Date.now()) || Object.values(this.sessions ?? {}).some((status) => status !== "idle");
+    const claude = mayWork ? findClaude(process.env, os.homedir(), vscode.extensions.getExtension(claudeCode)?.extensionPath) : undefined;
+    this.polling = true;
+    try {
+      const sessions = (claude ? await readAgentSessions(claude, root) : undefined) ?? null;
+      if (JSON.stringify(sessions) === JSON.stringify(this.sessions)) return;
+      this.sessions = sessions;
+      this.postActivity();
+    } finally {
+      this.polling = false;
+    }
+  }
+
   private post(message: ExtensionMessage): void {
     void this.panel.webview.postMessage(message);
   }
@@ -176,8 +237,11 @@ export class RevelioPanel {
   private dispose(): void {
     if (RevelioPanel.current === this) RevelioPanel.current = undefined;
     this.refresh.stop();
+    this.activityRefresh.stop();
+    clearInterval(this.poll);
     this.watcher?.dispose();
     this.qaWatch?.watcher.dispose();
+    this.activityWatch?.watcher.dispose();
     for (const disposable of this.disposables.splice(0)) disposable.dispose();
   }
 }

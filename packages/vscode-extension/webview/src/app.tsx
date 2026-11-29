@@ -1,9 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { FlowChange, KnowledgeBase, QaResult, QaResults } from "../../src/messages";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { agentWork } from "../../src/agent-work";
+import type { Activity, FlowChange, KnowledgeBase, QaResult, QaResults } from "../../src/messages";
+import { activityHappenings, activityWords, liveWork, merged, withSources } from "./activity";
 import { FlowPage, type FlowActions, type FlowLink } from "./flow-page";
 import type { Host } from "./host";
 import { happenings, type Happening } from "./happening-now";
-import { OverviewPage } from "./overview-page";
+import { OverviewPage, useNow } from "./overview-page";
 import { askPrompt, fixPrompt, flowOrder, toFlow } from "./to-flow";
 import { checkCommand, toOverview, writePrompt } from "./to-overview";
 
@@ -16,7 +18,8 @@ const FEED_KEPT = 50;
 // The Revelio view: the Overview of the knowledge base the extension sends, or the Flow page of
 // one of its Flows, shown again each time the extension sends it. A QA Result the Builder
 // records shows at once, before the extension sends the QA Results again. What changed in the
-// knowledge base since the view opened is kept for the Overview's Happening now.
+// knowledge base since the view opened is kept for the Overview's Happening now, with what the
+// agent and the terminal did since then.
 export function App({ host }: { host: Host }) {
   const [received, setReceived] = useState<Received>();
   const [changes, setChanges] = useState<Record<string, FlowChange> | null>();
@@ -31,6 +34,12 @@ export function App({ host }: { host: Host }) {
   const [openAreas, setOpenAreas] = useState<ReadonlySet<string>>(new Set());
   // The knowledge base the extension sent last, to say what the next one changed.
   const last = useRef<KnowledgeBase>(undefined);
+  // What the agent, the Stop hook and the terminal did, as the extension sent it last.
+  const [activity, setActivity] = useState<Activity>({ events: [], sessions: null, mapping: null });
+  // Happening now lists only what happened once the view was open.
+  const [openedAt] = useState(() => Date.now());
+  // Whether the agent still works is read again every few seconds.
+  const now = useNow(activity.events.length > 0);
 
   useEffect(() => {
     const stop = host.onMessage((message) => {
@@ -45,6 +54,7 @@ export function App({ host }: { host: Host }) {
         setNewFlows(message.newFlows);
       }
       else if (message.type === "qaResults") setQaResults(message.results);
+      else if (message.type === "activity") setActivity({ events: message.events, sessions: message.sessions, mapping: message.mapping });
       else setReceived({ error: message.message });
     });
     host.post({ type: "ready" });
@@ -58,6 +68,13 @@ export function App({ host }: { host: Host }) {
   useLayoutEffect(() => {
     document.documentElement.scrollTop = 0;
   }, [shown]);
+
+  const kbShown = received && "knowledgeBase" in received ? received.knowledgeBase : undefined;
+  const words = useMemo(() => kbShown && activityWords(kbShown, activity.mapping), [kbShown, activity.mapping]);
+  const allFeed = useMemo(
+    () => (words ? merged(activityHappenings(activity.events, openedAt, words), withSources(feed, activity.events)) : feed),
+    [words, activity.events, openedAt, feed],
+  );
 
   if (!received) return <Notice>Reading the knowledge base…</Notice>;
   if ("error" in received) return <Notice>{received.error}</Notice>;
@@ -73,10 +90,12 @@ export function App({ host }: { host: Host }) {
   if (!flow) {
     const overview = toOverview(kb, newFlows);
     if (overview.written === 0 && overview.toWrite === 0) return <Notice>No Flow is written yet.</Notice>;
+    const live = liveWork(agentWork(activity.events, activity.sessions, now), overview, words!, activity.mapping);
     return (
       <OverviewPage
         overview={overview}
-        feed={feed}
+        feed={allFeed}
+        live={live}
         openAreas={openAreas}
         actions={{
           openFlow,

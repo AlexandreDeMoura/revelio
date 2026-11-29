@@ -93,7 +93,7 @@ export function openTerminal(appRoot: string | undefined, command?: string): voi
   if (command) terminal.sendText(command);
 }
 
-const claudeCode = "anthropic.claude-code";
+export const claudeCode = "anthropic.claude-code";
 
 // Fills Claude Code's prompt with the question, for the Builder to finish and send. Without
 // Claude Code, the question goes to the clipboard, to paste to whichever agent they use.

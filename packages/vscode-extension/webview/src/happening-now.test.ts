@@ -35,8 +35,10 @@ describe("happenings", () => {
     expect(happenings(kb({ add: flow("Add an item") }), kb({ add: flow("Add an item") }), at)).toEqual([]);
   });
 
-  it("says a Flow was saved, from a file, at that time", () => {
-    expect(happenings(kb({}), kb({ add: flow("Add an item") }), at)).toEqual([{ text: "Saved the Flow “Add an item”", source: "file", at }]);
+  it("says a Flow was saved, from its file, at that time, in the toast too", () => {
+    expect(happenings(kb({}), kb({ add: flow("Add an item") }), at)).toEqual([
+      { text: "Saved the Flow “Add an item”", source: "file", at, file: "knowledge-base/flows/add.yaml", toast: true },
+    ]);
   });
 
   it("says a new Flow's Parts were linked to it", () => {

@@ -1,8 +1,8 @@
 # Plan: the Overview as a map or a list
 
-Status: milestones 1, 2, 3 and 5 are done. Written on 19 November 2026. Card: [#17](https://github.com/AlexandreDeMoura/revelio/issues/17).
+Status: milestones 1, 2, 3, 5 and 6 (6a to 6e) are done; 6f, Codex, is not built. Written on 19 November 2026. Card: [#17](https://github.com/AlexandreDeMoura/revelio/issues/17).
 
-**The map is removed from the spec.** Milestone 4 was built, then the Builder saw it in VS Code and chose not to keep it. The Overview shows the app only as the list, with no Map | List switch, and the view no longer saves which view was chosen. Milestones 4 and 6 are not built. Milestone 5 was built on 29 November 2026, for the list and the header only. Below is the plan as it was written, kept for its record of the design.
+**The map is removed from the spec.** Milestone 4 was built, then the Builder saw it in VS Code and chose not to keep it. The Overview shows the app only as the list, with no Map | List switch, and the view no longer saves which view was chosen. Milestone 4 is not built. Milestones 5 and 6 were built on 29 November 2026, for the list and the header only. Below is the plan as it was written, kept for its record of the design.
 
 This plan replaces the Overview of commit `4d13206` with the design's two variants: a **map** of the app and a **list** of it. The design is in the canvas "Revelio VS Code extension" (`https://claude.ai/code/artifact/ac7760c4-4690-4a34-9445-bc0f041d8aa3`), artboards `MapOverview`, `MapNow`, `MapAfter`, `MapInIDE`, `ListNow`, `ListAfter` and `ListInIDE`. `MapOverview.dc.html` holds both views: its `view` tweak picks map or list, and its `stage` tweak plays a mapping session (before, live, after).
 
@@ -165,6 +165,16 @@ The extension watches the `activity/` folder, as it watches the QA Results file.
 - 6f: Codex, later. Its hooks can run the same `revelio activity`.
 
 6a, 6b and 6e change the CLI in `src/` and the skills in `skills/`, not only the extension. Since the hooks go where the Stop hook goes, 6b comes after milestone 0.
+
+**Done**, 6a to 6e, on 29 November 2026, for the list (the map is gone). What differs from the text above:
+- **"Step N" is dropped**, the first choice of the decision: the Flow to write shows "Being written by the agent." and a pulsing ring, with no bar. No new term was needed.
+- The `PostToolUse` matcher is `Read|Write|Edit|Skill`, without `Bash`: the event may not keep a command's text, so a `Bash` event would say nothing, and the check records its own runs. Each hook runs `"<binary>" activity 2>/dev/null || true`, so a missing binary never shows a hook error.
+- The Stop hook records `check` (by `stop-hook`), then `stopped`, but no `stopped` when it sends the agent back. `StopFailure` records `stopped` too.
+- The allow rule is `Bash(npx revelio-ai progress *)`, and the skills run `progress` as they run the check: "the check command in your instructions with `progress …` in place of `check`, where it says".
+- A session counts as working while its newest event is not `stopped`, `ended` or an `idle_prompt` wait, is less than 20 minutes old, and, once the poll ran, Claude Code says it is busy or waiting. It maps while the last Revelio skill it started is `map-the-app` or `write-a-flow`. The view follows the session with the newest event.
+- The Area in blue is an Area row of the list, with "The agent is working here". The Area of a file read comes from the Mapping record's `In` column, else from the Parts whose Anchors point to the file, when their Flows are all in one Area.
+- Happening now lists the agent's events since the view opened, with a chat icon, and the terminal's with a terminal icon. The files the agent reads one after the other are one entry, the last; the files it writes are left out, since the knowledge base's own changes are listed, with the chat icon when the agent wrote that file in the minute before. The toast says the knowledge base's changes, the checks and the waits, not the files read.
+- `claude` is looked for on the `PATH`, then in `~/.local/bin`, `~/.claude/local`, `/opt/homebrew/bin`, `/usr/local/bin`, then in the Claude Code extension's `resources/native-binary/`.
 
 **To check by hand** (from the research):
 - Does `UserPromptExpansion` run in the VS Code chat panel for a `/map-the-app` that Revelio filled in?

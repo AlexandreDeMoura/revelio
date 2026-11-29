@@ -1,5 +1,5 @@
 name: Revelio view
-is: The tab in VS Code that shows the knowledge base of the first folder open, or says why it cannot, and shows it again, with what git says of each Flow, each time a file of knowledge-base/ changes, a commit is made or the code an Anchor points to changes.
+is: The tab in VS Code that shows the knowledge base of the first folder open, or says why it cannot, and shows it again, with what git says of each Flow, each time a file of knowledge-base/ changes, a commit is made or the code an Anchor points to changes. It sends what the agent, the Stop hook and the terminal record as they record it, and asks Claude Code every few seconds whether the agent still works.
 anchors:
   - label: The Revelio Open command and the Revelio button in the status bar
     at: packages/vscode-extension/src/extension.ts#activate
@@ -13,3 +13,9 @@ anchors:
   - label: The page that shows the Overview or a Flow page, or why there is nothing to show
     at: packages/vscode-extension/webview/src/app.tsx#App
     side: screen
+  - label: Reading what the agent, the Stop hook and the terminal recorded, and the Mapping record
+    at: packages/vscode-extension/src/activity-message.ts#activityMessage
+    side: backend
+  - label: Asking Claude Code whether its sessions of the app are busy, waiting or idle
+    at: packages/vscode-extension/src/agent-sessions.ts#readAgentSessions
+    side: backend

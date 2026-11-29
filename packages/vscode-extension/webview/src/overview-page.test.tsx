@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { LiveWork } from "./activity";
 import type { Happening } from "./happening-now";
 import { OverviewPage, type OverviewActions } from "./overview-page";
 import type { Overview } from "./to-overview";
@@ -41,7 +42,7 @@ const overview: Overview = {
 
 const now = Date.parse("2026-11-28T12:00:00Z");
 
-function page({ shown = overview, feed = [] as Happening[], open = [] as string[] } = {}) {
+function page({ shown = overview, feed = [] as Happening[], open = [] as string[], live = undefined as LiveWork | undefined } = {}) {
   const actions: OverviewActions = {
     openFlow: vi.fn(),
     toggleArea: vi.fn(),
@@ -49,7 +50,7 @@ function page({ shown = overview, feed = [] as Happening[], open = [] as string[
     checkInTerminal: vi.fn(),
   };
   const shownWith = (later: Happening[]) => (
-    <OverviewPage overview={shown} feed={later} now={now} openAreas={new Set(open)} actions={actions} />
+    <OverviewPage overview={shown} feed={later} now={now} openAreas={new Set(open)} live={live} actions={actions} />
   );
   const rendered = render(shownWith(feed));
   // Shows the page again with what happened since.
@@ -103,6 +104,44 @@ describe("OverviewPage", () => {
   it("says it is live, watching knowledge-base/", () => {
     page();
     expect(text(screen.getByRole("status"))).toBe("Live Watching knowledge-base/. Changes show up here the moment they are saved.");
+  });
+
+  it("says the agent is mapping now, and what it does", () => {
+    page({ live: { waiting: false, text: "Reading the code behind Meal plan." } });
+    expect(text(screen.getByRole("status"))).toBe("Mapping now Reading the code behind Meal plan.");
+    expect(screen.getByRole("status").className).toBe("overview-status mapping");
+  });
+
+  it("says the agent waits for the Builder in the chat", () => {
+    page({ live: { waiting: true, text: "The agent is waiting for you in the chat." } });
+    expect(text(screen.getByRole("status"))).toBe("Waiting for you The agent is waiting for you in the chat.");
+    const next = screen.getByRole("region", { name: "What to map next" });
+    expect(within(next).getByText("The agent is waiting for you in the chat.")).toBeTruthy();
+  });
+
+  it("shows in blue the Area the agent works in, and the Flow to write it writes", () => {
+    page({ open: ["meals"], live: { waiting: false, text: "Writing.", area: "meals", writing: "plan-meals" } });
+    const area = screen.getByRole("button", { name: /^Meal plan/ });
+    expect(text(area)).toContain("The agent is working here");
+    expect(area.closest(".list-area")?.className).toBe("list-area working");
+    const list = screen.getByRole("region", { name: "Your app, as a list" });
+    expect(text(within(list).getByText("Plan the week’s meals").closest("li"))).toBe("Plan the week’s meals Start here Being written by the agent.");
+    expect(text(screen.getByRole("button", { name: /^Grocery list/ }))).not.toContain("working here");
+  });
+
+  it("says the agent is mapping in the chat in place of the button, and offers the button again once it stops", () => {
+    const { actions, rerender } = page();
+    fireEvent.click(screen.getByRole("button", { name: "Map it with the agent" }));
+    const live: LiveWork = { waiting: false, text: "Mapping." };
+    const shown = (with_: LiveWork | undefined) => (
+      <OverviewPage overview={overview} feed={[]} now={now} openAreas={new Set()} live={with_} actions={actions} />
+    );
+    rerender(shown(live));
+    const next = screen.getByRole("region", { name: "What to map next" });
+    expect(within(next).getByText("The agent is mapping in the chat.")).toBeTruthy();
+    expect(within(next).queryByRole("button", { name: "Map it with the agent" })).toBeNull();
+    rerender(shown(undefined));
+    expect(within(next).getByRole("button", { name: "Map it with the agent" })).toBeTruthy();
   });
 
   it("shows open only the Areas it is given open, and opens one on a click", () => {
@@ -184,6 +223,23 @@ describe("OverviewPage", () => {
       "Changed the Flow “Two” 10 min ago",
       "Changed the Flow “Three” 10 min ago",
     ]);
+  });
+
+  it("marks each entry with where it comes from: a file, the chat or a terminal", () => {
+    const feed: Happening[] = [
+      { text: "npx revelio-ai check: Knowledge base check passed.", source: "terminal", at: now },
+      { text: "The agent started mapping with /map-the-app", source: "agent", at: now },
+      saved,
+    ];
+    page({ feed });
+    const items = within(screen.getByRole("region", { name: /Happening now/ })).getAllByRole("listitem");
+    expect(items.map((item) => item.querySelector("[role=img]")?.getAttribute("aria-label"))).toEqual(["In a terminal", "In the chat", "In knowledge-base/"]);
+  });
+
+  it("shows no toast for what the toast does not say, as the files the agent reads", () => {
+    const { happen } = page();
+    happen([{ text: "Reading README.md", source: "agent", at: now, toast: false }]);
+    expect(screen.queryByRole("button", { name: /^Happening now:/ })).toBeNull();
   });
 
   it("shows a toast with what just happened, and takes the Builder to Happening now when clicked", () => {

@@ -11,19 +11,30 @@ const PART_SQUARES = 6;
 export function OverviewList({
   overview,
   open,
+  working,
   onToggle,
   onOpenFlow,
 }: {
   overview: Overview;
   // The ids of the Areas open. The others show only their row.
   open: ReadonlySet<string>;
+  // While the agent maps: the id of the Area it works in, and of the Flow to write it writes.
+  working?: { area?: string; writing?: string };
   onToggle: (area: string) => void;
   onOpenFlow: (id: string) => void;
 }) {
   return (
     <>
       {overview.areas.map((area) => (
-        <AreaRows key={area.id} area={area} open={open.has(area.id)} onToggle={() => onToggle(area.id)} onOpenFlow={onOpenFlow} />
+        <AreaRows
+          key={area.id}
+          area={area}
+          open={open.has(area.id)}
+          working={working?.area === area.id}
+          writing={working?.writing}
+          onToggle={() => onToggle(area.id)}
+          onOpenFlow={onOpenFlow}
+        />
       ))}
       <ul aria-label="What the marks mean" className="overview-legend">
         <li>
@@ -50,11 +61,15 @@ export function OverviewList({
 function AreaRows({
   area,
   open,
+  working,
+  writing,
   onToggle,
   onOpenFlow,
 }: {
   area: OverviewArea;
   open: boolean;
+  working: boolean;
+  writing: string | undefined;
   onToggle: () => void;
   onOpenFlow: (id: string) => void;
 }) {
@@ -62,11 +77,12 @@ function AreaRows({
   const fresh = area.flows.filter((flow) => flow.isNew).length;
   const meta = `${written} of ${written + area.toWrite.length} written`;
   return (
-    <div className="list-area">
+    <div className={working ? "list-area working" : "list-area"}>
       <button type="button" className="list-area-toggle" aria-expanded={open} onClick={onToggle}>
         <ChevronRight className="chevron muted" />
         <span className="list-area-name">{area.name}</span>
         <span className="list-area-meta">{meta}</span>
+        {working && <span className="working-badge">The agent is working here</span>}
         <span role="img" aria-label={meta + notCommitted(fresh)} className="list-area-bar">
           {newSegments(written, fresh, written + area.toWrite.length).map((className, i) => (
             <span key={i} className={className} />
@@ -81,8 +97,8 @@ function AreaRows({
             </li>
           ))}
           {area.toWrite.map((flow) => (
-            <li key={flow.id} className="list-flow">
-              <FlowToWrite flow={flow} />
+            <li key={flow.id} className={flow.id === writing ? "list-flow writing" : "list-flow"}>
+              <FlowToWrite flow={flow} writing={flow.id === writing} />
             </li>
           ))}
         </ul>
@@ -122,7 +138,7 @@ function WrittenFlow({ flow, onOpen }: { flow: OverviewFlow; onOpen: () => void 
   );
 }
 
-function FlowToWrite({ flow }: { flow: OverviewFlowToWrite }) {
+function FlowToWrite({ flow, writing }: { flow: OverviewFlowToWrite; writing: boolean }) {
   const depend =
     flow.dependents === 0
       ? ""
@@ -131,13 +147,13 @@ function FlowToWrite({ flow }: { flow: OverviewFlowToWrite }) {
         : ` ${flow.dependents} written Flows already depend on it.`;
   return (
     <>
-      <span className="mark to-write" />
+      <span className={writing ? "mark to-write writing" : "mark to-write"} />
       <span className="list-flow-text">
         <span className="list-flow-name to-write">
           {flow.name}
           {flow.startHere && <span className="start-here">Start here</span>}
         </span>
-        <span className="list-flow-about">Still to write.{depend}</span>
+        <span className="list-flow-about">{writing ? "Being written by the agent." : `Still to write.${depend}`}</span>
       </span>
     </>
   );

@@ -5,8 +5,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import * as vscode from "vscode";
+import { activityFolder, recordActivity } from "../../../../src/activity.js";
 import { recordQaResult } from "../../../../src/qa-results.js";
 import { commitFileUri, openCommit } from "../../src/actions";
+import { watchActivity } from "../../src/activity-watch";
 import { watchQaResults } from "../../src/qa-results-watch";
 
 const VIEW_TYPE = "revelio.view";
@@ -176,5 +178,28 @@ describe("The QA Results file", () => {
     const seen = changes;
     recordQaResult(root, file, { flow: "list", path: "main", step: "open" }, false, { state: "failed", note: "" });
     await until(() => changes > seen, "the watcher tells of the changed QA Result");
+  });
+});
+
+// The agent's hooks, the Stop hook and the check append activity events in the Builder's home
+// folder, outside the folder open in VS Code, so the Revelio view watches that folder itself.
+describe("The activity folder", () => {
+  let watch: vscode.Disposable | undefined;
+  afterEach(() => watch?.dispose());
+
+  it("tells when an event is recorded, in a new session's file too, even when the folder did not exist yet", async () => {
+    const { root } = appWithTwoCommits();
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "revelio-home-"));
+    const folder = activityFolder(root, home)!;
+    let changes = 0;
+    watch = watchActivity(folder, () => changes++);
+    // The watcher starts a moment after it is made.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    recordActivity(root, home, { by: "agent", session: "s1", event: "prompt", skill: "map-the-app" });
+    await until(() => changes > 0, "the watcher tells of the new session's first event");
+    const seen = changes;
+    recordActivity(root, home, { by: "terminal", event: "check", passed: true, problems: 0 });
+    await until(() => changes > seen, "the watcher tells of the terminal's event");
   });
 });
