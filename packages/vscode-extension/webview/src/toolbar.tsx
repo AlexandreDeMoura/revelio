@@ -1,12 +1,14 @@
 // The bar along the top of every page: where the page is, then the search, Overview and Changes.
-// The search does nothing yet: it waits for the page it opens.
-import type { ReactNode } from "react";
-import { GitBranch, Grid, Search } from "./icons";
+// The search opens "Go to a Flow or Part" under the bar.
+import { useRef, useState, type ReactNode } from "react";
+import { GoTo, type Search } from "./go-to";
+import { GitBranch, Grid, Search as SearchIcon } from "./icons";
 
 export function Toolbar({
   crumbs,
   onOverview,
   onChanges,
+  search,
   children,
 }: {
   crumbs: ReactNode;
@@ -14,18 +16,38 @@ export function Toolbar({
   onOverview?: () => void;
   // Opens Changes. Without it, the page is Changes.
   onChanges?: () => void;
+  // What "Go to a Flow or Part" finds and opens. Without it, the bar has no search.
+  search?: Search;
   // The page's own buttons, after Changes.
   children?: ReactNode;
 }) {
+  const [searching, setSearching] = useState(false);
+  const searchButton = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    setSearching(false);
+    searchButton.current?.focus();
+  };
+
   return (
     <div className="toolbar">
       <nav aria-label="Where you are" className="crumbs">
         {crumbs}
       </nav>
       <div className="toolbar-actions">
-        <button type="button" className="icon-button" aria-label="Go to a Flow or Part">
-          <Search />
-        </button>
+        {search && (
+          <button
+            ref={searchButton}
+            type="button"
+            className="icon-button"
+            aria-label="Go to a Flow or Part"
+            title="Go to a Flow or Part"
+            aria-expanded={searching}
+            aria-haspopup="dialog"
+            onClick={() => setSearching((was) => !was)}
+          >
+            <SearchIcon />
+          </button>
+        )}
         <PageLink onOpen={onOverview}>
           <Grid />
           Overview
@@ -36,6 +58,7 @@ export function Toolbar({
         </PageLink>
         {children}
       </div>
+      {search && searching && <GoTo search={search} trigger={searchButton} onClose={close} />}
     </div>
   );
 }

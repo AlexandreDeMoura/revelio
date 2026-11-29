@@ -144,7 +144,7 @@ kbd {
   color: var(--rv-fg-muted);
 }
 
-.crumb:first-child {
+.crumbs > .crumb:first-child {
   gap: 6px;
 }
 
@@ -156,6 +156,12 @@ kbd {
 .icon-button:not(:disabled):hover,
 .toolbar-link:hover {
   background: var(--rv-hover);
+}
+
+.crumb[aria-expanded="true"],
+.icon-button[aria-expanded="true"] {
+  color: var(--rv-fg-strong);
+  background: var(--vscode-list-inactiveSelectionBackground, #37373d);
 }
 
 .crumb-sep {
@@ -202,6 +208,279 @@ kbd {
   height: 16px;
   margin: 0 4px;
   background: var(--rv-border-strong);
+}
+
+/* ---------- the breadcrumb menus: every Area and its Flows, the Flows of one Area ---------- */
+
+.crumb-menu {
+  position: relative;
+}
+
+.nav-menu {
+  position: absolute;
+  z-index: 4;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(340px, calc(100vw - 24px));
+  max-height: min(520px, 70vh);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 6px;
+  background: var(--vscode-editorWidget-background, #252526);
+  border: 1px solid var(--vscode-editorWidget-border, #454545);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.5));
+}
+
+.nav-menu-title,
+.go-to-heading {
+  padding: 4px 8px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--rv-fg-muted);
+}
+
+.nav-area {
+  display: flex;
+  flex-direction: column;
+  padding: 2px 0 4px;
+}
+
+.nav-area + .nav-area {
+  border-top: 1px solid var(--rv-border-strong);
+}
+
+.nav-area-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px 3px;
+}
+
+.nav-area-name {
+  font-weight: 600;
+  color: var(--rv-fg-strong);
+}
+
+.nav-area-meta,
+.nav-item-meta,
+.nav-menu-note {
+  font-size: 11px;
+  color: var(--rv-fg-muted);
+}
+
+/* A Flow: its mark, its name, and what says it is the Flow shown. */
+.nav-item {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border-radius: 4px;
+  text-align: left;
+}
+
+.nav-area .nav-item {
+  padding: 4px 8px 4px 14px;
+}
+
+.nav-item .mark,
+.go-to-option .mark {
+  width: 8px;
+  height: 8px;
+  margin-left: 4px;
+}
+
+button.nav-item:hover {
+  background: var(--rv-hover);
+}
+
+.nav-item[aria-current="page"] {
+  color: var(--vscode-list-activeSelectionForeground, #ffffff);
+  background: var(--vscode-list-activeSelectionBackground, rgba(0, 120, 212, 0.28));
+}
+
+.nav-item:focus-visible {
+  outline-offset: -1px;
+}
+
+.nav-item-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nav-here {
+  font-size: 11px;
+  color: var(--rv-fg-strong);
+}
+
+.nav-item.to-write {
+  grid-template-columns: 16px minmax(0, 1fr);
+  color: var(--rv-fg-muted);
+}
+
+.nav-menu-rule {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rv-border-strong);
+  border-radius: 0;
+}
+
+.nav-to-write {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+.nav-to-write .link {
+  font-size: 12px;
+}
+
+.nav-menu-note {
+  padding: 6px 8px 2px;
+}
+
+.nav-menu-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 2px;
+  padding: 7px 8px;
+  border-top: 1px solid var(--rv-border-strong);
+  font-size: 12px;
+  text-align: left;
+}
+
+/* ---------- Go to a Flow or Part, under the toolbar ---------- */
+
+.go-to {
+  position: absolute;
+  z-index: 4;
+  top: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 24px));
+  box-sizing: border-box;
+  background: var(--vscode-quickInput-background, #252526);
+  border: 1px solid var(--vscode-editorWidget-border, #454545);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.55));
+  overflow: hidden;
+}
+
+.go-to-box {
+  display: block;
+  width: calc(100% - 16px);
+  height: 30px;
+  margin: 8px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  font: inherit;
+  color: var(--vscode-input-foreground, #e7e7e7);
+  background: var(--rv-input-bg);
+  border: 1px solid var(--rv-accent);
+  border-radius: 4px;
+  outline: none;
+}
+
+.go-to-box::placeholder {
+  color: var(--vscode-input-placeholderForeground, #8b8b8b);
+}
+
+.go-to-list {
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 0 6px 6px;
+}
+
+.go-to-list [role="group"] + [role="group"] .go-to-heading {
+  margin-top: 4px;
+}
+
+.go-to-heading {
+  padding: 4px 8px;
+}
+
+.go-to-option {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) minmax(0, max-content);
+  gap: 8px;
+  align-items: center;
+  padding: 5px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.go-to-option .part-square {
+  width: 7px;
+  height: 7px;
+  margin-left: 4px;
+}
+
+.go-to-option[aria-selected="true"] {
+  color: var(--vscode-quickInputList-focusForeground, #ffffff);
+  background: var(--vscode-quickInputList-focusBackground, rgba(0, 120, 212, 0.28));
+}
+
+.go-to-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.go-to-name mark {
+  font-weight: 600;
+  color: var(--vscode-list-highlightForeground, #4daafc);
+  background: none;
+}
+
+/* On the row Enter opens, the text found and where it is take the row's colour, as in Quick Open. */
+.go-to-option[aria-selected="true"] mark,
+.go-to-option[aria-selected="true"] .go-to-where {
+  color: inherit;
+}
+
+.go-to-where {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--rv-fg-muted);
+}
+
+.go-to-none {
+  padding: 12px 8px;
+  color: var(--rv-fg-muted);
+}
+
+.go-to-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 7px 14px;
+  border-top: 1px solid var(--rv-border-strong);
+  font-size: 11px;
+  color: var(--rv-fg-muted);
 }
 
 /* ---------- the Flow ---------- */

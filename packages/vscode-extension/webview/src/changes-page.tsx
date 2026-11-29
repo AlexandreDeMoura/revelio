@@ -2,6 +2,7 @@
 // yet changed, and why, then the last commits: each commit that changed a Flow with its Flows,
 // and each run of commits that changed none folded into one line.
 import { Fragment, useState } from "react";
+import type { Search } from "./go-to";
 import { AppIcon, ArrowRight, ChevronDown, ChevronRight } from "./icons";
 import { plural } from "./text";
 import type { ChangedFlow, Changes, CommitGroup, QuietGroup, UncommittedFlow } from "./to-changes";
@@ -24,17 +25,20 @@ export type ChangesActions = {
 export function ChangesPage({
   app,
   changes,
+  search,
   actions,
 }: {
   app: string;
   // Undefined until the extension has said what git says, null when git could not be read.
   changes: Changes | null | undefined;
+  search?: Search;
   actions: ChangesActions;
 }) {
   return (
     <div className="changes-page">
       <Toolbar
         onOverview={actions.openOverview}
+        search={search}
         crumbs={
           <>
             <button type="button" className="crumb" onClick={actions.openOverview}>

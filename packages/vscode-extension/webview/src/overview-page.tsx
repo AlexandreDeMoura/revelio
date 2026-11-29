@@ -1,9 +1,8 @@
 // The Overview: the app in plain words. How many Flows are written and how many are still to
 // write, the app as a list, what to map next, and what is happening now in knowledge-base/.
-//
-// The toolbar's search does nothing yet: it waits for the page it opens.
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { LiveWork } from "./activity";
+import type { Search } from "./go-to";
 import type { Happening } from "./happening-now";
 import { since } from "./happening-now";
 import { AppIcon, Chat, Check, ChevronRight, File, Terminal } from "./icons";
@@ -35,6 +34,7 @@ export function OverviewPage({
   now,
   openAreas,
   live,
+  search,
   actions,
 }: {
   overview: Overview;
@@ -46,6 +46,7 @@ export function OverviewPage({
   feed: Happening[];
   // Now, in ms. Without it, the page reads the clock again every few seconds.
   now?: number;
+  search?: Search;
   actions: OverviewActions;
 }) {
   const { app } = overview;
@@ -57,6 +58,7 @@ export function OverviewPage({
     <div className="overview-page">
       <Toolbar
         onChanges={actions.openChanges}
+        search={search}
         crumbs={
           <>
             <span className="crumb">

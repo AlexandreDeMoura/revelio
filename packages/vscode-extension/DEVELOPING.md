@@ -108,6 +108,14 @@ One checklist per thing the view does. Run them in the installed extension (see 
 - [ ] The path picker shows "Main path", or "Variant" and the Variant's name. Its menu lists the main path first, then "Variants" under a line, each with only its name and its Steps (how many, and where a Variant leaves the main path). All rows have the same height; the path shown has a check and no filled background. Choosing a Variant shows its Steps and Outcome; a Variant link under a Step does the same.
 - [ ] Clicking a Part opens it under its Step; clicking it again closes it.
 
+### Navigation
+
+- [ ] On a Flow page, clicking the Area in the breadcrumb opens "Areas of <app>": every Area of `areas.yaml`, each with "N of M written", its Flows, and its Flows to write as one line with a dashed mark ("<name> · still to write", or "N Flows still to write"), which opens nothing. The Flow shown is highlighted, with a check. Clicking another Flow opens it; **See all of <app> in the Overview** opens the Overview.
+- [ ] Clicking the Flow's name in the breadcrumb opens "Flows in <Area>": each Flow of its Area with "Changed <how long ago>", or its Steps and Variants when git has not said. The Flow shown says "N Steps · M Variants" and "You are here". With Flows to write in the Area, **Map them with the agent** (or **Write it with the agent** for one) fills Claude Code's prompt with `/map-the-app`, without sending it.
+- [ ] A menu closes on Escape, on a click outside it, on a click on its place in the breadcrumb, and when a Flow in it is clicked. Only one menu is open at a time.
+- [ ] The search icon in the toolbar, on the Overview, Changes and a Flow page, opens "Go to a Flow or Part" under the toolbar, with the box focused: every Flow with its Area, then every Part with the Flow it is in. Typing keeps only the names that have the text, in blue; a text no name has says "No Flow or Part is called “<text>”. It may still be waiting to be written."
+- [ ] ↑ and ↓ move the highlighted row, Enter opens it, Escape or a click outside closes the box and puts the focus back on the search icon. Choosing a Flow opens its page at its top. Choosing a Part opens the Flow it is in, on the path where it first appears, with that Part open under its Step, in the middle of the view.
+
 ### Check by hand
 
 - [ ] On a Flow page, **C** opens **Check by hand** and **R** goes back to **Read the Flow**. Clicking the two tabs does the same. While the note box has the focus, R and C type into it.

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Flow } from "./flow";
 import { FlowPage } from "./flow-page";
 import { fakeFlowActions } from "./testing/fake-flow-actions";
+import type { NavArea } from "./to-navigation";
 
 afterEach(cleanup);
 
@@ -80,15 +81,33 @@ const flow: Flow = {
   ],
 };
 
+// The Areas of the app, as the breadcrumb menus list them.
+const areas: NavArea[] = [
+  {
+    id: "list",
+    name: "Grocery list",
+    flows: [
+      { id: "add-an-item", name: "Add an item to the list", steps: 3, variants: 3 },
+      { id: "check-off", name: "Check off items in the store", steps: 2, variants: 0, changed: "10 days ago" },
+    ],
+    toWrite: ["Share the list", "Remove an item"],
+  },
+  { id: "account", name: "Account", flows: [{ id: "sign-up", name: "Sign up with an email", steps: 4, variants: 1 }], toWrite: [] },
+  { id: "meals", name: "Meal plan", flows: [], toWrite: ["Plan the week's meals"] },
+];
+
 // Renders the page with every action recorded.
-function page(shown: Flow = flow) {
+function page(shown: Flow = flow, more: Partial<Parameters<typeof FlowPage>[0]> = {}) {
   const actions = fakeFlowActions();
-  return { ...render(<FlowPage flow={shown} actions={actions} />), actions };
+  return { ...render(<FlowPage flow={shown} actions={actions} areas={areas} {...more} />), actions };
 }
 
 const steps = () => within(screen.getByRole("list", { name: "Steps" })).getAllByRole("listitem");
 const picker = () => screen.getByRole("button", { name: /^Choose a path/ });
 const pathMenu = () => screen.getByRole("group", { name: "Choose a path" });
+const crumbs = () => screen.getByRole("navigation", { name: "Where you are" });
+const areaMenu = () => screen.getByRole("group", { name: "Areas of pantry" });
+const flowMenu = () => screen.getByRole("group", { name: "Flows in Grocery list" });
 const choosePath = (name: RegExp) => {
   fireEvent.click(picker());
   fireEvent.click(within(pathMenu()).getByRole("button", { name }));
@@ -292,5 +311,99 @@ describe("FlowPage", () => {
     expect(screen.getByText("It leaves at a Step the main path does not have.")).toBeTruthy();
     expect(screen.getByText("Someone removed that Step.")).toBeTruthy();
     expect(screen.getByText("1 Step")).toBeTruthy();
+  });
+
+  it("opens on the Part asked for, on its path, at its Step", () => {
+    page(flow, { showPart: { path: "offline", step: 1, part: "sync" } });
+    expect(picker().textContent).toContain("The phone is offline");
+    expect(within(steps()[1]!).getByRole("button", { name: "List sync" }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Sends each change to every phone.")).toBeTruthy();
+  });
+});
+
+describe("FlowPage's breadcrumb", () => {
+  it("opens from the Area every Area of the app, with how much of it is written and its Flows", () => {
+    page();
+    fireEvent.click(within(crumbs()).getByRole("button", { name: "Grocery list" }));
+    const menu = areaMenu();
+    expect(within(menu).getByText("2 of 4 written")).toBeTruthy();
+    expect(within(menu).getByText("1 of 1 written")).toBeTruthy();
+    expect(within(menu).getByText("0 of 1 written")).toBeTruthy();
+    expect(within(menu).getByRole("button", { name: /Add an item to the list/ }).getAttribute("aria-current")).toBe("page");
+    expect(within(menu).getByRole("button", { name: "Sign up with an email" }).getAttribute("aria-current")).toBeNull();
+  });
+
+  it("names the Flows to write of each Area in the Area menu, which open nothing", () => {
+    page();
+    fireEvent.click(within(crumbs()).getByRole("button", { name: "Grocery list" }));
+    expect(within(areaMenu()).getByText("2 Flows still to write").closest("button")).toBeNull();
+    expect(within(areaMenu()).getByText("Plan the week's meals · still to write").closest("button")).toBeNull();
+  });
+
+  it("opens another Flow, or the Overview, from the Area menu, and closes it", () => {
+    const { actions } = page();
+    fireEvent.click(within(crumbs()).getByRole("button", { name: "Grocery list" }));
+    fireEvent.click(within(areaMenu()).getByRole("button", { name: "Sign up with an email" }));
+    expect(actions.openFlow).toHaveBeenCalledWith("sign-up");
+    expect(screen.queryByRole("group", { name: "Areas of pantry" })).toBeNull();
+
+    fireEvent.click(within(crumbs()).getByRole("button", { name: "Grocery list" }));
+    fireEvent.click(within(areaMenu()).getByRole("button", { name: "See all of pantry in the Overview" }));
+    expect(actions.openOverview).toHaveBeenCalled();
+  });
+
+  it("only closes the menu when the Flow shown is clicked in it", () => {
+    const { actions } = page();
+    fireEvent.click(within(crumbs()).getByRole("button", { name: "Grocery list" }));
+    fireEvent.click(within(areaMenu()).getByRole("button", { name: /Add an item to the list/ }));
+    expect(actions.openFlow).not.toHaveBeenCalled();
+    expect(screen.queryByRole("group", { name: "Areas of pantry" })).toBeNull();
+  });
+
+  it("opens from the Flow the other Flows of its Area, with their Steps or when they last changed", () => {
+    const { actions } = page();
+    fireEvent.click(within(crumbs()).getByRole("button", { name: "Add an item to the list" }));
+    const here = within(flowMenu()).getByRole("button", { name: /Add an item to the list/ });
+    expect(here.getAttribute("aria-current")).toBe("page");
+    expect(here.textContent).toContain("3 Steps · 3 Variants");
+    expect(here.textContent).toContain("You are here");
+    fireEvent.click(within(flowMenu()).getByRole("button", { name: /Check off items in the store/ }));
+    expect(actions.openFlow).toHaveBeenCalledWith("check-off");
+  });
+
+  it("says in the Flow menu what is still to write in the Area, and asks the agent to map it", () => {
+    const { actions } = page();
+    fireEvent.click(within(crumbs()).getByRole("button", { name: "Add an item to the list" }));
+    expect(within(flowMenu()).getByText("2 Flows still to write")).toBeTruthy();
+    fireEvent.click(within(flowMenu()).getByRole("button", { name: "Map them with the agent" }));
+    expect(actions.askToWrite).toHaveBeenCalledWith(undefined);
+  });
+
+  it("asks the agent to write the one Flow to write of the Area", () => {
+    const { actions } = page(flow, { areas: [{ ...areas[0]!, toWrite: ["Share the list"] }] });
+    fireEvent.click(within(crumbs()).getByRole("button", { name: "Add an item to the list" }));
+    expect(within(flowMenu()).getByText("Share the list · still to write")).toBeTruthy();
+    fireEvent.click(within(flowMenu()).getByRole("button", { name: "Write it with the agent" }));
+    expect(actions.askToWrite).toHaveBeenCalledWith("Share the list");
+  });
+
+  it("keeps one menu open at a time, and closes it on Escape, back on its button", () => {
+    page();
+    const area = within(crumbs()).getByRole("button", { name: "Grocery list" });
+    const shown = within(crumbs()).getByRole("button", { name: "Add an item to the list" });
+    fireEvent.click(area);
+    fireEvent.pointerDown(shown);
+    fireEvent.click(shown);
+    expect(screen.queryByRole("group", { name: "Areas of pantry" })).toBeNull();
+    expect(flowMenu()).toBeTruthy();
+
+    fireEvent.click(area);
+    fireEvent.keyDown(within(areaMenu()).getAllByRole("button")[0]!, { key: "Escape" });
+    expect(screen.queryByRole("group", { name: "Areas of pantry" })).toBeNull();
+    expect(document.activeElement).toBe(area);
+
+    fireEvent.click(area);
+    fireEvent.keyDown(area, { key: "Escape" });
+    expect(screen.queryByRole("group", { name: "Areas of pantry" })).toBeNull();
   });
 });

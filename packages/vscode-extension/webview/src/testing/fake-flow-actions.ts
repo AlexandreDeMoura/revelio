@@ -19,5 +19,6 @@ export function fakeFlowActions(): FakeFlowActions {
     resetQaResults: vi.fn(),
     askToFix: vi.fn(),
     openTerminal: vi.fn(),
+    askToWrite: vi.fn(),
   };
 }

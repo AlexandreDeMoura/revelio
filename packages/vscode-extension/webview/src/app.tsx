@@ -3,12 +3,14 @@ import { agentWork } from "../../src/agent-work";
 import type { Activity, ExtensionMessage, KnowledgeBase, QaResult, QaResults } from "../../src/messages";
 import { activityHappenings, activityWords, liveWork, merged, withSources } from "./activity";
 import { ChangesPage } from "./changes-page";
-import { FlowPage, type FlowActions, type FlowLink, type Tab } from "./flow-page";
+import { FlowPage, type FlowActions, type FlowLink, type ShownPart, type Tab } from "./flow-page";
+import type { Search } from "./go-to";
 import type { Host, Page } from "./host";
 import { happenings, type Happening } from "./happening-now";
 import { OverviewPage, useNow } from "./overview-page";
 import { toChanges } from "./to-changes";
 import { askPrompt, fixPrompt, flowOrder, toFlow } from "./to-flow";
+import { searchEntries, toNavigation } from "./to-navigation";
 import { checkCommand, toOverview, writePrompt } from "./to-overview";
 
 // The knowledge base, or why there is none.
@@ -32,9 +34,12 @@ export function App({ host }: { host: Host }) {
   const changes = git?.flows;
   // The Flows whose file git sees as new, not committed yet.
   const newFlows = git?.newFlows ?? [];
-  // The page chosen, and the tab a Flow page opens on.
+  // The page chosen, the tab a Flow page opens on, and the Part it opens with when one was asked for.
   const [chosen, setChosen] = useState<Page>(() => host.savedPage());
   const [firstTab, setFirstTab] = useState<Tab>("read");
+  const [firstPart, setFirstPart] = useState<ShownPart>();
+  // Counts the times a page was chosen, so that choosing the page shown opens it again, as new.
+  const [visit, setVisit] = useState(0);
   // Null when results cannot be recorded; undefined until the extension has sent them.
   const [qaResults, setQaResults] = useState<QaResults | null>();
   const [feed, setFeed] = useState<Happening[]>([]);
@@ -76,7 +81,7 @@ export function App({ host }: { host: Host }) {
   // A page opens at its top.
   useLayoutEffect(() => {
     document.documentElement.scrollTop = 0;
-  }, [pageKey]);
+  }, [pageKey, visit]);
 
   const kbShown = received && "knowledgeBase" in received ? received.knowledgeBase : undefined;
   const words = useMemo(() => kbShown && activityWords(kbShown, activity.mapping), [kbShown, activity.mapping]);
@@ -89,20 +94,31 @@ export function App({ host }: { host: Host }) {
   if ("error" in received) return <Notice>{received.error}</Notice>;
 
   const kb = received.knowledgeBase;
-  const show = (other: Page, tab: Tab = "read") => {
+  const show = (other: Page, tab: Tab = "read", part?: ShownPart) => {
     setChosen(other);
     setFirstTab(tab);
+    setFirstPart(part);
+    setVisit((was) => was + 1);
     host.savePage(other);
   };
   const openFlow = (other: string) => show({ name: "flow", flow: other });
   const openOverview = () => show({ name: "overview" });
   const openChanges = () => show({ name: "changes" });
+  // "Go to a Flow or Part", in the toolbar of every page.
+  const search: Search = {
+    entries: searchEntries(kb),
+    open: (entry) =>
+      entry.kind === "flow"
+        ? openFlow(entry.flow)
+        : show({ name: "flow", flow: entry.flow }, "read", { path: entry.path, step: entry.step, part: entry.part }),
+  };
 
   if (page.name === "changes") {
     return (
       <ChangesPage
         app={kb.repo.name}
         changes={git && (git.flows === null ? null : toChanges(kb, git.recent, git.uncommitted))}
+        search={search}
         actions={{
           openOverview,
           openFlow,
@@ -125,6 +141,7 @@ export function App({ host }: { host: Host }) {
         feed={allFeed}
         live={live}
         openAreas={openAreas}
+        search={search}
         actions={{
           openFlow,
           openChanges,
@@ -171,12 +188,14 @@ export function App({ host }: { host: Host }) {
     },
     askToFix: (path, failed) => host.post({ type: "askAgent", prompt: fixPrompt(flow, path, failed) }),
     openTerminal: () => host.post({ type: "openTerminal" }),
+    askToWrite: (flowToWrite) => host.post({ type: "askAgent", prompt: writePrompt(flowToWrite) }),
   };
 
-  // Keyed by Flow, so a Part open on one Flow is not open on the next.
+  // Keyed by Flow and by visit, so a Part open on one Flow is not open on the next, and a Part
+  // the search goes to opens even on the Flow shown.
   return (
     <FlowPage
-      key={id}
+      key={`${id}:${visit}`}
       flow={flow}
       actions={actions}
       previous={link(order[at - 1])}
@@ -184,6 +203,9 @@ export function App({ host }: { host: Host }) {
       results={qaResults?.[id]}
       recordable={qaResults !== null}
       tab={firstTab}
+      areas={toNavigation(kb, changes)}
+      search={search}
+      showPart={firstPart}
     />
   );
 }

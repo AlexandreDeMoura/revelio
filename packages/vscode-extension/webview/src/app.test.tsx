@@ -449,4 +449,40 @@ describe("App", () => {
     send({ type: "knowledgeBase", knowledgeBase: withVariant() });
     expect(screen.getByText("A refusal.")).toBeTruthy();
   });
+
+  it("goes to a Flow, or to a Part open on its Flow, from the search of any page", () => {
+    const { host, send, kept } = fakeHost();
+    render(<App host={host} />);
+    send({ type: "knowledgeBase", knowledgeBase: twoFlows });
+    const search = (text: string) => {
+      fireEvent.click(screen.getByRole("button", { name: "Go to a Flow or Part" }));
+      fireEvent.change(screen.getByRole("combobox"), { target: { value: text } });
+      fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
+    };
+
+    search("remove");
+    expect(heading()).toBe("Remove an item");
+    expect(kept.page).toEqual({ name: "flow", flow: "remove-an-item" });
+
+    search("item box");
+    expect(heading()).toBe("Add an item");
+    expect(screen.getByRole("button", { name: "Add item box" }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Reads what the Cook types.")).toBeTruthy();
+  });
+
+  it("opens the other Flows of the app from the breadcrumb, and asks the agent to map what is still to write", () => {
+    const { host, send, sent } = fakeHost("add-an-item");
+    const withToWrite = { ...twoFlows, areas: { list: { name: "Grocery list", is: "The list.", flows_to_write: { share: { name: "Share the list", is: "Shares it." } } } } };
+    render(<App host={host} />);
+    send({ type: "knowledgeBase", knowledgeBase: withToWrite });
+    const where = () => screen.getByRole("navigation", { name: "Where you are" });
+
+    fireEvent.click(within(where()).getByRole("button", { name: "Grocery list" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Areas of pantry" })).getByRole("button", { name: "Remove an item" }));
+    expect(heading()).toBe("Remove an item");
+
+    fireEvent.click(within(where()).getByRole("button", { name: "Remove an item" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Flows in Grocery list" })).getByRole("button", { name: "Write it with the agent" }));
+    expect(sent).toContainEqual({ type: "askAgent", prompt: "/map-the-app Write the Flow to write “Share the list”." });
+  });
 });

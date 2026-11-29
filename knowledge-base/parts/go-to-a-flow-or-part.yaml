@@ -1,0 +1,15 @@
+name: Go to a Flow or Part
+is: Lists under the toolbar of the Revelio view every Flow of the app, then every Part with the Flow it is in, keeps those whose name has what the Builder types, and opens the one they pick, a Part open under the first Step that names it.
+anchors:
+  - label: The search icon in the toolbar of every page
+    at: packages/vscode-extension/webview/src/toolbar.tsx#Toolbar
+    side: screen
+  - label: The box "Go to a Flow or Part", its rows and its keys
+    at: packages/vscode-extension/webview/src/go-to.tsx#GoTo
+    side: screen
+  - label: Every Flow and Part it can open, and where each Part first shows
+    at: packages/vscode-extension/webview/src/to-navigation.ts#searchEntries
+    side: screen
+  - label: Keeping the names that have the text typed
+    at: packages/vscode-extension/webview/src/to-navigation.ts#findHits
+    side: screen

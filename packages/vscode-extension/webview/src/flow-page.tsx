@@ -5,12 +5,14 @@
 // the C key opens and the R key leaves, shows the Manual QA Check of the path chosen.
 //
 // The app's name in the breadcrumb and the Overview button open the Overview, and the Changes
-// button opens Changes. The search and the breadcrumb menus do nothing yet: they wait for the
-// pages they open.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+// button opens Changes. The Area in the breadcrumb opens a menu of every Area and its Flows, and
+// the Flow's name a menu of the other Flows of its Area.
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { QaResult, QaState } from "../../src/messages";
 import { CheckByHand, tally } from "./check-by-hand";
+import { useClickAway } from "./click-away";
 import type { Anchor, Flow, Part, Path, Step } from "./flow";
+import type { Search } from "./go-to";
 import {
   AppIcon,
   ArrowDown,
@@ -28,9 +30,13 @@ import {
 } from "./icons";
 import { InlineText, plural } from "./text";
 import type { FailedQaStep } from "./to-flow";
+import type { NavArea } from "./to-navigation";
 import { Toolbar } from "./toolbar";
 
 type OpenPart = { step: number; part: string } | null;
+
+// A Part to show open when the page opens: on which path, under which Step.
+export type ShownPart = { path: string; step: number; part: string };
 
 // Another Flow the page can go to.
 export type FlowLink = { name: string; open: () => void };
@@ -51,6 +57,8 @@ export type FlowActions = {
   resetQaResults(path: string): void;
   askToFix(path: Path, failed: FailedQaStep[]): void;
   openTerminal(): void;
+  // Asks the agent to write the Flows to write of the app, or the one named.
+  askToWrite(flowToWrite?: string): void;
 };
 
 export type Tab = "read" | "check";
@@ -63,6 +71,9 @@ export function FlowPage({
   results = {},
   recordable = true,
   tab: firstTab = "read",
+  areas = [],
+  search,
+  showPart,
 }: {
   flow: Flow;
   actions: FlowActions;
@@ -74,11 +85,20 @@ export function FlowPage({
   recordable?: boolean;
   // The tab the page opens on: Read the Flow, or Check by hand.
   tab?: Tab;
+  // Every Area of the app, for the breadcrumb menus.
+  areas?: NavArea[];
+  search?: Search;
+  // The Part open when the page opens, which it scrolls to. None when it opens at its top.
+  showPart?: ShownPart;
 }) {
-  const [open, setOpen] = useState<OpenPart>(null);
-  const [pathId, setPathId] = useState("main");
+  const [open, setOpen] = useState<OpenPart>(showPart ? { step: showPart.step, part: showPart.part } : null);
+  const [pathId, setPathId] = useState(showPart?.path ?? "main");
   const [tab, setTab] = useState<Tab>(firstTab);
   useTabKeys(setTab);
+  // The Part asked for opens in the middle of the view, once the page is shown.
+  useEffect(() => {
+    if (showPart) document.querySelector(".part-panel")?.closest(".step")?.scrollIntoView?.({ block: "center" });
+  }, []);
   const toggle = (step: number, part: string) =>
     setOpen((current) => (current?.step === step && current.part === part ? null : { step, part }));
   // The path chosen, while the Flow still has it, else the main path.
@@ -92,7 +112,7 @@ export function FlowPage({
 
   return (
     <div className="flow-page">
-      <FlowToolbar flow={flow} previous={previous} next={next} actions={actions} />
+      <FlowToolbar flow={flow} previous={previous} next={next} areas={areas} search={search} actions={actions} />
       <main className="flow">
         <Header flow={flow} actions={actions} />
         {tab === "read" && <About flow={flow} actions={actions} />}
@@ -245,15 +265,7 @@ function PathPicker({ paths, shown, onChoose }: { paths: Path[]; shown: Path; on
   const variants = paths.length - 1;
   const isMain = shown.id === "main";
 
-  // A click anywhere else closes the menu.
-  useEffect(() => {
-    if (!expanded) return;
-    const away = (event: PointerEvent) => {
-      if (!picker.current?.contains(event.target as Node)) setExpanded(false);
-    };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-  }, [expanded]);
+  useClickAway([picker], expanded, () => setExpanded(false));
 
   const close = () => {
     setExpanded(false);
@@ -337,17 +349,23 @@ function FlowToolbar({
   flow,
   previous,
   next,
+  areas,
+  search,
   actions,
 }: {
   flow: Flow;
   previous?: FlowLink;
   next?: FlowLink;
+  areas: NavArea[];
+  search?: Search;
   actions: FlowActions;
 }) {
+  const area = areas.find((candidate) => candidate.flows.some((other) => other.id === flow.id));
   return (
     <Toolbar
       onOverview={actions.openOverview}
       onChanges={actions.openChanges}
+      search={search}
       crumbs={
         <>
           <button type="button" className="crumb" onClick={actions.openOverview}>
@@ -355,15 +373,23 @@ function FlowToolbar({
             {flow.app}
           </button>
           <ChevronRight size={14} className="crumb-sep" />
-          <button type="button" className="crumb">
-            {flow.area}
-            <ChevronDown size={14} />
-          </button>
+          {area ? (
+            <CrumbMenu label={flow.area} menu={`Areas of ${flow.app}`}>
+              {(close) => <AreaMenu app={flow.app} areas={areas} shown={flow.id} close={close} actions={actions} />}
+            </CrumbMenu>
+          ) : (
+            <span className="crumb">{flow.area}</span>
+          )}
           <ChevronRight size={14} className="crumb-sep" />
-          <button type="button" className="crumb" aria-current="page">
-            {flow.name}
-            <ChevronDown size={14} />
-          </button>
+          {area ? (
+            <CrumbMenu label={flow.name} menu={`Flows in ${area.name}`} current>
+              {(close) => <FlowMenu area={area} shown={flow.id} close={close} actions={actions} />}
+            </CrumbMenu>
+          ) : (
+            <span className="crumb" aria-current="page">
+              {flow.name}
+            </span>
+          )}
         </>
       }
     >
@@ -390,6 +416,198 @@ function FlowToolbar({
       </button>
     </Toolbar>
   );
+}
+
+// A place in the breadcrumb that opens a menu under it. Escape, a click outside it or a click on
+// it again closes the menu; `close` closes it from inside.
+function CrumbMenu({
+  label,
+  menu,
+  current = false,
+  children,
+}: {
+  label: string;
+  // The menu's name.
+  menu: string;
+  // The place is the page shown: the Flow.
+  current?: boolean;
+  children: (close: () => void) => ReactNode;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  useClickAway([wrap], expanded, () => setExpanded(false));
+
+  return (
+    <div
+      className="crumb-menu"
+      ref={wrap}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && expanded) {
+          event.stopPropagation();
+          setExpanded(false);
+          trigger.current?.focus();
+        }
+      }}
+    >
+      <button
+        ref={trigger}
+        type="button"
+        className="crumb"
+        aria-current={current ? "page" : undefined}
+        aria-expanded={expanded}
+        aria-controls={id}
+        onClick={() => setExpanded((was) => !was)}
+      >
+        {label}
+        <ChevronDown size={14} />
+      </button>
+      {expanded && (
+        <div
+          id={id}
+          role="group"
+          aria-label={menu}
+          className="nav-menu"
+        >
+          {children(() => setExpanded(false))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Every Area of the app, each with how much of it is written, its Flows and what it has still to write.
+function AreaMenu({
+  app,
+  areas,
+  shown,
+  close,
+  actions,
+}: {
+  app: string;
+  areas: NavArea[];
+  // The id of the Flow the page shows.
+  shown: string;
+  close: () => void;
+  actions: FlowActions;
+}) {
+  return (
+    <>
+      <p className="nav-menu-title">Areas of {app}</p>
+      {areas.map((area) => {
+        const total = area.flows.length + area.toWrite.length;
+        return (
+          <div key={area.id} className="nav-area">
+            <p className="nav-area-head">
+              <span className="nav-area-name">{area.name}</span>
+              <span className="nav-area-meta">{total ? `${area.flows.length} of ${total} written` : "No Flow yet"}</span>
+            </p>
+            {area.flows.map((other) => (
+              <NavFlowButton key={other.id} id={other.id} shown={shown} close={close} actions={actions}>
+                <span className="nav-item-name">{other.name}</span>
+                {other.id === shown && <Check size={14} className="nav-here" />}
+              </NavFlowButton>
+            ))}
+            {area.toWrite.length > 0 && (
+              <p className="nav-item to-write">
+                <span className="mark to-write" />
+                <span>{stillToWrite(area.toWrite)}</span>
+              </p>
+            )}
+          </div>
+        );
+      })}
+      <button
+        type="button"
+        className="nav-menu-foot link"
+        onClick={() => {
+          close();
+          actions.openOverview();
+        }}
+      >
+        See all of {app} in the Overview
+        <ArrowRight size={14} />
+      </button>
+    </>
+  );
+}
+
+// The Flows of the Area of the Flow shown, then what the Area has still to write.
+function FlowMenu({ area, shown, close, actions }: { area: NavArea; shown: string; close: () => void; actions: FlowActions }) {
+  const one = area.toWrite.length === 1 ? area.toWrite[0] : undefined;
+  return (
+    <>
+      <p className="nav-menu-title">Flows in {area.name}</p>
+      {area.flows.map((other) => {
+        const here = other.id === shown;
+        const steps = `${plural(other.steps, "Step")}${other.variants ? ` · ${plural(other.variants, "Variant")}` : ""}`;
+        return (
+          <NavFlowButton key={other.id} id={other.id} shown={shown} close={close} actions={actions}>
+            <span className="nav-item-text">
+              <span className="nav-item-name">{other.name}</span>
+              <span className="nav-item-meta">{!here && other.changed ? `Changed ${other.changed}` : steps}</span>
+            </span>
+            {here && <span className="nav-here">You are here</span>}
+          </NavFlowButton>
+        );
+      })}
+      {area.toWrite.length > 0 && (
+        <div className="nav-item to-write nav-menu-rule">
+          <span className="mark to-write" />
+          <span className="nav-to-write">
+            <span>{stillToWrite(area.toWrite)}</span>
+            <button
+              type="button"
+              className="link"
+              onClick={() => {
+                close();
+                actions.askToWrite(one);
+              }}
+            >
+              {one === undefined ? "Map them with the agent" : "Write it with the agent"}
+            </button>
+          </span>
+        </div>
+      )}
+      <p className="nav-menu-note">The arrows at the top right move to the previous or next Flow.</p>
+    </>
+  );
+}
+
+// A Flow in a breadcrumb menu. The one shown only closes the menu.
+function NavFlowButton({
+  id,
+  shown,
+  close,
+  actions,
+  children,
+}: {
+  id: string;
+  shown: string;
+  close: () => void;
+  actions: FlowActions;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className="nav-item"
+      aria-current={id === shown ? "page" : undefined}
+      onClick={() => {
+        close();
+        if (id !== shown) actions.openFlow(id);
+      }}
+    >
+      <span className="mark written" />
+      {children}
+    </button>
+  );
+}
+
+// What an Area has still to write: the name of its one Flow to write, or how many it has.
+function stillToWrite(names: string[]): string {
+  return names.length === 1 ? `${names[0]} · still to write` : `${names.length} Flows still to write`;
 }
 
 function Header({ flow, actions }: { flow: Flow; actions: FlowActions }) {
