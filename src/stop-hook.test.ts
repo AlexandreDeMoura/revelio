@@ -1,8 +1,11 @@
 import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
-import { hostRepo, knowledgeBase } from "./testing/host-repo.js";
+import { activityFolder, readActivity } from "./activity.js";
+import { commitAll, hostRepo, knowledgeBase } from "./testing/host-repo.js";
 
 const cli = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
 
@@ -78,4 +81,33 @@ test("the Stop hook lets the agent stop in a repo that has no knowledge base yet
   const run = stopHook(hostRepo({ "web/package.json": "{}" }), { sentBackAlready: false });
 
   expect(run).toEqual({ status: 0, stderr: "", answer: undefined });
+});
+
+// The Stop hook as it runs in an app with a commit, in a session, with its own home folder.
+function stopHookIn(files: Record<string, string>, sentBackAlready: boolean) {
+  const root = hostRepo(files);
+  commitAll(root, "the app");
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "revelio-home-"));
+  const run = spawnSync("node", [cli, "stop-hook"], {
+    cwd: root,
+    input: JSON.stringify({ hook_event_name: "Stop", session_id: "s1", stop_hook_active: sentBackAlready }),
+    encoding: "utf8",
+    env: { ...process.env, HOME: home },
+  });
+  return { run, events: readActivity(activityFolder(root, home)!, fs.realpathSync(root)) };
+}
+
+test("the Stop hook records its check and the stop, for the Overview in VS Code", () => {
+  const { events } = stopHookIn(resolving, false);
+
+  expect(events).toMatchObject([
+    { session: "s1", by: "stop-hook", event: "check", passed: true, problems: 0 },
+    { session: "s1", by: "stop-hook", event: "stopped" },
+  ]);
+});
+
+test("the Stop hook records no stop when it sends the agent back", () => {
+  const { events } = stopHookIn(broken, false);
+
+  expect(events).toMatchObject([{ session: "s1", by: "stop-hook", event: "check", passed: false, problems: 1 }]);
 });

@@ -32,7 +32,7 @@ npm init revelio
 
 or, the same thing, `npm install -D revelio-ai` then `npx revelio-ai init`. With pnpm, yarn or bun, add `revelio-ai` as a dev dependency with that tool, then run `npx revelio-ai init`.
 
-Revelio installs in your app, for the whole team: its skills in `.claude/skills/`, a Stop hook in `.claude/settings.json` that checks the knowledge base each time the agent stops, and one line in `CLAUDE.md`. Commit them. Commit the `knowledge-base/` it writes too, with the code it describes.
+Revelio installs in your app, for the whole team: its skills in `.claude/skills/`, hooks in `.claude/settings.json` (a Stop hook that checks the knowledge base each time the agent stops, and hooks that record what the agent does, so that the VS Code extension can show it live), and one line in `CLAUDE.md`. Commit them. Commit the `knowledge-base/` it writes too, with the code it describes.
 
 It then offers to open Claude Code and start mapping. Otherwise, open Claude Code at the repo's root and type `/map-the-app`, or just say *Map the app*. Revelio reads your code, proposes the Areas of your app for you to correct, then writes their Flows with you, one Area at a time, over several sessions.
 

@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import { commitAll, git, hostRepo } from "./testing/host-repo.js";
+import { installedSettings } from "./testing/installed-settings.js";
 
 // Fledgy is Revelio's former name. These tests start from what Fledgy 0.2.0
 // left in a repo, written here by hand, and check that Revelio takes it over.
@@ -51,10 +52,6 @@ function app(name = "Auxilia"): string {
 const fledgyHook = (installedIn: string) => ({
   type: "command",
   command: `"$(git rev-parse --show-toplevel)/${installedIn}node_modules/.bin/fledgy" stop-hook`,
-});
-const revelioHook = (installedIn: string) => ({
-  type: "command",
-  command: `"$(git rev-parse --show-toplevel)/${installedIn}node_modules/.bin/revelio" stop-hook`,
 });
 const fledgyLine = (check: string) =>
   "`knowledge-base/` describes this app for the person who ships it without reading the code. " +
@@ -109,7 +106,7 @@ test("init takes a private Fledgy install over: the agent is checked once, and g
   expect(read(root, ".claude/skills/map-the-app/SKILL.md")).toMatch(/^---\nname: map-the-app\n/);
   expect(JSON.parse(read(root, ".claude/settings.local.json"))).toEqual({ permissions: { allow: ["Bash(ls)"] } });
   expect(read(root, "CLAUDE.local.md")).toBe("Answer in French.\n");
-  expect(JSON.parse(read(root, ".claude/settings.json"))).toEqual({ hooks: { Stop: [{ hooks: [revelioHook("")] }] } });
+  expect(JSON.parse(read(root, ".claude/settings.json"))).toEqual(installedSettings(""));
   expect(read(root, "CLAUDE.md")).toMatch(/^`knowledge-base\/` describes .*`npx revelio-ai check` at the repo root.* <!-- revelio -->\n$/);
   expect(setting(env, root, "--get", "alias.fledgy")).toBeUndefined();
   expect(setting(env, root, "--local", "--get-regexp", "^fledgy\\.")).toBeUndefined();
@@ -221,7 +218,10 @@ test("init replaces the team's Fledgy hook and line, and says to remove fledgy f
   expect(run.stderr).toBe("");
   expect(run.status).toBe(0);
   expect(run.stdout).toContain("Fledgy, Revelio's former name, is still in the app's package.json: run `npm uninstall fledgy` in web/.\n");
-  expect(JSON.parse(read(root, ".claude/settings.json"))).toEqual({ hooks: { Stop: [notify, { hooks: [revelioHook("web/")] }] } });
+  expect(JSON.parse(read(root, ".claude/settings.json"))).toEqual({
+    ...installedSettings("web/"),
+    hooks: { ...installedSettings("web/").hooks, Stop: [notify, ...installedSettings("web/").hooks.Stop] },
+  });
   expect(read(root, "CLAUDE.md")).toMatch(/^# Auxilia\n\n`knowledge-base\/` describes .*`npx revelio-ai check` in `web\/`.* <!-- revelio -->\n\nUse pnpm\.\n$/);
 });
 

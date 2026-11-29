@@ -1,5 +1,5 @@
 name: Install
-is: Installs Revelio in an app, its skills, its Stop hook that runs the app's copy and its instruction to the agent, all for the team to commit with the knowledge base, unless Revelio is not in the app or something in the repo is in the way.
+is: Installs Revelio in an app, its skills, its hooks that run the app's copy (the Stop hook, and those that record what the agent does for the Revelio view in VS Code), the rule that lets the skills say what they work on, and its instruction to the agent, all for the team to commit with the knowledge base, unless Revelio is not in the app or something in the repo is in the way.
 anchors:
   - label: The init command and what it prints
     at: src/cli.ts#install
@@ -16,8 +16,8 @@ anchors:
   - label: The skills copied into .claude/skills/
     at: src/init.ts#copySkills
     side: backend
-  - label: The Stop hook that checks the knowledge base when the agent stops
-    at: src/init.ts#withStopHook
+  - label: The Stop hook that checks the knowledge base when the agent stops, the hooks that record what the agent does, and the rule for the skills' progress
+    at: src/init.ts#withRevelio
     side: backend
   - label: The line that tells the agent to keep the knowledge base true
     at: src/init.ts#writeInstruction

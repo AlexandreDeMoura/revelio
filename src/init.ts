@@ -73,7 +73,7 @@ export function init(repoRoot: string, from: string, home: string): Installed {
   const left = leaveFledgy(repoRoot, home);
   const privateRemoved = removePrivate(repoRoot, { keepHidden: false }).had;
   copySkills(repoRoot);
-  writeSettings(settings, withStopHook(settings.content, installedIn));
+  writeSettings(settings, withRevelio(settings.content, installedIn));
   const where = installedIn ? `in \`${posix(installedIn)}/\`` : "at the repo root";
   writeInstruction(repoRoot, "CLAUDE.md", instruction(`\`npx ${packageName} check\` ${where}`));
   return {
@@ -112,7 +112,7 @@ export function uninstall(repoRoot: string, from: string, home: string): Uninsta
   const local = removePrivate(repoRoot, { keepHidden: true });
   if (local.had) removed.push(`${privateFolder}/`, ".claude/settings.local.json", "CLAUDE.local.md");
   if (local.command) removed.push(`git ${command}`);
-  if (writeSettings(settings, withStopHook(settings.content, undefined))) removed.push(".claude/settings.json");
+  if (writeSettings(settings, withRevelio(settings.content, undefined))) removed.push(".claude/settings.json");
   if (removeInstruction(repoRoot, "CLAUDE.md")) removed.push("CLAUDE.md");
   // A folder left empty is one the install made.
   for (const folder of [".claude/skills", ".claude"]) {
@@ -165,7 +165,7 @@ function removePrivate(repoRoot: string, { keepHidden }: { keepHidden: boolean }
   const folder = path.join(repoRoot, privateFolder);
   const had = fs.existsSync(folder);
   fs.rmSync(folder, { recursive: true, force: true });
-  const hook = writeSettings(local, withStopHook(local.content, undefined));
+  const hook = writeSettings(local, withHook(local.content, "Stop", isOurs, undefined));
   const line = removeInstruction(repoRoot, "CLAUDE.local.md");
   const command = removeAlias(repoRoot, others);
   const hiding = hidesFromGit(repoRoot);
@@ -221,8 +221,9 @@ function removeSkills(repoRoot: string): boolean {
   return removed;
 }
 
-type Hook = { type: string; command?: string };
-type Settings = { hooks?: { Stop?: { hooks?: Hook[] }[] } };
+type Hook = { type: string; command?: string; async?: boolean };
+type HookGroup = { matcher?: string; hooks?: Hook[] };
+type Settings = { hooks?: Record<string, HookGroup[]>; permissions?: { allow?: string[] } };
 type SettingsFile = { file: string; before: string | undefined; content: Settings };
 
 function readSettings(repoRoot: string, name: string): SettingsFile {
@@ -252,33 +253,76 @@ function writeSettings({ file, before }: SettingsFile, after: Settings): boolean
 // How the Stop hook's command ends: the binary it runs, then the hook's name.
 const hookEnd = `${command}" stop-hook`;
 
-function stopHooks(settings: Settings): Hook[] {
-  return (settings.hooks?.Stop ?? []).flatMap((group) => group.hooks ?? []);
+// Our Stop hook, or the one Fledgy wrote, which it replaces.
+const isOurs = (hook: Hook) => !!(hook.command?.endsWith(hookEnd) || hook.command?.endsWith(fledgy.hookEnd));
+
+// The hooks that record what the agent does, for the Overview in VS Code to show live, by the
+// Claude Code event and the matcher they run on. Each runs `revelio activity` in the background,
+// and never fails, so that Claude Code never shows a hook error nor waits for it.
+const activityHooks: [event: string, matcher?: string][] = [
+  ["UserPromptSubmit"],
+  ["UserPromptExpansion"],
+  ["PostToolUse", "Read|Write|Edit|Skill"],
+  ["Notification", "permission_prompt|idle_prompt"],
+  ["StopFailure"],
+  ["SessionEnd"],
+];
+const isOurActivity = (hook: Hook) => hook.command?.includes(`${command}" activity`) ?? false;
+
+// Lets the skills say which Area or Flow they work on without asking the Builder each time.
+const progressRule = `Bash(npx ${packageName} progress *)`;
+
+// The settings with Revelio's hooks and rule pointing at the package installed in `installedIn`
+// (from the git root), or without them when `installedIn` is undefined. The hooks find the
+// binary through git, so they run whatever folder the session is in.
+function withRevelio(settings: Settings, installedIn: string | undefined): Settings {
+  const binary = installedIn === undefined ? undefined : `"$(git rev-parse --show-toplevel)/${path.posix.join(posix(installedIn), "node_modules", ".bin", command)}"`;
+  let after = withHook(settings, "Stop", isOurs, binary === undefined ? undefined : { type: "command", command: `${binary} stop-hook` });
+  for (const [event, matcher] of activityHooks) {
+    const hook = binary === undefined ? undefined : { type: "command", command: `${binary} activity 2>/dev/null || true`, async: true };
+    after = withHook(after, event, isOurActivity, hook, matcher);
+  }
+  return withRule(after, progressRule, binary !== undefined);
 }
 
-// Our Stop hook, or the one Fledgy wrote, which it replaces.
-const isOurs = (hook: Hook) => hook.command?.endsWith(hookEnd) || hook.command?.endsWith(fledgy.hookEnd);
-
-// The settings with the Stop hook pointing at the package installed in
-// `installedIn` (from the git root), or without it when `installedIn` is
-// undefined. The hook finds the binary through git, so it runs whatever
-// folder the session is in. A Fledgy hook is replaced in place, and any
-// second one dropped, so the agent is never checked twice.
-function withStopHook(settings: Settings, installedIn: string | undefined): Settings {
+// The settings with `hook` as our one hook on `event`, or with none when `hook` is undefined.
+// Ours is found with `isOurHook`, and replaced in place, so a host's own order holds; any
+// second one is dropped, so nothing runs twice. A group or an event left empty goes.
+function withHook(settings: Settings, event: string, isOurHook: (hook: Hook) => boolean, hook: Hook | undefined, matcher?: string): Settings {
   const after = structuredClone(settings);
-  const binary = installedIn === undefined ? undefined : path.posix.join(posix(installedIn), "node_modules", ".bin", command);
-  const hookCommand = binary && `"$(git rev-parse --show-toplevel)/${binary}" stop-hook`;
-  const ours = stopHooks(after).filter(isOurs);
-  const kept = hookCommand === undefined ? undefined : ours[0];
-  if (kept) kept.command = hookCommand;
-  if (ours.length > (kept ? 1 : 0)) {
-    const stop = after.hooks!.Stop!;
-    for (const group of stop) group.hooks = group.hooks?.filter((hook) => hook === kept || !isOurs(hook));
-    after.hooks!.Stop = stop.filter((group) => group.hooks === undefined || group.hooks.length > 0);
-    if (after.hooks!.Stop.length === 0) delete after.hooks!.Stop;
-    if (Object.keys(after.hooks!).length === 0) delete after.hooks;
+  const groups = after.hooks?.[event] ?? [];
+  const kept = hook && groups.find((group) => group.hooks?.some(isOurHook));
+  for (const group of groups) {
+    if (group === kept) {
+      let first = true;
+      group.hooks = group.hooks!.flatMap((existing) => (!isOurHook(existing) ? [existing] : first ? ((first = false), [hook!]) : []));
+      // A group that holds only ours runs on our matcher.
+      if (group.hooks.length === 1) {
+        if (matcher) group.matcher = matcher;
+        else delete group.matcher;
+      }
+    } else group.hooks = group.hooks?.filter((existing) => !isOurHook(existing));
   }
-  if (hookCommand !== undefined && !kept) ((after.hooks ??= {}).Stop ??= []).push({ hooks: [{ type: "command", command: hookCommand }] });
+  const left = groups.filter((group) => group.hooks === undefined || group.hooks.length > 0);
+  if (hook && !kept) left.push({ ...(matcher && { matcher }), hooks: [hook] });
+  if (left.length > 0) (after.hooks ??= {})[event] = left;
+  else if (after.hooks) {
+    delete after.hooks[event];
+    if (Object.keys(after.hooks).length === 0) delete after.hooks;
+  }
+  return after;
+}
+
+// The settings with the permission rule allowed, or not.
+function withRule(settings: Settings, rule: string, allowed: boolean): Settings {
+  const after = structuredClone(settings);
+  const allow = (after.permissions?.allow ?? []).filter((existing) => existing !== rule);
+  if (allowed) allow.push(rule);
+  if (allow.length > 0) (after.permissions ??= {}).allow = allow;
+  else if (after.permissions) {
+    delete after.permissions.allow;
+    if (Object.keys(after.permissions).length === 0) delete after.permissions;
+  }
   return after;
 }
 

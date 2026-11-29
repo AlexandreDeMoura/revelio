@@ -12,7 +12,7 @@ steps:
   - id: run
     does: Runs npx revelio-ai init in a terminal, in the folder whose package.json has revelio-ai, or in a folder inside it.
     sees: 'The terminal prints "Revelio is installed in this app: commit what it added, and knowledge-base/ with the code once it is written." and, under it, ".claude/skills/  .claude/settings.json  CLAUDE.md".'
-    system: Finds the app's copy of Revelio, copies its skills into .claude/skills/ at the repo's root, adds to .claude/settings.json a Stop hook that runs that copy to check the knowledge base each time the agent stops, and adds a line to CLAUDE.md telling the agent to keep the knowledge base true and where to run the check. It hides nothing from git.
+    system: Finds the app's copy of Revelio, copies its skills into .claude/skills/ at the repo's root, adds to .claude/settings.json a Stop hook that runs that copy to check the knowledge base each time the agent stops, hooks that record what the agent does for the Revelio view in VS Code, and a rule that lets the skills say which Area or Flow they work on, and adds a line to CLAUDE.md telling the agent to keep the knowledge base true and where to run the check. It hides nothing from git.
     parts: [install]
   - id: offer
     sees: 'The terminal asks "? Map the app now in Claude Code? (Y/n)".'

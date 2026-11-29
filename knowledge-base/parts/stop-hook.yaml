@@ -1,5 +1,5 @@
 name: Stop hook
-is: Runs the Deterministic Check each time the agent stops, sends the agent back once to repair what fails, then lets it go and shows the Builder what still fails.
+is: Runs the Deterministic Check each time the agent stops, sends the agent back once to repair what fails, then lets it go and shows the Builder what still fails. It records the check and the stop for the Revelio view in VS Code.
 anchors:
   - label: What the hook answers when the agent stops
     at: src/stop-hook.ts#stopHook

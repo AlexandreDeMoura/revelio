@@ -1,5 +1,5 @@
 name: Write a Flow skill
-is: The instructions Claude Code follows to write one Flow from zero, reading the knowledge base, then the code from the trigger to the outcome, sorting every other path into a Variant, a sentence of a Step or a possible bug, and writing the Flow, its Manual QA Checks and its Parts in the format every file of knowledge-base/ follows.
+is: The instructions Claude Code follows to write one Flow from zero, reading the knowledge base, then the code from the trigger to the outcome, sorting every other path into a Variant, a sentence of a Step or a possible bug, saying which Flow it writes for the Revelio view in VS Code, and writing the Flow, its Manual QA Checks and its Parts in the format every file of knowledge-base/ follows.
 anchors:
   - label: The steps the agent follows to write one Flow
     at: skills/write-a-flow/SKILL.md

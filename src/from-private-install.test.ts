@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import { commitAll, git, hostRepo } from "./testing/host-repo.js";
+import { installedSettings } from "./testing/installed-settings.js";
 
 // Up to 0.3.0, `init` made a private install: Revelio in `.revelio/`, run by a
 // `git revelio` alias, and all it wrote hidden from git, the knowledge base
@@ -107,8 +108,6 @@ function privateInstall(env: NodeJS.ProcessEnv, root: string, { copy = "the priv
   gitConfig(env, root, "--local", "revelio.alias", privateAlias);
 }
 
-const installedHook = { hooks: [{ type: "command", command: '"$(git rev-parse --show-toplevel)/web/node_modules/.bin/revelio" stop-hook' }] };
-
 test("init takes a private install over: git sees the knowledge base, and the agent is checked once", () => {
   const env = machine();
   const root = app();
@@ -123,7 +122,7 @@ test("init takes a private install over: git sees the knowledge base, and the ag
   expect(fs.existsSync(path.join(root, ".revelio"))).toBe(false);
   expect(JSON.parse(read(root, ".claude/settings.local.json"))).toEqual({ permissions: { allow: ["Bash(ls)"] } });
   expect(read(root, "CLAUDE.local.md")).toBe("Answer in French.\n");
-  expect(JSON.parse(read(root, ".claude/settings.json"))).toEqual({ hooks: { Stop: [installedHook] } });
+  expect(JSON.parse(read(root, ".claude/settings.json"))).toEqual(installedSettings("web/"));
   expect(read(root, "CLAUDE.md")).toContain("run `npx revelio-ai check` in `web/`");
   expect(read(root, ".claude/skills/map-the-app/SKILL.md")).toMatch(/^---\nname: map-the-app\n/);
   expect(setting(env, root, "--get", "alias.revelio")).toBeUndefined();

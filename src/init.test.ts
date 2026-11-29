@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import { commitAll, git, hostRepo } from "./testing/host-repo.js";
+import { installedSettings } from "./testing/installed-settings.js";
 
 const cli = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
 
@@ -31,11 +32,9 @@ const gitSees = (root: string) => git(root, "status", "--porcelain", "--untracke
 const read = (root: string, file: string) => fs.readFileSync(path.join(root, file), "utf8");
 const settings = (root: string) => JSON.parse(read(root, ".claude/settings.json"));
 
-const stopHook = {
-  hooks: [{ type: "command", command: '"$(git rev-parse --show-toplevel)/web/node_modules/.bin/revelio" stop-hook' }],
-};
+const installed = installedSettings("web/");
 
-test("init on a repo with no .claude/ installs the skills, the Stop hook and the CLAUDE.md line at the git root", () => {
+test("init on a repo with no .claude/ installs the skills, the hooks and the CLAUDE.md line at the git root", () => {
   const root = host();
 
   const run = init(root);
@@ -45,7 +44,7 @@ test("init on a repo with no .claude/ installs the skills, the Stop hook and the
   expect(read(root, ".claude/skills/maintain-knowledge-base/SKILL.md")).toMatch(/^---\nname: maintain-knowledge-base\n/);
   expect(read(root, ".claude/skills/write-a-flow/SKILL.md")).toMatch(/^---\nname: write-a-flow\n/);
   expect(read(root, ".claude/skills/map-the-app/SKILL.md")).toMatch(/^---\nname: map-the-app\n/);
-  expect(settings(root)).toEqual({ hooks: { Stop: [stopHook] } });
+  expect(settings(root)).toEqual(installed);
   expect(read(root, "CLAUDE.md")).toContain("run `npx revelio-ai check` in `web/`");
   expect(run.stdout).toBe(
     "Revelio is installed in this app: commit what it added, and knowledge-base/ with the code once it is written.\n" +
@@ -110,11 +109,23 @@ test("init keeps the settings, hooks and CLAUDE.md the host already has", () => 
 
   expect(run.status).toBe(0);
   expect(settings(root)).toEqual({
-    permissions: { allow: ["Bash(npm test)"] },
-    hooks: { PostToolUse: [formatter], Stop: [notify, stopHook] },
+    permissions: { allow: ["Bash(npm test)", ...installed.permissions.allow] },
+    hooks: { ...installed.hooks, PostToolUse: [formatter, ...installed.hooks.PostToolUse], Stop: [notify, ...installed.hooks.Stop] },
   });
   expect(read(root, ".claude/skills/deploy/SKILL.md")).toBe("---\nname: deploy\n---\n");
   expect(read(root, "CLAUDE.md")).toMatch(/^# Auxilia\n\nUse pnpm\.\n\n`knowledge-base\/` describes/);
+});
+
+test("uninstall takes out its hooks and its rule, and keeps the host's own", () => {
+  const formatter = { matcher: "Edit", hooks: [{ type: "command", command: "npm run format" }] };
+  const own = { permissions: { allow: ["Bash(npm test)"] }, hooks: { PostToolUse: [formatter] } };
+  const root = host({ ".claude/settings.json": JSON.stringify(own) });
+  init(root);
+
+  const run = revelio(path.join(root, "web"), "uninstall");
+
+  expect(run.status).toBe(0);
+  expect(settings(root)).toEqual(own);
 });
 
 test("init run again after an upgrade refreshes its copies and adds nothing twice", () => {
@@ -131,7 +142,7 @@ test("init run again after an upgrade refreshes its copies and adds nothing twic
   expect(run.status).toBe(0);
   expect(read(root, ".claude/skills/maintain-knowledge-base/SKILL.md")).toMatch(/^---\nname: maintain-knowledge-base\n/);
   expect(fs.existsSync(path.join(skill, "DROPPED.md"))).toBe(false);
-  expect(settings(root)).toEqual({ hooks: { Stop: [stopHook] } });
+  expect(settings(root)).toEqual(installed);
   expect(read(root, "CLAUDE.md")).toBe(claudeMd);
 });
 
@@ -142,9 +153,7 @@ test("init with the package installed at the git root points the hook and the in
   const run = spawnSync("node", [cli, "init"], { cwd: root, encoding: "utf8" });
 
   expect(run.status).toBe(0);
-  expect(settings(root).hooks.Stop[0].hooks[0].command).toBe(
-    '"$(git rev-parse --show-toplevel)/node_modules/.bin/revelio" stop-hook',
-  );
+  expect(settings(root)).toEqual(installedSettings(""));
   expect(read(root, "CLAUDE.md")).toContain("run `npx revelio-ai check` at the repo root");
 });
 

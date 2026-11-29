@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline/promises";
 import { parseArgs } from "node:util";
+import { hookEvent, recordActivity, whoRuns } from "./activity.js";
 import { runDeterministicCheck } from "./deterministic-check.js";
 import { offerToMap } from "./first-run.js";
 import { init, uninstall } from "./init.js";
@@ -13,13 +14,19 @@ import { problemLines, stopHook } from "./stop-hook.js";
 import { startView } from "./view.js";
 
 // The knowledge base sits at the root of the git repo, wherever in it the
-// command is run from.
-function repoRoot(): string {
-  return execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
+// command is run from. `quiet` keeps git's own error off the screen.
+function repoRoot({ quiet = false } = {}): string {
+  return execFileSync("git", ["rev-parse", "--show-toplevel"], {
+    encoding: "utf8",
+    ...(quiet && { stdio: ["ignore", "pipe", "ignore"] as const }),
+  }).trim();
 }
 
 async function check(): Promise<number> {
-  const problems = await runDeterministicCheck(repoRoot());
+  const root = repoRoot();
+  const problems = await runDeterministicCheck(root);
+  // The Overview in VS Code shows every run of the check: the agent's and the terminal's.
+  recordActivity(root, os.homedir(), { ...whoRuns(process.env), event: "check", passed: problems.length === 0, problems: problems.length });
   if (problems.length === 0) {
     console.log("Knowledge base check passed.");
     return 0;
@@ -123,9 +130,48 @@ function fledgyStillIn(folder: string): string {
 // Run by Claude Code, which says on stdin whether it already sent the agent
 // back, and reads the answer from stdout.
 async function answerStop(): Promise<void> {
-  const { stop_hook_active } = JSON.parse(fs.readFileSync(0, "utf8")) as { stop_hook_active?: boolean };
-  const answer = await stopHook(repoRoot(), stop_hook_active === true);
+  const { stop_hook_active, session_id } = JSON.parse(fs.readFileSync(0, "utf8")) as { stop_hook_active?: boolean; session_id?: string };
+  const answer = await stopHook(repoRoot(), stop_hook_active === true, os.homedir(), session_id);
   if (answer) console.log(JSON.stringify(answer));
+}
+
+// Run by Claude Code's async hooks, with what happened on stdin. It records it for the Overview
+// in VS Code, and always ends with nothing printed and exit code 0: Claude Code shows any other
+// code to the Builder as a hook error.
+function activity(): void {
+  try {
+    const root = repoRoot({ quiet: true });
+    const what = hookEvent(JSON.parse(fs.readFileSync(0, "utf8")), [root, fs.realpathSync(root)]);
+    if (what) recordActivity(root, os.homedir(), { by: "agent", ...what });
+  } catch {
+    // Not in a git repo, or nothing readable on stdin: nothing to record.
+  }
+}
+
+// Run by the skills, to say which Area or Flow they work on. It prints nothing, so it costs the
+// agent nothing to read.
+function progress(args: string[]): number {
+  let values: { area?: string; flow?: string };
+  try {
+    ({ values } = parseArgs({ args, options: { area: { type: "string" }, flow: { type: "string" } } }));
+  } catch {
+    values = {};
+  }
+  if (!values.area && !values.flow) {
+    console.error("Usage: revelio progress --area <name>\n       revelio progress --flow <id>");
+    return 2;
+  }
+  try {
+    recordActivity(repoRoot({ quiet: true }), os.homedir(), {
+      ...whoRuns(process.env),
+      event: "progress",
+      ...(values.area && { area: values.area }),
+      ...(values.flow && { flow: values.flow }),
+    });
+  } catch {
+    // Not in a git repo: nothing to record.
+  }
+  return 0;
 }
 
 const [command, ...args] = process.argv.slice(2);
@@ -139,9 +185,13 @@ if (command === "check") {
   process.exitCode = remove();
 } else if (command === "stop-hook") {
   await answerStop();
+} else if (command === "activity") {
+  activity();
+} else if (command === "progress") {
+  process.exitCode = progress(args);
 } else {
   console.error(
-    "Usage: revelio init\n       revelio uninstall\n       revelio check\n       revelio view [--port <number>]",
+    "Usage: revelio init\n       revelio uninstall\n       revelio check\n       revelio view [--port <number>]\n       revelio progress --area <name> | --flow <id>",
   );
   process.exitCode = 2;
 }
