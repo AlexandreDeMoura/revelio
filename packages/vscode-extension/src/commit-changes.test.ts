@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { commitAll, git, hostRepo } from "../../../src/testing/host-repo.js";
-import { commitChanges, fileAt } from "./commit-changes";
+import { commitChanges, fileAt } from "../../../src/view/commit-changes.js";
 
 const write = (root: string, file: string, text: string) => {
   fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });

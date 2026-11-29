@@ -60,7 +60,7 @@ export function saveKnowledgeBaseVersion(repoRoot: string, home: string): void {
 // All checkouts contribute versions. Every Knowledge base commit reachable
 // from HEAD is one too, including teammates' changes.
 const versionLists = new Map<string, { key: string; versions: KnowledgeBaseVersion[] }>();
-function refsKey(store: string): string {
+export function refsKey(store: string): string {
   const refs = path.join(store, "refs");
   const files = fs.existsSync(refs) ? fs.readdirSync(refs, { recursive: true, encoding: "utf8" }).map(file => path.join(refs, file)) : [];
   files.push(path.join(store, "packed-refs"));

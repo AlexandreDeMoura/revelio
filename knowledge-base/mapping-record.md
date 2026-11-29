@@ -29,10 +29,15 @@ An Entry point is a page, an endpoint, a scheduled job or an incoming event: a p
 | skill | write-a-flow | skills/write-a-flow/SKILL.md | Mapping | Flow to write: write-a-flow; the rest not looked at yet (also used by Keeping it true when a code change is a whole new Flow: settle when Mapping is gone into) |
 | skill | maintain-knowledge-base | skills/maintain-knowledge-base/SKILL.md | Keeping it true | not looked at yet |
 | event | Claude Code's Stop event, through revelio stop-hook | src/cli.ts | Keeping it true | not looked at yet |
-| page | / (the Overview, with the sidebar every page has) | view/view.js | Web view | Flow: open-the-web-view, Flow to write: search-the-knowledge-base, Flow to write: open-a-flow-to-write, Flow: switch-the-theme |
-| page | /?page=changes (the Changes) | view/view.js | Web view | Flow to write: see-what-changed |
-| page | /?flow=<id> (a Flow's page, tabs "Read the Flow" and "Check by hand") | view/view.js | Web view | Flow: read-a-flow, Flow: see-where-a-part-lives-in-the-code (its "Check by hand" tab is where Manual QA's Flows start: they are listed when Manual QA is gone into) |
-| endpoint | GET /api/data | src/view.ts | Web view | Flow: open-the-web-view (every page of the view reads the knowledge base through it) |
+| page | / (the Overview) | packages/vscode-extension/webview/src/app.tsx | Web view | Flow: open-the-web-view, Flow to write: search-the-knowledge-base, Flow to write: open-a-flow-to-write, Flow: switch-the-theme |
+| page | /?page=changes (the Changes) | packages/vscode-extension/webview/src/app.tsx | Web view | Flow to write: see-what-changed |
+| page | /?flow=<id> (a Flow's page, tabs "Read the Flow" and "Check by hand") | packages/vscode-extension/webview/src/app.tsx | Web view | Flow: read-a-flow, Flow: see-where-a-part-lives-in-the-code (its "Check by hand" tab is where Manual QA's Flows start: they are listed when Manual QA is gone into) |
+| endpoint | GET /api/view | src/view.ts | Web view | Flow: open-the-web-view |
+| endpoint | GET /api/changes | src/view.ts | Web view | Flow to write: see-what-changed |
+| endpoint | GET /api/source | src/view.ts | Web view | Flow: see-where-a-part-lives-in-the-code |
+| endpoint | GET /api/diff | src/view.ts | Web view | Flow to write: see-what-changed |
+| endpoint | POST /api/terminal | src/view.ts | Web view | Flow to write: check-a-flow-by-hand, Flow to write: open-a-flow-to-write |
+| endpoint | GET /api/data | src/view.ts | Web view | Earlier clients that read the Knowledge base and QA Results together |
 | endpoint | POST /api/result | src/view.ts | Manual QA | not looked at yet |
 | endpoint | POST /api/note | src/view.ts | Manual QA | not looked at yet |
 | endpoint | POST /api/result-reset | src/view.ts | Manual QA | not looked at yet |

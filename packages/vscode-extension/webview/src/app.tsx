@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { agentWork } from "../../src/agent-work";
+import { agentWork } from "../../../../src/view/agent-work.js";
 import type { Activity, ExtensionMessage, KnowledgeBase, QaResult, QaResults } from "../../src/messages";
 import { activityHappenings, activityWords, liveWork, merged, withSources } from "./activity";
 import { ChangesPage } from "./changes-page";
@@ -36,8 +36,6 @@ export function App({ host }: { host: Host }) {
   const newFlows = git?.newFlows ?? [];
   // The page chosen, the tab a Flow page opens on, and the Part it opens with when one was asked for.
   const [chosen, setChosen] = useState<Page>(() => host.savedPage());
-  const [firstTab, setFirstTab] = useState<Tab>("read");
-  const [firstPart, setFirstPart] = useState<ShownPart>();
   // Counts the times a page was chosen, so that choosing the page shown opens it again, as new.
   const [visit, setVisit] = useState(0);
   // Null when results cannot be recorded; undefined until the extension has sent them.
@@ -74,6 +72,11 @@ export function App({ host }: { host: Host }) {
     return stop;
   }, [host]);
 
+  useEffect(() => host.onNavigate?.(page => {
+    setChosen(page);
+    setVisit(was => was + 1);
+  }), [host]);
+
   const order = received && "knowledgeBase" in received ? flowOrder(received.knowledgeBase) : [];
   // The page chosen, unless it is a Flow the knowledge base no longer has: the Overview then.
   const page: Page = chosen.name === "flow" && !order.includes(chosen.flow) ? { name: "overview" } : chosen;
@@ -95,11 +98,14 @@ export function App({ host }: { host: Host }) {
 
   const kb = received.knowledgeBase;
   const show = (other: Page, tab: Tab = "read", part?: ShownPart) => {
-    setChosen(other);
-    setFirstTab(tab);
-    setFirstPart(part);
+    const target = other.name === "flow" ? { ...other, ...(tab === "check" && { tab }), ...part } : other;
+    setChosen(target);
     setVisit((was) => was + 1);
     host.savePage(other);
+  };
+  const askAgent = (prompt: string) => {
+    if (host.askAgent) return host.askAgent(prompt);
+    host.post({ type: "askAgent", prompt });
   };
   const openFlow = (other: string) => show({ name: "flow", flow: other });
   const openOverview = () => show({ name: "overview" });
@@ -151,7 +157,7 @@ export function App({ host }: { host: Host }) {
               if (!now.delete(area)) now.add(area);
               return now;
             }),
-          askToMap: () => host.post({ type: "askAgent", prompt: writePrompt() }),
+          askToMap: () => askAgent(writePrompt()),
           checkInTerminal: () => host.post({ type: "openTerminal", command: checkCommand }),
         }}
       />
@@ -167,7 +173,7 @@ export function App({ host }: { host: Host }) {
     openChanges,
     openFlowFile: () => host.post({ type: "openFlowFile", flow: id }),
     openAnchor: (anchor) => host.post({ type: "openAnchor", at: anchor }),
-    askAbout: (part) => host.post({ type: "askAgent", prompt: askPrompt(flow, part) }),
+    askAbout: (part) => askAgent(askPrompt(flow, part)),
     openLastChange: () => {
       const last = changes?.[id]?.last;
       if (last) host.post({ type: "openCommit", sha: last.sha, files: last.files });
@@ -186,9 +192,9 @@ export function App({ host }: { host: Host }) {
       host.post({ type: "resetQaResults", flow: id, path });
       setQaResults((was) => onPath(was, id, path, () => ({})));
     },
-    askToFix: (path, failed) => host.post({ type: "askAgent", prompt: fixPrompt(flow, path, failed) }),
+    askToFix: (path, failed) => askAgent(fixPrompt(flow, path, failed)),
     openTerminal: () => host.post({ type: "openTerminal" }),
-    askToWrite: (flowToWrite) => host.post({ type: "askAgent", prompt: writePrompt(flowToWrite) }),
+    askToWrite: (flowToWrite) => askAgent(writePrompt(flowToWrite)),
   };
 
   // Keyed by Flow and by visit, so a Part open on one Flow is not open on the next, and a Part
@@ -202,10 +208,13 @@ export function App({ host }: { host: Host }) {
       next={link(order[at + 1])}
       results={qaResults?.[id]}
       recordable={qaResults !== null}
-      tab={firstTab}
+      tab={chosen.name === "flow" ? chosen.tab : undefined}
+      position={chosen.name === "flow" ? chosen : undefined}
+      savePosition={host.savePosition}
       areas={toNavigation(kb, changes)}
       search={search}
-      showPart={firstPart}
+      showPart={chosen.name === "flow" && chosen.part && chosen.step !== undefined
+        ? { path: chosen.path ?? "main", step: chosen.step, part: chosen.part } : undefined}
     />
   );
 }

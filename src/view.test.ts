@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, expect, test } from "vitest";
-import { hostRepo, partWithAnchor } from "./testing/host-repo.js";
+import { commitAll, hostRepo, knowledgeBase, partWithAnchor } from "./testing/host-repo.js";
+import { recordActivity } from "./activity.js";
+import { qaResultsFile, recordQaResult } from "./qa-results.js";
 import { startView, type View } from "./view.js";
 
 const flow = `name: Approve a tool call
@@ -36,10 +38,11 @@ afterEach(async () => {
 // Starts the web view on a throwaway host repo and reads what it sends the page.
 async function view(files: Record<string, string>) {
   const root = hostRepo(files);
-  const started = await startView(root, { port: 0 });
+  const home = hostRepo({});
+  const started = await startView(root, { port: 0, home });
   views.push(started);
   const get = (path: string) => fetch(new URL(path, started.url));
-  return { root, get, data: async () => (await get("/api/data")).json() };
+  return { root, home, url: started.url, get, data: async () => (await get("/api/data")).json() };
 }
 
 test("a Flow is sent under its file name, with its Area and its main path", async () => {
@@ -182,7 +185,8 @@ test("the page is served with its script, its stylesheet and its themes, and not
 
   expect(page.headers.get("content-type")).toBe("text/html; charset=utf-8");
   const html = await page.text();
-  expect(html).toContain('<script src="/view.js">');
+  expect(html).toContain('id="root"');
+  expect(html).toContain('src="/view.js"');
   expect(html.indexOf('href="/themes.css"')).toBeGreaterThan(-1);
   expect(html.indexOf('href="/themes.css"')).toBeLessThan(html.indexOf('href="/view.css"'));
   expect(script.headers.get("content-type")).toBe("text/javascript; charset=utf-8");
@@ -210,39 +214,68 @@ test("the web view serves all of its presentation assets locally", async () => {
   }
 });
 
-// The page's colours live in themes.css, so a theme changes colours and never layout or fonts.
-// Reads a stylesheet of the page, without its comments.
-const pageFile = (name: string) =>
-  fs.readFileSync(new URL(`../view/${name}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-const tokensSet = (css: string) => new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
-const block = (css: string, selector: string) => css.match(new RegExp(`${selector}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
-
-test("the stylesheet names no colour: every colour comes from a theme", () => {
-  const colour = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|oklch|oklab|lab|lch|color|color-mix)\(|(?<![\w-])(?:white|black)(?![\w-])/gi;
-
-  expect(pageFile("view.css").match(colour)).toBeNull();
+test("the browser can load the Overview, Happening now, QA Results and Changes separately", async () => {
+  const { root, get } = await view(knowledgeBase("tool.ts#ToolStep", "screen"));
+  const initial = await (await get("/api/view")).json();
+  expect(initial.messages).toContainEqual(expect.objectContaining({ type: "knowledgeBase" }));
+  expect(initial.messages).toContainEqual({ type: "qaResults", results: null });
+  expect(initial.messages).toContainEqual({ type: "activity", events: [], mapping: null, sessions: null });
+  fs.writeFileSync(path.join(root, "tool.ts"), "export function ToolStep() {}\n");
+  const sha = commitAll(root, "Add the tool");
+  expect((await (await get("/api/changes")).json()).recent[0]).toMatchObject({ sha });
+  const committed = await (await get("/api/view")).json();
+  expect(committed.changesKey).not.toBe(initial.changesKey);
+  fs.appendFileSync(path.join(root, "tool.ts"), "// saved\n");
+  expect((await (await get("/api/view")).json()).changesKey).not.toBe(committed.changesKey);
 });
 
-test("every token the stylesheet uses is set by the stylesheet or by the default theme", () => {
-  const styles = pageFile("view.css");
-  const used = new Set([...styles.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]));
-  const set = new Set([...tokensSet(styles), ...tokensSet(pageFile("themes.css"))]);
-
-  expect([...used].filter((token) => !set.has(token))).toEqual([]);
+test("an Anchor opens its definition and only exposes a file named by the Knowledge base", async () => {
+  const { root, get } = await view({ ...knowledgeBase("tool.ts#ToolStep", "screen"), "tool.ts": "// tool\nexport function ToolStep() {}\n" });
+  const source = await (await get("/api/source?at=tool.ts%23ToolStep")).json();
+  expect(source).toMatchObject({ file: "tool.ts", line: 2, text: expect.stringContaining("function ToolStep") });
+  expect((await get("/api/source?flow=approve-a-tool-call")).status).toBe(200);
+  expect((await get("/api/source?at=../secret")).status).toBe(404);
+  expect((await get("/api/source?at=package.json")).status).toBe(404);
+  fs.unlinkSync(path.join(root, "tool.ts"));
+  fs.symlinkSync(process.execPath, path.join(root, "tool.ts"));
+  expect((await get("/api/source?at=tool.ts%23ToolStep")).status).toBe(404);
 });
 
-test("there is a light theme beside the default dark one", () => {
-  expect(pageFile("themes.css")).toMatch(/:root\[data-theme="light"\]\s*\{/);
+test("the browser shows the selected commit files and the current code diff", async () => {
+  const { root, get } = await view({ ...knowledgeBase("tool.ts", "screen"), "tool.ts": "first\n", "other.txt": "elsewhere\n" });
+  const sha = commitAll(root, "First");
+  const committed = await (await get(`/api/diff?sha=${sha}&file=tool.ts`)).json();
+  expect(committed.text).toContain("+first");
+  expect(committed.text).not.toContain("elsewhere");
+  fs.writeFileSync(path.join(root, "tool.ts"), "second\n");
+  const working = await (await get("/api/diff?file=tool.ts")).json();
+  expect(working.text).toContain("-first");
+  expect(working.text).toContain("+second");
+  expect((await get("/api/diff?sha=--all")).status).toBe(400);
 });
 
-test("every other theme sets every colour the default theme sets", () => {
-  const themes = pageFile("themes.css");
-  const colours = tokensSet(block(themes, ":root"));
-  const others = [...themes.matchAll(/:root\[data-theme="([\w-]+)"\]\s*\{([^}]*)\}/g)];
+test("the browser picks up QA Results and activity written outside its session", async () => {
+  const { root, home, get } = await view(knowledgeBase("tool.ts", "screen"));
+  commitAll(root, "Initial map");
+  const before = await (await get("/api/view")).json();
+  const flow = "approve-a-tool-call";
+  recordQaResult(root, qaResultsFile(root, home)!, { flow, path: "main", step: "approve" }, false, { state: "failed", note: "No reply" });
+  recordActivity(root, home, { by: "terminal", event: "check", passed: true, problems: 0 });
+  const after = await (await get("/api/view")).json();
+  expect(after.messages).toContainEqual(expect.objectContaining({
+    type: "qaResults", results: { [flow]: { main: { approve: { state: "failed", note: "No reply", date: expect.any(String) } } } },
+  }));
+  expect(after.messages).toContainEqual(expect.objectContaining({
+    type: "activity", events: [expect.objectContaining({ by: "terminal", event: "check", passed: true })],
+  }));
+  expect(after.changesKey).toBe(before.changesKey);
+});
 
-  expect(colours.size).toBeGreaterThan(0);
-  for (const [, name, body] of others) {
-    const set = tokensSet(body);
-    expect([...colours].filter((token) => !set.has(token)), `the ${name} theme`).toEqual([]);
-  }
+test("terminal actions require local JSON and a recognized operation", async () => {
+  const { url } = await view({});
+  const terminal = new URL("/api/terminal", url);
+  const post = (headers: Record<string, string>, body: string) => fetch(terminal, { method: "POST", headers, body });
+  expect((await post({ "content-type": "text/plain" }, "{}")).status).toBe(415);
+  expect((await post({ "content-type": "application/json", origin: "https://example.com" }, "{}")).status).toBe(403);
+  expect((await post({ "content-type": "application/json" }, '{"command":"anything"}')).status).toBe(400);
 });

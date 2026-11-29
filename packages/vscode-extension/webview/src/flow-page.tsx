@@ -9,6 +9,7 @@
 // the Flow's name a menu of the other Flows of its Area.
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { QaResult, QaState } from "../../src/messages";
+import type { FlowPosition, Handoff, Host } from "./host";
 import { CheckByHand, tally } from "./check-by-hand";
 import { useClickAway } from "./click-away";
 import type { Anchor, Flow, Part, Path, Step } from "./flow";
@@ -55,7 +56,7 @@ export type FlowActions = {
   noteQaResult(path: string, step: string, note: string): void;
   // Sets every QA Step of the path back to not checked.
   resetQaResults(path: string): void;
-  askToFix(path: Path, failed: FailedQaStep[]): void;
+  askToFix(path: Path, failed: FailedQaStep[]): Handoff;
   openTerminal(): void;
   // Asks the agent to write the Flows to write of the app, or the one named.
   askToWrite(flowToWrite?: string): void;
@@ -74,6 +75,8 @@ export function FlowPage({
   areas = [],
   search,
   showPart,
+  position,
+  savePosition,
 }: {
   flow: Flow;
   actions: FlowActions;
@@ -90,10 +93,16 @@ export function FlowPage({
   search?: Search;
   // The Part open when the page opens, which it scrolls to. None when it opens at its top.
   showPart?: ShownPart;
+  position?: FlowPosition;
+  savePosition?: Host["savePosition"];
 }) {
   const [open, setOpen] = useState<OpenPart>(showPart ? { step: showPart.step, part: showPart.part } : null);
-  const [pathId, setPathId] = useState(showPart?.path ?? "main");
+  const [pathId, setPathId] = useState(showPart?.path ?? position?.path ?? "main");
   const [tab, setTab] = useState<Tab>(firstTab);
+  const [qa, setQa] = useState(position?.qa);
+  useEffect(() => {
+    savePosition?.(flow.id, { tab, path: pathId, ...(open ?? {}), ...(tab === "check" && { qa }) });
+  }, [savePosition, flow.id, tab, pathId, open, qa]);
   useTabKeys(setTab);
   // The Part asked for opens in the middle of the view, once the page is shown.
   useEffect(() => {
@@ -105,6 +114,7 @@ export function FlowPage({
   const path = flow.paths.find((candidate) => candidate.id === pathId) ?? flow.paths[0];
   const choosePath = (id: string) => {
     setPathId(id);
+    setQa(undefined);
     setOpen(null);
   };
   const onPath = (of: Path) => results[of.id] ?? {};
@@ -160,6 +170,8 @@ export function FlowPage({
             <CheckByHand
               key={path.id}
               path={path}
+              initialStep={qa}
+              onStepChange={setQa}
               results={onPath(path)}
               recordable={recordable}
               next={nextPath(flow.paths, path, (of) => tally(of, onPath(of)).left)}
@@ -817,7 +829,7 @@ function PartPanel({ part, actions }: { part: Part; actions: FlowActions }) {
               </li>
             ))}
           </ul>
-          <p className="part-code-note">Opens the file beside this view, at that spot.</p>
+          <p className="part-code-note">Opens the file at this Anchor.</p>
         </div>
       )}
     </div>

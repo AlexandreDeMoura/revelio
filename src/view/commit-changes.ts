@@ -1,5 +1,5 @@
 // What one commit changed, read from git, for VS Code's changes editor to show.
-import { readGit } from "../../../src/change-git.js";
+import { readGit } from "../change-git.js";
 
 // One file the commit changed, from the app's root: where it was before the commit (none when
 // the commit added it) and where it is after (none when the commit deleted it).

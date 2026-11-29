@@ -4,7 +4,7 @@
 import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import type { SessionStatus } from "./messages";
+import type { SessionStatus } from "./messages.js";
 
 // How long one answer may take, in ms. It takes about a tenth of a second.
 const TIMEOUT_MS = 4_000;

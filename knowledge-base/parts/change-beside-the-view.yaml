@@ -5,7 +5,7 @@ anchors:
     at: packages/vscode-extension/src/actions.ts#openCommit
     side: screen
   - label: Reading from git the files a commit changed
-    at: packages/vscode-extension/src/commit-changes.ts#commitChanges
+    at: src/view/commit-changes.ts#commitChanges
     side: backend
   - label: Opening a file not committed yet in VS Code's diff editor
     at: packages/vscode-extension/src/actions.ts#openUncommitted

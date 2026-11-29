@@ -11,7 +11,7 @@ anchors:
     at: packages/vscode-extension/webview/src/to-overview.ts#toOverview
     side: screen
   - label: What the agent does now, from what Revelio recorded and what Claude Code says of its sessions
-    at: packages/vscode-extension/src/agent-work.ts#agentWork
+    at: src/view/agent-work.ts#agentWork
     side: screen
   - label: What the agent and the terminal did, in words, and the Area and the Flow to write shown in blue
     at: packages/vscode-extension/webview/src/activity.ts#liveWork

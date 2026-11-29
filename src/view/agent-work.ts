@@ -1,7 +1,7 @@
 // What the agent is doing now in the app, from the activity events Revelio records and what
 // Claude Code says of its sessions. Both halves use it: the extension, to know when to ask Claude
 // Code again, and the webview, to show it. So it is pure, with no Node.
-import type { ActivityEvent, SessionStatus } from "./messages";
+import type { ActivityEvent, SessionStatus } from "./messages.js";
 
 // A session with no event for this long is taken as no longer working: Claude Code runs no hook
 // when the Builder presses Esc, and the poll may not run.

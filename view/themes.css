@@ -1,138 +1,42 @@
-/* The colours of the web view. A theme changes colours only: layout and fonts stay in view.css,
-   which names no colour of its own.
+/* The shared stylesheet supplies VS Code's Dark Modern defaults. The browser
+   supplies the corresponding light editor colours when that theme is chosen. */
+:root { color-scheme: dark; }
 
-   Neutral fills mark what is selected, green what passed, red what failed, amber what could not be
-   performed, what changed and what is wrong.
-
-   Dark is the default theme. Another theme, like light below, is a block that sets every colour
-   of the first block again, under its own name, and is turned on by that name on <html>:
-
-     <html data-theme="light">
-
-   It has to be on <html>, not on #app: the tints at the end are worked out there, from that
-   theme's colours. A test checks that each theme sets every colour of the first block. */
-
-:root {
-  color-scheme: dark;
-
-  /* surfaces, from the page up */
-  --bg: #212121; /* the page */
-  --bg-side: #171717; /* the sidebar, the code beside a Part */
-  --panel: #262626; /* cards and panels on the page */
-  --panel-current: #292929; /* the QA Step being checked */
-  --panel-hover: #303030;
-  --raised: #2b2b2b; /* what opens over the page: search results, a Flow to write */
-  --tip-bg: #303030; /* a term's tooltip */
-  --shadow: rgb(0 0 0 / 0.55);
-
-  /* text, strongest first */
-  --ink: #ececec;
-  --ink2: #d4d4d4;
-  --not-checked: #b4b4b4; /* a QA Step not checked yet */
-  --ink3: #ababab;
-  --dim: #999;
-  --faint: #929292;
-  --sep: #555; /* quiet separators */
-  --on-accent: #171717; /* text on a selected Step */
-  --selection: #525252;
-  --selection-ink: #fff;
-
-  /* ink laid thin over a surface: fills, lines and underlines, faintest first */
-  --hover-soft: rgb(255 255 255 / 0.03);
-  --hover: rgb(255 255 255 / 0.04);
-  --well: rgb(255 255 255 / 0.05); /* a command to copy */
-  --active: rgb(255 255 255 / 0.07);
-  --selected: rgb(255 255 255 / 0.08);
-  --line-faint: rgb(255 255 255 / 0.05);
-  --line: rgb(255 255 255 / 0.07); /* dividers */
-  --border-soft: rgb(255 255 255 / 0.09); /* panels */
-  --border: rgb(255 255 255 / 0.12); /* cards, inputs */
-  --border-strong: rgb(255 255 255 / 0.16); /* buttons, chips, what opens over the page */
-  --border-ring: rgb(255 255 255 / 0.22); /* Step numbers */
-  --border-bold: rgb(255 255 255 / 0.3); /* a border hovered */
-  --scrollbar: rgb(255 255 255 / 0.2);
-  --underline-soft: rgb(255 255 255 / 0.25);
-  --underline: rgb(255 255 255 / 0.4);
-
-  /* the four colours, and their text on the page */
-  --blue: #dedede;
-  --blue-ink: #d4d4d4;
-  --blue-ink-bright: #fff;
-  --green: oklch(0.74 0.12 158);
-  --red: oklch(0.72 0.13 25);
-  --amber: oklch(0.82 0.12 78);
-  --amber-ink-bright: oklch(0.9 0.1 78);
-}
-
-/* Light uses a warm grey sidebar and a white reading surface. */
 :root[data-theme="light"] {
   color-scheme: light;
-
-  /* surfaces, from the page up */
-  --bg: #fff;
-  --bg-side: #f9f9f9;
-  --panel: #f7f7f7;
-  --panel-current: #f5f5f5;
-  --panel-hover: #f0f0f0;
-  --raised: #fff;
-  --tip-bg: #fff;
-  --shadow: rgb(0 0 0 / 0.14);
-
-  /* text, strongest first */
-  --ink: #202020;
-  --ink2: #444;
-  --not-checked: #626262;
-  --ink3: #666;
-  --dim: #707070;
-  --faint: #777;
-  --sep: #c7c7c7;
-  --on-accent: #fff;
-  --selection: #dedede;
-  --selection-ink: #202020;
-
-  /* neutral fills, lines and underlines */
-  --hover-soft: rgb(0 0 0 / 0.025);
-  --hover: rgb(0 0 0 / 0.04);
-  --well: rgb(0 0 0 / 0.045);
-  --active: rgb(0 0 0 / 0.06);
-  --selected: rgb(0 0 0 / 0.08);
-  --line-faint: rgb(0 0 0 / 0.06);
-  --line: rgb(0 0 0 / 0.09);
-  --border-soft: rgb(0 0 0 / 0.1);
-  --border: rgb(0 0 0 / 0.12);
-  --border-strong: rgb(0 0 0 / 0.15);
-  --border-ring: rgb(0 0 0 / 0.28);
-  --border-bold: rgb(0 0 0 / 0.32);
-  --scrollbar: rgb(0 0 0 / 0.2);
-  --underline-soft: rgb(0 0 0 / 0.25);
-  --underline: rgb(0 0 0 / 0.4);
-
-  /* the four colours, and their text on the page */
-  --blue: #303030;
-  --blue-ink: #444;
-  --blue-ink-bright: #171717;
-  --green: oklch(0.5 0.11 162);
-  --red: oklch(0.53 0.19 27);
-  --amber: oklch(0.55 0.12 65);
-  --amber-ink-bright: oklch(0.46 0.11 60);
-}
-
-/* Tints of the four colours, shared by every theme: they follow its colours. A theme may still
-   set any of them itself. */
-:root {
-  --blue-wash: color-mix(in oklab, var(--blue) 7%, transparent);
-  --blue-fill: color-mix(in oklab, var(--blue) 10%, transparent);
-  --blue-border: color-mix(in oklab, var(--blue) 40%, transparent);
-  --blue-border-strong: color-mix(in oklab, var(--blue) 60%, transparent);
-  --green-wash: color-mix(in oklab, var(--green) 7%, transparent);
-  --green-fill: color-mix(in oklab, var(--green) 15%, transparent);
-  --green-border: color-mix(in oklab, var(--green) 45%, transparent);
-  --green-border-strong: color-mix(in oklab, var(--green) 60%, transparent);
-  --red-wash: color-mix(in oklab, var(--red) 6%, transparent);
-  --red-fill: color-mix(in oklab, var(--red) 15%, transparent);
-  --red-border: color-mix(in oklab, var(--red) 50%, transparent);
-  --amber-wash: color-mix(in oklab, var(--amber) 7%, transparent);
-  --amber-fill: color-mix(in oklab, var(--amber) 15%, transparent);
-  --amber-border: color-mix(in oklab, var(--amber) 45%, transparent);
-  --amber-border-strong: color-mix(in oklab, var(--amber) 75%, transparent);
+  --vscode-editor-background: #fff;
+  --vscode-sideBar-background: #f8f8f8;
+  --vscode-foreground: #3b3b3b;
+  --vscode-tab-activeForeground: #222;
+  --vscode-descriptionForeground: #616161;
+  --vscode-panel-border: #e5e5e5;
+  --vscode-input-border: #cecece;
+  --vscode-input-background: #fff;
+  --vscode-input-foreground: #3b3b3b;
+  --vscode-input-placeholderForeground: #767676;
+  --vscode-textLink-foreground: #005fb8;
+  --vscode-focusBorder: #005fb8;
+  --vscode-textCodeBlock-background: #f3f3f3;
+  --vscode-button-secondaryBackground: #e5e5e5;
+  --vscode-button-secondaryForeground: #3b3b3b;
+  --vscode-button-background: #005fb8;
+  --vscode-button-foreground: #fff;
+  --vscode-button-hoverBackground: #0258a8;
+  --vscode-badge-background: #e5e5e5;
+  --vscode-badge-foreground: #3b3b3b;
+  --vscode-toolbar-hoverBackground: #e8e8e8;
+  --vscode-list-hoverBackground: #f2f2f2;
+  --vscode-list-inactiveSelectionBackground: #e4e6f1;
+  --vscode-list-activeSelectionForeground: #152c40;
+  --vscode-list-activeSelectionBackground: #cde4fa;
+  --vscode-list-highlightForeground: #005fb8;
+  --vscode-testing-iconPassed: #287233;
+  --vscode-testing-iconFailed: #b5200d;
+  --vscode-editorWarning-foreground: #855800;
+  --vscode-editorWidget-background: #f8f8f8;
+  --vscode-editorWidget-border: #c8c8c8;
+  --vscode-quickInput-background: #f8f8f8;
+  --vscode-quickInputList-focusBackground: #cde4fa;
+  --vscode-quickInputList-focusForeground: #152c40;
+  --vscode-widget-shadow: rgb(0 0 0 / 16%);
 }

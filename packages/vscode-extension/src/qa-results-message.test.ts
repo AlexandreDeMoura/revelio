@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { qaResultsFile, readQaResults } from "../../../src/qa-results.js";
 import { commitAll, hostRepo, knowledgeBase } from "../../../src/testing/host-repo.js";
-import { changeQaResults, qaResultsMessage } from "./qa-results-message";
+import { changeQaResults, qaResultsMessage } from "../../../src/view/qa-results-message.js";
 
 const flow = "approve-a-tool-call";
 const home = () => fs.mkdtempSync(path.join(os.tmpdir(), "revelio-home-"));

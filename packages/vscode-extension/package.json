@@ -38,6 +38,7 @@
   },
   "scripts": {
     "build": "node esbuild.mjs && vite build",
+    "build:browser": "vite build --mode browser",
     "watch:host": "node esbuild.mjs --watch",
     "watch:webview": "vite build --watch",
     "typecheck": "tsc -p tsconfig.json && tsc -p webview/tsconfig.json && tsc -p test/integration/tsconfig.json",

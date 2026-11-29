@@ -1,71 +1,66 @@
 name: Switch the theme
 area: web-view
 actor: builder
-goal: Read the web view in the colours the Builder likes, light, dark or those of their computer.
-trigger: The Builder clicks one of the three Theme buttons at the foot of the sidebar.
-outcome: The whole view shows in the theme picked, and opens in it again in this browser.
+goal: Read the web view in a chosen light or dark appearance.
+trigger: The Builder selects a Theme at the foot of a page.
+outcome: The theme takes effect across the view and is kept between visits in this browser.
 preconditions:
   - flow: open-the-web-view
-    so_that: The web view is open in the browser, with its sidebar.
+    so_that: The web view is open in the browser.
 steps:
   - id: look
-    sees: 'At the foot of the sidebar, under the Areas, "Theme" and three buttons: Follow the system, Light and Dark. The one picked is pressed: Dark, the first time in this browser.'
-    system: Reads the theme kept in this browser, and takes dark when none is kept. On a narrow window, the sidebar opens with its button in the toolbar first.
+    sees: Theme at the foot of the page shows Dark on the first visit.
+    system: Reads the choice saved in the browser.
     parts: [theme-switch, theme-choice]
   - id: pick
-    does: Clicks Light, the sun.
-    sees: The whole view turns light at once, and Light is pressed. Clicking Dark, the moon, turns it dark again the same way.
-    system: Keeps the choice in this browser and gives the page the colours of the theme picked.
+    does: Selects Light.
+    sees: The page turns light.
+    system: Applies and saves the choice.
     parts: [theme-choice, theme-switch]
   - id: reload
-    does: Reloads the page, or opens the view again later in the same browser.
-    sees: The view opens light, with Light pressed.
-    system: Reads the theme kept in this browser before it shows the page.
-    parts: [theme-choice]
+    does: Reloads the page.
+    sees: The view opens light, with Light selected.
 qa:
   setup:
-    - Run npx revelio-ai view in the folder that has the Revelio package, and open the address it prints in a browser.
-    - On a narrow window, open the sidebar with its button in the toolbar.
+    - Open the web view in a fresh browser profile.
   steps:
     - id: look
-      do: Look at the foot of the sidebar, under the Areas.
-      expect: '"Theme" and three buttons: Follow the system, Light and Dark, with one pressed. Dark is pressed the first time in this browser.'
+      do: Find Theme at the foot of the page.
+      expect: Dark is selected.
     - id: pick
-      do: Click Light, the sun.
-      expect: The whole view turns light at once, and Light is pressed.
+      do: Select Light.
+      expect: The page turns light.
     - id: reload
       do: Reload the page.
-      expect: The view opens light, with Light pressed.
+      expect: Light is still selected and the page is light.
     - id: back
-      do: Click Dark, the moon.
-      expect: The whole view turns dark again, and Dark is pressed.
+      do: Select Dark.
+      expect: The page turns dark.
 variants:
   - id: follow-the-system
     name: The Builder lets the view follow the computer
     diverges_at: pick
-    when: The Builder clicks Follow the system, the screen, instead of Light or Dark.
-    outcome: The view takes the computer's light or dark appearance, follows it as it changes, and does so again when it opens in this browser.
+    when: The Builder selects System.
+    outcome: The view follows the computer's light or dark appearance.
     steps:
       - id: pick-system
-        does: Clicks Follow the system, the screen.
-        sees: The view takes the computer's appearance, light or dark, and Follow the system is pressed.
-        system: Keeps the choice in this browser, and gives the page the light colours when the computer is in light appearance, else the dark ones.
+        does: Selects System.
+        sees: The view takes the computer's appearance.
+        system: Saves System as the choice in this browser.
         parts: [theme-choice, theme-switch]
       - id: follow
-        does: Changes the computer's appearance between light and dark, in its settings.
-        sees: The view changes with it at once, without a reload.
-        system: Listens for the computer's change of appearance and gives the page the colours again.
-        parts: [theme-switch]
+        does: Changes the computer's appearance.
+        sees: The view changes with it.
     qa:
       setup:
-        - Open the web view as on the main path, with the sidebar showing.
+        - Open the web view.
       steps:
         - id: pick-system
-          do: Click Follow the system, the screen.
-          expect: The view takes the computer's appearance, light or dark, and Follow the system is pressed.
+          do: Select System.
+          expect: The page matches the computer's appearance.
         - id: follow
-          do: Change the computer's appearance between light and dark in its settings, such as System Settings, Appearance on a Mac.
-          expect: The view changes with it at once, without a reload.
+          do: Change the computer's appearance between light and dark.
+          expect: The page changes with it.
         - id: reload
           do: Reload the page.
-          expect: The view opens in the computer's appearance, with Follow the system pressed.
+          expect: System stays selected.

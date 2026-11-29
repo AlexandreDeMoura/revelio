@@ -4,8 +4,8 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { activityFolder, readActivity } from "../../../src/activity.js";
-import type { ExtensionMessage, MappingRecord, SessionStatus } from "./messages";
+import { activityFolder, readActivity } from "../activity.js";
+import type { ExtensionMessage, MappingRecord, SessionStatus } from "./messages.js";
 
 // The webview keeps no more than this many events, the newest.
 const EVENTS_SENT = 500;
@@ -20,8 +20,13 @@ export function activityMessage(
   sessions: Record<string, SessionStatus> | null,
 ): ActivityMessage {
   if (!appRoot) return { type: "activity", events: [], sessions, mapping: null };
-  const folder = activityFolder(appRoot, home);
-  const checkout = checkoutOf(appRoot);
+  return checkoutActivity(appRoot, activityFolder(appRoot, home), checkoutOf(appRoot), sessions);
+}
+
+export function checkoutActivity(
+  appRoot: string, folder: string | undefined, checkout: string | undefined,
+  sessions: Record<string, SessionStatus> | null,
+): ActivityMessage {
   const events = folder && checkout ? readActivity(folder, checkout).slice(-EVENTS_SENT) : [];
   return { type: "activity", events, sessions, mapping: readMappingRecord(appRoot) };
 }

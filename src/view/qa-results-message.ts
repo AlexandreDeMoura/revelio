@@ -1,15 +1,18 @@
 // The Builder's QA Results on the app open in VS Code, read and written by the same code as the
 // web view's, in the same file: what one view records, the other shows.
-import { noteQaResult, qaResultsFile, readQaResults, recordQaResult, removeQaResults } from "../../../src/qa-results.js";
-import { readKnowledgeBase } from "../../../src/read-knowledge-base.js";
-import type { ExtensionMessage, QaResults, WebviewMessage } from "./messages";
+import { noteQaResult, qaResultsFile, readQaResults, recordQaResult, removeQaResults } from "../qa-results.js";
+import { readKnowledgeBase } from "../read-knowledge-base.js";
+import type { ExtensionMessage, QaResults, WebviewMessage } from "./messages.js";
 
 export type QaChange = Extract<WebviewMessage, { type: "recordQaResult" | "noteQaResult" | "resetQaResults" }>;
 
 // `appRoot` is the folder open in VS Code, or undefined when none is. `home` is the Builder's
 // home folder, where Revelio keeps their QA Results.
 export function qaResultsMessage(appRoot: string | undefined, home: string): Extract<ExtensionMessage, { type: "qaResults" }> {
-  const file = appRoot && qaResultsFile(appRoot, home);
+  return qaResultsFromFile(appRoot && qaResultsFile(appRoot, home));
+}
+
+export function qaResultsFromFile(file: string | undefined): Extract<ExtensionMessage, { type: "qaResults" }> {
   if (!file) return { type: "qaResults", results: null };
   const results: QaResults = {};
   for (const [flow, paths] of Object.entries(readQaResults(file)))

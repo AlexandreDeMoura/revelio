@@ -9,6 +9,7 @@ import { AppIcon, Chat, Check, ChevronRight, File, Terminal } from "./icons";
 import { newSegments, OverviewList } from "./overview-list";
 import { notCommitted, plural } from "./text";
 import { checkCommand, type Overview } from "./to-overview";
+import { whenHanded, type Handoff } from "./host";
 import { Toolbar } from "./toolbar";
 
 export type OverviewActions = {
@@ -17,7 +18,7 @@ export type OverviewActions = {
   // Opens the Area in the list, or closes it.
   toggleArea(id: string): void;
   // Puts /map-the-app in the agent's chat, for the Builder to send.
-  askToMap(): void;
+  askToMap(): Handoff;
   // Opens a terminal that runs the Deterministic Check.
   checkInTerminal(): void;
 };
@@ -254,10 +255,7 @@ function WhatToMapNext({ overview, live, actions }: { overview: Overview; live?:
             <button
               type="button"
               className="primary-button"
-              onClick={() => {
-                actions.askToMap();
-                setHanded(true);
-              }}
+              onClick={() => whenHanded(actions.askToMap(), () => setHanded(true))}
             >
               <Chat size={14} />
               Map it with the agent

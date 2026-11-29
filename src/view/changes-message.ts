@@ -2,11 +2,11 @@
 // their file is not committed yet. With it, for the Changes page, the last commits and the Flows
 // each changed, and the files not committed yet that changed a Flow.
 import path from "node:path";
-import { readGit } from "../../../src/change-git.js";
-import type { FileChange } from "../../../src/code-changes.js";
-import { flowAnchors, knowledgeBaseFiles, type FlowAnchors } from "../../../src/flow-anchors.js";
-import { changeReader } from "../../../src/flow-changes.js";
-import type { ExtensionMessage, FlowChange, RecentCommit, UncommittedFile } from "./messages";
+import { readGit } from "../change-git.js";
+import type { FileChange } from "../code-changes.js";
+import { flowAnchors, knowledgeBaseFiles, type FlowAnchors } from "../flow-anchors.js";
+import { changeReader } from "../flow-changes.js";
+import type { ExtensionMessage, FlowChange, RecentCommit, UncommittedFile } from "./messages.js";
 
 // `appRoot` is the folder open in VS Code, or undefined when none is. `home` is the Builder's
 // home folder, where Revelio keeps its Knowledge base versions of the app.

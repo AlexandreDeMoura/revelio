@@ -56,16 +56,19 @@ test("check exits 1 and names the file when a knowledge base file is not valid Y
   expect(run.stdout).toContain("✗ knowledge-base/areas.yaml: not valid YAML");
 });
 
-test("view serves the knowledge base of the repo it is started in, and says where", async () => {
+test.each([true, false])("view serves the app from a git subfolder or a standalone folder (git: %s)", async (inGit) => {
   const root = hostRepo({
     "knowledge-base/areas.yaml": "chat:\n  name: Chat\n  is: Talking to an agent in a thread.\n",
     "web/package.json": "{}",
   });
-  spawnSync("git", ["init", "--quiet"], { cwd: root });
-  const running = spawn("node", [cli, "view", "--port", "0"], { cwd: path.join(root, "web") });
+  if (inGit) spawnSync("git", ["init", "--quiet"], { cwd: root });
+  const running = spawn("node", [cli, "view", "--port", "0"], { cwd: inGit ? path.join(root, "web") : root });
 
   try {
-    const said = await new Promise<string>((resolve) => running.stdout.once("data", (chunk) => resolve(String(chunk))));
+    const said = await new Promise<string>((resolve, reject) => {
+      running.stdout.once("data", (chunk) => resolve(String(chunk)));
+      running.once("exit", code => reject(new Error(`view stopped with exit code ${code}`)));
+    });
     const [url] = said.match(/http:\/\/localhost:\d+\//) ?? [];
 
     expect(url).toBeDefined();

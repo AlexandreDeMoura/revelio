@@ -2,6 +2,7 @@
 // open, to record its QA Result and a note; picking a result moves on to the next QA Step
 // not checked. Once every QA Step has a result, the page says so and offers the next path.
 import { useState, type ReactNode } from "react";
+import { whenHanded, type Handoff } from "./host";
 import type { QaResult, QaState } from "../../src/messages";
 import type { Path, QaStep } from "./flow";
 import { ArrowRight, Chat, Check, Checklist, Cross, Dash, StartOver, Terminal } from "./icons";
@@ -13,7 +14,7 @@ export type CheckActions = {
   note(step: string, note: string): void;
   // Sets every QA Step of the path back to not checked.
   reset(): void;
-  askToFix(failed: FailedQaStep[]): void;
+  askToFix(failed: FailedQaStep[]): Handoff;
   openTerminal(): void;
 };
 
@@ -46,6 +47,8 @@ export function CheckByHand({
   next,
   actions,
   onChoosePath,
+  initialStep,
+  onStepChange,
 }: {
   path: Path;
   // The path's QA Results, by QA Step id.
@@ -56,11 +59,17 @@ export function CheckByHand({
   next?: Path;
   actions: CheckActions;
   onChoosePath: (id: string) => void;
+  initialStep?: number;
+  onStepChange?: (index: number | undefined) => void;
 }) {
   const { setup, steps } = path.qa;
   const t = tally(path, results);
   const checked = steps.length - t.left;
-  const [chosen, setChosen] = useState<number>();
+  const [chosen, choose] = useState(initialStep !== undefined && steps[initialStep] ? initialStep : undefined);
+  const setChosen = (index: number | undefined) => {
+    choose(index);
+    onStepChange?.(index !== undefined && index >= 0 ? index : undefined);
+  };
   const [prepared, setPrepared] = useState(() => setup.map(() => checked > 0));
   // Notes typed and not saved yet, by the QA Step's index.
   const [drafts, setDrafts] = useState<Record<number, string>>({});
@@ -90,8 +99,7 @@ export function CheckByHand({
   const failedSteps = (indexes: number[]) =>
     indexes.map((i) => ({ do: steps[i]!.do, expect: steps[i]!.expect, note: result(i)?.note ?? "" }));
   const askToFix = (indexes: number[]) => {
-    actions.askToFix(failedSteps(indexes));
-    setAsked((was) => new Set([...was, ...indexes]));
+    whenHanded(actions.askToFix(failedSteps(indexes)), () => setAsked((was) => new Set([...was, ...indexes])));
   };
 
   const startOver = () => {

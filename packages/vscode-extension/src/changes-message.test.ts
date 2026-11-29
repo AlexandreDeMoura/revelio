@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { commitAll, flow, git, hostRepo, knowledgeBase } from "../../../src/testing/host-repo.js";
-import { changesMessage } from "./changes-message";
+import { changesMessage } from "../../../src/view/changes-message.js";
 
 const flowId = "approve-a-tool-call";
 const codeFile = "web/src/tool-step.tsx";

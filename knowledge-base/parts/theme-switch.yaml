@@ -1,12 +1,9 @@
 name: Theme switch
-is: The three buttons at the foot of the sidebar, Follow the system, Light and Dark, that give the whole view the colours of the theme picked, and follow the computer's light or dark appearance as it changes when the choice is to follow the system.
+is: Lets the Builder choose Dark, Light or System at the foot of the web view and follows the computer's appearance when System is selected.
 anchors:
-  - label: The three buttons
-    at: view/view.js#themeSwitch
+  - label: Choosing and applying a theme
+    at: packages/vscode-extension/webview/src/browser.tsx#BrowserView
     side: screen
-  - label: Giving the page the colours of the theme
-    at: view/view.js#applyTheme
-    side: screen
-  - label: The colours of each theme
+  - label: The light colours of the view
     at: view/themes.css
     side: screen

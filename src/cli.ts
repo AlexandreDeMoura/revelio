@@ -22,8 +22,14 @@ function repoRoot({ quiet = false } = {}): string {
   }).trim();
 }
 
+// A map can be read and checked before the folder has a git history.
+function appFolder(): string {
+  try { return repoRoot({ quiet: true }); }
+  catch { return process.cwd(); }
+}
+
 async function check(): Promise<number> {
-  const root = repoRoot();
+  const root = appFolder();
   const problems = await runDeterministicCheck(root);
   // The Overview in VS Code shows every run of the check: the agent's and the terminal's.
   recordActivity(root, os.homedir(), { ...whoRuns(process.env), event: "check", passed: problems.length === 0, problems: problems.length });
@@ -39,7 +45,7 @@ async function check(): Promise<number> {
 // Keeps serving until the process is stopped.
 async function view(args: string[]): Promise<void> {
   const { values } = parseArgs({ args, options: { port: { type: "string", default: "4173" } } });
-  const { url } = await startView(repoRoot(), { port: Number(values.port) });
+  const { url } = await startView(appFolder(), { port: Number(values.port) });
   console.log(`Knowledge base web view: ${url}`);
 }
 

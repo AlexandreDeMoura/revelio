@@ -4,7 +4,7 @@
 import nodePath from "node:path";
 import * as vscode from "vscode";
 import { anchorTarget, definitionOffset } from "./anchor-target";
-import { commitChanges, fileAt } from "./commit-changes";
+import { commitChanges, fileAt } from "../../../src/view/commit-changes.js";
 import { packageFolder } from "./package-folder";
 
 // Opens beside the view the place `at` names, at its symbol when it names one.

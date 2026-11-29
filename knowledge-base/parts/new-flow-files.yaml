@@ -2,5 +2,5 @@ name: New Flow files
 is: Finds the Flows whose file git has in no commit yet, not tracked or only added, so that the Revelio view shows them in blue as new.
 anchors:
   - label: Asking git which Flow files are new
-    at: packages/vscode-extension/src/changes-message.ts#newFlowsOf
+    at: src/view/changes-message.ts#newFlowsOf
     side: backend

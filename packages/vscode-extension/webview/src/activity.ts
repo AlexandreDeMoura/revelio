@@ -1,7 +1,7 @@
 // What the Overview says of the agent's and the terminal's work: each activity event in words,
 // the entries it adds to Happening now, and, while the agent maps, the Area it works in and the
 // Flow to write it writes.
-import type { AgentWork } from "../../src/agent-work";
+import type { AgentWork } from "../../../../src/view/agent-work.js";
 import type { ActivityEvent, KnowledgeBase, MappingRecord } from "../../src/messages";
 import type { Happening } from "./happening-now";
 import { plural } from "./text";

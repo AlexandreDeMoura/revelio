@@ -1,12 +1,12 @@
 name: Knowledge base reading
-is: Reads every file of knowledge-base/ again each time the page asks, and again each time the browser window comes back to the front, so what an agent just wrote shows without a restart.
+is: Keeps the view up to date with the saved Knowledge base and names the file when something cannot be read.
 anchors:
   - label: Reading the Actors, Areas, Flows and Parts, and naming a file that cannot be read
     at: src/read-knowledge-base.ts#readKnowledgeBase
     side: backend
-  - label: Asking again when the window comes back to the front
-    at: view/view.js#refresh
+  - label: Reading again while the view is visible and when the Builder returns
+    at: packages/vscode-extension/webview/src/browser-host.ts#browserHost
     side: screen
   - label: The error shown when the knowledge base cannot be read
-    at: view/view.js#render
+    at: packages/vscode-extension/webview/src/app.tsx#App
     side: screen

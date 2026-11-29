@@ -14,8 +14,8 @@ anchors:
     at: packages/vscode-extension/webview/src/app.tsx#App
     side: screen
   - label: Reading what the agent, the Stop hook and the terminal recorded, and the Mapping record
-    at: packages/vscode-extension/src/activity-message.ts#activityMessage
+    at: src/view/activity-message.ts#activityMessage
     side: backend
   - label: Asking Claude Code whether its sessions of the app are busy, waiting or idle
-    at: packages/vscode-extension/src/agent-sessions.ts#readAgentSessions
+    at: src/view/agent-sessions.ts#readAgentSessions
     side: backend

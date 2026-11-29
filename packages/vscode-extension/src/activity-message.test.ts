@@ -4,8 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { recordActivity } from "../../../src/activity.js";
-import { activityMessage, mappingRecord } from "./activity-message";
-import { agentSessions, claudeCandidates } from "./agent-sessions";
+import { activityMessage, mappingRecord } from "../../../src/view/activity-message.js";
+import { agentSessions, claudeCandidates } from "../../../src/view/agent-sessions.js";
 
 const record = `# Mapping record
 

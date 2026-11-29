@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agentWork, STALE_MS, wantsPoll } from "./agent-work";
+import { agentWork, STALE_MS, wantsPoll } from "../../../src/view/agent-work.js";
 import type { ActivityWhat } from "../../../src/activity-event.js";
 import type { ActivityEvent } from "./messages";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ActivityWhat } from "../../../../src/activity-event.js";
-import type { AgentWork } from "../../src/agent-work";
+import type { AgentWork } from "../../../../src/view/agent-work.js";
 import type { ActivityEvent, KnowledgeBase } from "../../src/messages";
 import { activityHappenings, activityWords, eventText, liveWork, merged, withSources } from "./activity";
 import type { Happening } from "./happening-now";

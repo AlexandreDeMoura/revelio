@@ -2,6 +2,10 @@ import fs from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import os from "node:os";
+import { browserSnapshots } from "./view/browser-data.js";
+import { browserDiff, browserSource, ViewError } from "./view/browser-files.js";
+import { openBrowserTerminal } from "./view/browser-terminal.js";
+import { changesMessage } from "./view/changes-message.js";
 import { changeReader, type ChangedSince } from "./flow-changes.js";
 import type { KnowledgeBase } from "./knowledge-base.js";
 import {
@@ -16,12 +20,12 @@ import {
 } from "./qa-results.js";
 import { readKnowledgeBase } from "./read-knowledge-base.js";
 
-// The page is plain files with no build step, kept beside `src` and `dist`.
+// Serve only the browser shell and the two local assets built from the shared React view.
 const pages = new URL("../view/", import.meta.url);
 const served: Record<string, [file: string, type: string]> = {
   "/": ["index.html", "text/html"],
-  "/view.js": ["view.js", "text/javascript"],
-  "/view.css": ["view.css", "text/css"],
+  "/view.js": ["../dist/browser/webview.js", "text/javascript"],
+  "/view.css": ["../dist/browser/webview.css", "text/css"],
   "/themes.css": ["themes.css", "text/css"],
 };
 
@@ -34,16 +38,46 @@ export async function startView(
   repoRoot: string,
   { port, home = os.homedir() }: { port: number; home?: string },
 ): Promise<View> {
+  const snapshot = browserSnapshots(repoRoot, home);
   const server = http.createServer(async (req, res) => {
-    const { pathname } = new URL(req.url ?? "/", "http://localhost");
+    const port = (server.address() as AddressInfo).port;
+    const host = req.headers.host;
+    const suffix = port === 80 ? "" : `:${port}`;
+    if (host !== `localhost${suffix}` && host !== `127.0.0.1${suffix}`) {
+      res.writeHead(403).end();
+      return;
+    }
+    let url: URL;
+    try { url = new URL(req.url ?? "/", `http://${host}`); }
+    catch { res.writeHead(400).end(); return; }
+    const { pathname } = url;
+    res.setHeader("cache-control", "no-store");
+    res.setHeader("x-content-type-options", "nosniff");
+    res.setHeader("content-security-policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'");
     if (pathname.startsWith("/api/")) {
-      // A file caught half-written must not stop the view: the page shows
-      // the error and the next load reads again.
       try {
+        if (req.headers.origin && req.headers.origin !== `http://${host}`) throw new ViewError(403, "Open Revelio on localhost.");
+        if (req.method === "GET") {
+          switch (pathname) {
+            case "/api/view": return sendJson(res, 200, await snapshot());
+            case "/api/changes": return sendJson(res, 200, await changesMessage(repoRoot, home));
+            case "/api/source": return sendJson(res, 200, await browserSource(repoRoot, url.searchParams));
+            case "/api/diff": return sendJson(res, 200, browserDiff(repoRoot, url.searchParams));
+          }
+        }
+        if (pathname === "/api/terminal" && req.method === "POST") {
+          const { check } = await body(req);
+          if (typeof check !== "boolean") throw new ViewError(400, "Choose a terminal action.");
+          await openBrowserTerminal(repoRoot, check);
+          return sendJson(res, 200, {});
+        }
         const file = qaResultsFile(repoRoot, home);
         const reader = await changeReader(repoRoot, home);
         try {
-          if (pathname !== "/api/data") await change(repoRoot, file, pathname, req, reader.changes);
+          if (pathname !== "/api/data") {
+            await change(repoRoot, file, pathname, req, reader.changes);
+            if (req.headers.prefer === "return=minimal") return sendJson(res, 200, {});
+          }
           const kb = readKnowledgeBase(repoRoot);
           sendJson(res, 200, {
             ...kb,
@@ -53,18 +87,23 @@ export async function startView(
           });
         } finally { reader.close(); }
       } catch (error) {
-        sendJson(res, error instanceof Refused ? error.status : 500, { error: (error as Error).message });
+        sendJson(res, error instanceof ViewError ? error.status : 500, { error: (error as Error).message });
       }
       return;
     }
-    const [file, type] = served[pathname] ?? [];
+    const [file, type] = Object.hasOwn(served, pathname) ? served[pathname]! : [];
     if (!file) {
       res.writeHead(404).end();
       return;
     }
-    res.writeHead(200, { "content-type": `${type}; charset=utf-8` }).end(fs.readFileSync(new URL(file, pages)));
+    try {
+      const asset = fs.readFileSync(new URL(file, pages));
+      res.writeHead(200, { "content-type": `${type}; charset=utf-8` }).end(asset);
+    } catch {
+      res.writeHead(500).end("The web view assets are missing. Rebuild Revelio with npm run build.");
+    }
   });
-  await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
+  await new Promise<void>((resolve, reject) => server.once("error", reject).listen(port, "127.0.0.1", resolve));
   return {
     url: `http://localhost:${(server.address() as AddressInfo).port}/`,
     close: () => new Promise((resolve) => server.close(() => resolve())),
@@ -75,49 +114,46 @@ function sendJson(res: http.ServerResponse, status: number, body: unknown) {
   res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
 }
 
-class Refused extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
 const states = ["passed", "failed", "could-not-perform"] as const;
 
 // The one thing the web view writes: a Builder's QA Results. A result is
 // only taken for a QA Step the knowledge base has.
 async function change(repoRoot: string, file: string | undefined, pathname: string, req: http.IncomingMessage, changes: Awaited<ReturnType<typeof changeReader>>["changes"]) {
   if (!["/api/result", "/api/note", "/api/result-reset"].includes(pathname) || req.method !== "POST")
-    throw new Refused(404, "Not found.");
-  // Another web page can post to this server without asking, but not as JSON.
-  if (req.headers["content-type"] !== "application/json") throw new Refused(415, "Send JSON.");
-  if (!file) throw new Refused(409, "QA Results need a git repo with at least one commit.");
+    throw new ViewError(404, "Not found.");
+  if (!file) throw new ViewError(409, "QA Results need a git repo with at least one commit.");
   const { flow, path: pathId, step, state, note = "" } = await body(req);
-  if (typeof note !== "string") throw new Refused(400, "A note is text.");
+  if (typeof note !== "string") throw new ViewError(400, "A note is text.");
 
   const kb = readKnowledgeBase(repoRoot);
   const onPath = Object.hasOwn(kb.flows, String(flow)) ? kb.flows[flow]?.paths.find((path) => path.id === pathId) : undefined;
-  if (!onPath) throw new Refused(400, `No path ${pathId} on the Flow ${flow}.`);
+  if (!onPath) throw new ViewError(400, `No path ${pathId} on the Flow ${flow}.`);
   if (pathname === "/api/result-reset") return removeQaResults(file, { flow, path: pathId });
   if (!onPath.qa.steps.some((qaStep) => qaStep.id === step))
-    throw new Refused(400, `No QA Step ${step} on the path ${pathId} of the Flow ${flow}.`);
+    throw new ViewError(400, `No QA Step ${step} on the path ${pathId} of the Flow ${flow}.`);
 
   const ref = { flow, path: pathId, step };
   if (pathname === "/api/note") noteQaResult(file, ref, note);
   else if (state === "not-checked") removeQaResults(file, ref);
   else if (states.includes(state)) recordQaResult(repoRoot, file, ref, changes.flows[flow]?.uncommitted ?? false, { state, note });
-  else throw new Refused(400, `A QA Step is not-checked, ${states.join(", ")}.`);
+  else throw new ViewError(400, `A QA Step is not-checked, ${states.join(", ")}.`);
 }
 
 async function body(req: http.IncomingMessage) {
-  let text = "";
-  for await (const chunk of req) text += chunk;
+  if (req.headers["content-type"] !== "application/json") throw new ViewError(415, "Send JSON.");
+  const chunks: Buffer[] = [];
+  let bytes = 0;
+  for await (const chunk of req) {
+    bytes += chunk.length;
+    if (bytes > 1_048_576) throw new ViewError(413, "The request is too large.");
+    chunks.push(chunk);
+  }
   try {
-    return JSON.parse(text);
+    const value = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    if (value === null || typeof value !== "object" || Array.isArray(value)) throw new Error();
+    return value;
   } catch {
-    throw new Refused(400, "Send JSON.");
+    throw new ViewError(400, "Send JSON.");
   }
 }
 
