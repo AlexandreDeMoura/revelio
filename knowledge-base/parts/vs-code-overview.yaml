@@ -1,0 +1,12 @@
+name: Overview in VS Code
+is: The Revelio view's home page, which says how many Flows are written and how many wait to be, and lists each Area with its Flows, their Actor and Parts, what each one needs first, and its Flows to write with the one to start with.
+anchors:
+  - label: The Overview page, its header and its bar of Flows
+    at: packages/vscode-extension/webview/src/overview-page.tsx#OverviewPage
+    side: screen
+  - label: The list of Areas, each with its Flows and its Flows to write
+    at: packages/vscode-extension/webview/src/overview-list.tsx#OverviewList
+    side: screen
+  - label: What each Area and Flow shows, worked out from the knowledge base
+    at: packages/vscode-extension/webview/src/to-overview.ts#toOverview
+    side: screen

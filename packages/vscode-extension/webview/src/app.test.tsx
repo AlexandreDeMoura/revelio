@@ -213,8 +213,25 @@ describe("App", () => {
     send({
       type: "changes",
       flows: { "add-an-item": { uncommitted: false, last: { sha: "7c2e9a4b5d", subject: "Parse", date: new Date().toISOString(), files: ["src/Box.tsx"] } } },
+      newFlows: [],
     });
     expect(screen.getByTitle("Parse").textContent).toBe("7c2e9a4");
+  });
+
+  it("marks in the Overview the Flows git says are new, until git says they are committed", () => {
+    const { host, send } = fakeHost();
+    render(<App host={host} />);
+    send({ type: "knowledgeBase", knowledgeBase: twoFlows });
+    fireEvent.click(screen.getByRole("button", { name: /^Grocery list/ }));
+    const remove = () => screen.getByRole("button", { name: /^Remove an item/ });
+    expect(remove().textContent).not.toContain("New · not committed");
+
+    send({ type: "changes", flows: null, newFlows: ["remove-an-item"] });
+    expect(remove().textContent).toContain("New · not committed");
+    expect(screen.getByRole("button", { name: /^Add an item/ }).textContent).not.toContain("New · not committed");
+
+    send({ type: "changes", flows: null, newFlows: [] });
+    expect(remove().textContent).not.toContain("New · not committed");
   });
 
   it("asks the extension to open the Flow file, a place in the code, and the agent", () => {
@@ -239,6 +256,7 @@ describe("App", () => {
     send({
       type: "changes",
       flows: { "add-an-item": { uncommitted: false, last: { sha: "7c2e9a4b5d", subject: "Parse", date: new Date().toISOString(), files: ["src/Box.tsx"] } } },
+      newFlows: [],
     });
 
     fireEvent.click(screen.getByRole("button", { name: "7c2e9a4" }));

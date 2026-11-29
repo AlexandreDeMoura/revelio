@@ -1,6 +1,6 @@
 // Turns the knowledge base the extension sends into what the Overview shows, as the map or as the
 // list: how far the map has come, each Area with its Flows and its Flows to write, the Parts of
-// each Flow, which Flow is needed before which, and what to map next.
+// each Flow, which Flow is needed before which, which Flows are new, and what to map next.
 import type { KnowledgeBase } from "../../src/messages";
 
 // What the Overview's Check it in the terminal runs, in the folder that has the Revelio package.
@@ -16,6 +16,8 @@ export type OverviewFlow = {
   needs: string[];
   // The names of the written Flows whose preconditions name it.
   neededBy: string[];
+  // Whether its file is new: git has it not tracked yet, or added and not committed.
+  isNew: boolean;
 };
 
 export type OverviewFlowToWrite = {
@@ -35,6 +37,8 @@ export type Overview = {
   // How many Flows are written, and how many are Flows to write.
   written: number;
   toWrite: number;
+  // How many of the written Flows are new: their file is not committed yet.
+  newFlows: number;
   // Every Area of areas.yaml, in its order, even one with no Flow, then the Areas a Flow names that areas.yaml lacks.
   areas: OverviewArea[];
   next: {
@@ -47,11 +51,13 @@ export type Overview = {
   links: { from: string; to: string }[];
 };
 
-export function toOverview(kb: KnowledgeBase): Overview {
+// `newFlows` holds the ids of the Flows whose file git sees as new, as the extension sends them.
+export function toOverview(kb: KnowledgeBase, newFlows: readonly string[] = []): Overview {
   const flowIds = Object.keys(kb.flows).filter((id) => kb.flows[id]);
   const flow = (id: string) => kb.flows[id]!;
   const areaIds = [...new Set([...Object.keys(kb.areas), ...flowIds.map((id) => flow(id).area)])];
   const areaName = (id: string) => kb.areas[id]?.name ?? id;
+  const isNew = new Set(newFlows);
 
   // The name of every Flow, written or to write, by id.
   const names = new Map<string, string>();
@@ -82,6 +88,7 @@ export function toOverview(kb: KnowledgeBase): Overview {
         parts: partsOf(kb, id),
         needs: needed(kb, id, names).map((other) => names.get(other)!),
         neededBy: linksTo(id).map((other) => names.get(other)!),
+        isNew: isNew.has(id),
       })),
     toWrite: toWriteOf(areaId),
   }));
@@ -98,6 +105,7 @@ export function toOverview(kb: KnowledgeBase): Overview {
     app: kb.repo.name,
     written: flowIds.length,
     toWrite: areas.reduce((sum, area) => sum + area.toWrite.length, 0),
+    newFlows: flowIds.filter((id) => isNew.has(id)).length,
     areas,
     next: {
       flowsToWrite: depended.map(({ entry, area }) => ({ ...entry, area })),

@@ -10,13 +10,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const written = (id: string, name: string) => ({ id, name, actor: "Cook", parts: [], needs: [], neededBy: [] });
+const written = (id: string, name: string, isNew = false) => ({ id, name, actor: "Cook", parts: [], needs: [], neededBy: [], isNew });
 const toWrite = (id: string, name: string, dependents = 0, startHere = false) => ({ id, name, is: `${name}.`, dependents, startHere });
 
 const overview: Overview = {
   app: "pantry",
   written: 4,
   toWrite: 5,
+  newFlows: 0,
   areas: [
     {
       id: "list",
@@ -73,6 +74,18 @@ describe("OverviewPage", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("pantry");
     expect(text(screen.getByText(/are written\./))).toBe("4 of 9 Flows are written. 5 more are waiting to be written.");
     expect(screen.getByRole("img", { name: "4 of 9 Flows written" }).children).toHaveLength(9);
+  });
+
+  it("shows in its bar the Flows new and not committed yet after the Flows committed", () => {
+    page({ shown: { ...overview, newFlows: 1 } });
+    const bar = screen.getByRole("img", { name: "4 of 9 Flows written, 1 new and not committed yet" });
+    expect([...bar.children].map((segment) => segment.className)).toEqual([
+      "written",
+      "written",
+      "written",
+      "written new",
+      ...Array(5).fill(""),
+    ]);
   });
 
   it("says when no Flow is written yet", () => {

@@ -6,8 +6,8 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Happening } from "./happening-now";
 import { since } from "./happening-now";
 import { AppIcon, Chat, Check, ChevronRight, File, Terminal } from "./icons";
-import { OverviewList } from "./overview-list";
-import { plural } from "./text";
+import { newSegments, OverviewList } from "./overview-list";
+import { notCommitted, plural } from "./text";
 import { checkCommand, type Overview } from "./to-overview";
 import { Toolbar } from "./toolbar";
 
@@ -70,7 +70,7 @@ export function OverviewPage({
             <p className="overview-eyebrow">Your app, in plain words</p>
             <h1>{app}</h1>
             <Summary overview={overview} />
-            <Progress written={overview.written} total={overview.written + overview.toWrite} />
+            <Progress written={overview.written} fresh={overview.newFlows} total={overview.written + overview.toWrite} />
           </div>
         </header>
 
@@ -170,12 +170,12 @@ function Summary({ overview: { written, toWrite } }: { overview: Overview }) {
   );
 }
 
-// One segment per Flow, written or to write.
-function Progress({ written, total }: { written: number; total: number }) {
+// One segment per Flow: written and committed, then written and new, then to write.
+function Progress({ written, fresh, total }: { written: number; fresh: number; total: number }) {
   return (
-    <div role="img" aria-label={`${written} of ${plural(total, "Flow")} written`} className="overview-progress">
-      {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={i < written ? "written" : ""} />
+    <div role="img" aria-label={`${written} of ${plural(total, "Flow")} written${notCommitted(fresh)}`} className="overview-progress">
+      {newSegments(written, fresh, total).map((className, i) => (
+        <span key={i} className={className} />
       ))}
     </div>
   );

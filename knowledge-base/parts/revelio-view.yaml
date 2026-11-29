@@ -1,0 +1,15 @@
+name: Revelio view
+is: The tab in VS Code that shows the knowledge base of the first folder open, or says why it cannot, and shows it again, with what git says of each Flow, each time a file of knowledge-base/ changes, a commit is made or the code an Anchor points to changes.
+anchors:
+  - label: The Revelio Open command and the Revelio button in the status bar
+    at: packages/vscode-extension/src/extension.ts#activate
+    side: screen
+  - label: The tab, and what it sends again when a file or git changes
+    at: packages/vscode-extension/src/revelio-panel.ts#RevelioPanel
+    side: backend
+  - label: Reading the knowledge base of the folder open, or why there is none
+    at: packages/vscode-extension/src/knowledge-base-message.ts#knowledgeBaseMessage
+    side: backend
+  - label: The page that shows the Overview or a Flow page, or why there is nothing to show
+    at: packages/vscode-extension/webview/src/app.tsx#App
+    side: screen

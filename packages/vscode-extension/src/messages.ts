@@ -47,8 +47,10 @@ export type WebviewMessage =
 // From the extension to the webview.
 export type ExtensionMessage =
   | { type: "knowledgeBase"; knowledgeBase: KnowledgeBase }
-  // Sent after the knowledge base, since git takes longer. Null when git cannot say, outside a repo for one.
-  | { type: "changes"; flows: Record<string, FlowChange> | null }
+  // Sent after the knowledge base, since git takes longer. `flows` is null when git cannot say,
+  // outside a repo for one. `newFlows` holds the ids of the Flows whose file is not committed yet:
+  // not tracked, or added only. None outside a git repo.
+  | { type: "changes"; flows: Record<string, FlowChange> | null; newFlows: string[] }
   // The Builder's QA Results. Null when they cannot be recorded: outside a git repo, or in one with no commit.
   | { type: "qaResults"; results: QaResults | null }
   // Why there is no knowledge base to show, in words for the Builder.

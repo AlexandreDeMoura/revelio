@@ -1,7 +1,8 @@
 // The Overview as a list: one row per Area, which opens on a click to show its written Flows,
-// each of which opens its Flow page, then its Flows to write by name.
+// each of which opens its Flow page, then its Flows to write by name. A written Flow whose file
+// is not committed yet is marked as new.
 import { ChevronRight } from "./icons";
-import { plural } from "./text";
+import { notCommitted, plural } from "./text";
 import type { Overview, OverviewArea, OverviewFlow, OverviewFlowToWrite } from "./to-overview";
 
 // At most this many squares for a Flow's Parts: "N Parts" says how many there are.
@@ -34,6 +35,10 @@ export function OverviewList({
           Flow still to write
         </li>
         <li>
+          <span className="mark written new" />
+          New, not committed yet
+        </li>
+        <li>
           <span className="part-square" />
           Part: the code that makes a Flow work
         </li>
@@ -54,6 +59,7 @@ function AreaRows({
   onOpenFlow: (id: string) => void;
 }) {
   const written = area.flows.length;
+  const fresh = area.flows.filter((flow) => flow.isNew).length;
   const meta = `${written} of ${written + area.toWrite.length} written`;
   return (
     <div className="list-area">
@@ -61,9 +67,9 @@ function AreaRows({
         <ChevronRight className="chevron muted" />
         <span className="list-area-name">{area.name}</span>
         <span className="list-area-meta">{meta}</span>
-        <span role="img" aria-label={meta} className="list-area-bar">
-          {[...area.flows, ...area.toWrite].map((flow, i) => (
-            <span key={flow.id} className={i < written ? "written" : ""} />
+        <span role="img" aria-label={meta + notCommitted(fresh)} className="list-area-bar">
+          {newSegments(written, fresh, written + area.toWrite.length).map((className, i) => (
+            <span key={i} className={className} />
           ))}
         </span>
       </button>
@@ -92,10 +98,13 @@ function WrittenFlow({ flow, onOpen }: { flow: OverviewFlow; onOpen: () => void 
     ...(flow.neededBy.length ? [`needed before ${quoted(flow.neededBy)}`] : []),
   ].join(" · ");
   return (
-    <button type="button" className="list-flow" onClick={onOpen}>
-      <span className="mark written" />
+    <button type="button" className={flow.isNew ? "list-flow new" : "list-flow"} onClick={onOpen}>
+      <span className={flow.isNew ? "mark written new" : "mark written"} />
       <span className="list-flow-text">
-        <span className="list-flow-name">{flow.name}</span>
+        <span className="list-flow-name">
+          {flow.name}
+          {flow.isNew && <span className="new-badge">New · not committed</span>}
+        </span>
         <span className="list-flow-about">{about}</span>
       </span>
       <span className="list-flow-end">
@@ -132,6 +141,12 @@ function FlowToWrite({ flow }: { flow: OverviewFlowToWrite }) {
       </span>
     </>
   );
+}
+
+// The class of each segment of a bar with one per Flow: the `written` Flows first, with the
+// `fresh` ones among them last, then the Flows to write, up to `total`.
+export function newSegments(written: number, fresh: number, total: number): string[] {
+  return Array.from({ length: total }, (_, i) => (i < written - fresh ? "written" : i < written ? "written new" : ""));
 }
 
 // “A”, “A” and “B”, “A”, “B” and 2 others.

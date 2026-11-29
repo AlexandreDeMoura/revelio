@@ -14,6 +14,7 @@ const written = (id: string, name: string, more: Partial<OverviewFlow> = {}): Ov
   parts: [],
   needs: [],
   neededBy: [],
+  isNew: false,
   ...more,
 });
 const toWrite = (id: string, name: string, more: Partial<OverviewFlowToWrite> = {}): OverviewFlowToWrite => ({
@@ -29,6 +30,7 @@ const overview: Overview = {
   app: "pantry",
   written: 3,
   toWrite: 3,
+  newFlows: 0,
   areas: [
     {
       id: "list",
@@ -132,10 +134,32 @@ describe("OverviewList", () => {
     expect(screen.queryByRole("button", { name: /Sort the list/ })).toBeNull();
   });
 
+  it("marks a new Flow as not committed yet, in its row and in its Area's bar, after the Flows committed", () => {
+    const fresh: Overview = {
+      ...overview,
+      newFlows: 1,
+      areas: [
+        {
+          id: "list",
+          name: "Grocery list",
+          flows: [written("add-an-item", "Add an item to the list", { isNew: true, parts: ["a"] }), written("check-off", "Check off items in the store")],
+          toWrite: [toWrite("sort", "Sort the list")],
+        },
+      ],
+    };
+    list(fresh);
+    const add = screen.getByRole("button", { name: /^Add an item to the list/ });
+    expect(text(add)).toContain("Add an item to the list New · not committed Cook");
+    expect(add.classList.contains("new")).toBe(true);
+    expect(text(screen.getByRole("button", { name: /^Check off items/ }))).not.toContain("New");
+    const bar = within(area(/Grocery list/)).getByRole("img", { name: "2 of 3 written, 1 new and not committed yet" });
+    expect([...bar.children].map((segment) => segment.className)).toEqual(["written", "written new", ""]);
+  });
+
   it("explains the marks", () => {
     list();
     expect(text(screen.getByRole("list", { name: "What the marks mean" }))).toBe(
-      "Flow written Flow still to write Part: the code that makes a Flow work",
+      "Flow written Flow still to write New, not committed yet Part: the code that makes a Flow work",
     );
   });
 });

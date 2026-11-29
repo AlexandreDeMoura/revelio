@@ -1,8 +1,8 @@
 # Plan: the Overview as a map or a list
 
-Status: closed on 29 November 2026, after milestones 1 to 3. Written on 19 November 2026. Card: [#17](https://github.com/AlexandreDeMoura/revelio/issues/17), closed.
+Status: milestones 1, 2, 3 and 5 are done. Written on 19 November 2026. Card: [#17](https://github.com/AlexandreDeMoura/revelio/issues/17).
 
-**The map is removed from the spec.** Milestone 4 was built, then the Builder saw it in VS Code and chose not to keep it. The Overview shows the app only as the list, with no Map | List switch, and the view no longer saves which view was chosen. Milestones 4, 5 and 6 are not built. Below is the plan as it was written, kept for its record of the design.
+**The map is removed from the spec.** Milestone 4 was built, then the Builder saw it in VS Code and chose not to keep it. The Overview shows the app only as the list, with no Map | List switch, and the view no longer saves which view was chosen. Milestones 4 and 6 are not built. Milestone 5 was built on 29 November 2026, for the list and the header only. Below is the plan as it was written, kept for its record of the design.
 
 This plan replaces the Overview of commit `4d13206` with the design's two variants: a **map** of the app and a **list** of it. The design is in the canvas "Revelio VS Code extension" (`https://claude.ai/code/artifact/ac7760c4-4690-4a34-9445-bc0f041d8aa3`), artboards `MapOverview`, `MapNow`, `MapAfter`, `MapInIDE`, `ListNow`, `ListAfter` and `ListInIDE`. `MapOverview.dc.html` holds both views: its `view` tweak picks map or list, and its `stage` tweak plays a mapping session (before, live, after).
 
@@ -124,6 +124,7 @@ type Overview = {
 - With the knowledge base in git, the extension adds the Flow files that git sees as new (untracked or added) to what it sends. For example, `changes` gains `newFlows: string[]`, read with `git status --porcelain -- knowledge-base/flows`. This is a protocol change.
 - The view then shows those Flows in blue, with "New · not committed yet" in the map and a "New · not committed" badge in the list. In the header bar, their segments are blue.
 - Open question for the Builder: should a Flow file that is changed but not committed be marked too, for example "Changed · not committed"? The design shows only new Flows.
+- Done, for the list and the header (the map is gone): `changes` has `newFlows`, read with `git ls-files --others --exclude-standard` and `git diff --cached --diff-filter=A` in `knowledge-base/flows/`, so it also works for an app in a folder of its git repo. In a repo with no commit, every Flow is new. A new Flow's row has a blue dot, the badge "New · not committed", a blue background and blue Parts; its segments in its Area's bar and in the header's bar are blue, after the Flows committed. Only new Flows are marked, as in the design: a Flow changed but not committed is not.
 
 ### 6. The agent's and the terminal's work, live
 

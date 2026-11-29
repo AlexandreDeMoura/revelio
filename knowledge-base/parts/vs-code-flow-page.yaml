@@ -1,0 +1,9 @@
+name: Flow page in VS Code
+is: Shows one Flow in the Revelio view, with its goal, its last commit, its Actor, trigger and what it needs first, then the Steps of its main path, or of the Variant picked in the path picker.
+anchors:
+  - label: The Flow page, its path picker and its Steps
+    at: packages/vscode-extension/webview/src/flow-page.tsx#FlowPage
+    side: screen
+  - label: What the Flow page shows, worked out from the knowledge base and git
+    at: packages/vscode-extension/webview/src/to-flow.ts#toFlow
+    side: screen

@@ -157,8 +157,21 @@ describe("toOverview", () => {
     ]);
   });
 
+  it("marks as new the written Flows whose file is not committed yet, and counts them", () => {
+    const overview = toOverview(kb, ["check-off", "export-list", "gone"]);
+    const flows = Object.fromEntries(overview.areas.flatMap((area) => area.flows).map((each) => [each.id, each.isNew]));
+    expect(flows).toEqual({ "add-an-item": false, "check-off": true, "sign-up": false, "export-list": true });
+    expect(overview.newFlows).toBe(2);
+  });
+
+  it("marks no Flow as new when git names none", () => {
+    const overview = toOverview(kb);
+    expect(overview.areas.flatMap((area) => area.flows).some((each) => each.isNew)).toBe(false);
+    expect(overview.newFlows).toBe(0);
+  });
+
   it("gives the Overview only what the page shows", () => {
-    expect(Object.keys(toOverview(kb)).sort()).toEqual(["app", "areas", "links", "next", "toWrite", "written"]);
+    expect(Object.keys(toOverview(kb)).sort()).toEqual(["app", "areas", "links", "newFlows", "next", "toWrite", "written"]);
   });
 });
 

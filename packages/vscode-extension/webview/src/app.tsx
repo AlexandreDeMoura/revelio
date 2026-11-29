@@ -20,6 +20,8 @@ const FEED_KEPT = 50;
 export function App({ host }: { host: Host }) {
   const [received, setReceived] = useState<Received>();
   const [changes, setChanges] = useState<Record<string, FlowChange> | null>();
+  // The Flows whose file git sees as new, not committed yet.
+  const [newFlows, setNewFlows] = useState<string[]>([]);
   // The Flow shown, or undefined for the Overview.
   const [chosen, setChosen] = useState<string | undefined>(() => host.savedFlow());
   // Null when results cannot be recorded; undefined until the extension has sent them.
@@ -38,7 +40,10 @@ export function App({ host }: { host: Host }) {
         if (found.length) setFeed((was) => [...found.reverse(), ...was].slice(0, FEED_KEPT));
         setReceived({ knowledgeBase: message.knowledgeBase });
       }
-      else if (message.type === "changes") setChanges(message.flows);
+      else if (message.type === "changes") {
+        setChanges(message.flows);
+        setNewFlows(message.newFlows);
+      }
       else if (message.type === "qaResults") setQaResults(message.results);
       else setReceived({ error: message.message });
     });
@@ -66,7 +71,7 @@ export function App({ host }: { host: Host }) {
   const flow = shown === undefined ? undefined : toFlow(kb, shown, changes);
 
   if (!flow) {
-    const overview = toOverview(kb);
+    const overview = toOverview(kb, newFlows);
     if (overview.written === 0 && overview.toWrite === 0) return <Notice>No Flow is written yet.</Notice>;
     return (
       <OverviewPage

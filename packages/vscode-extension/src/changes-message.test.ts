@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { commitAll, hostRepo, knowledgeBase } from "../../../src/testing/host-repo.js";
+import { commitAll, flow, git, hostRepo, knowledgeBase } from "../../../src/testing/host-repo.js";
 import { changesMessage } from "./changes-message";
 
 const flowId = "approve-a-tool-call";
@@ -13,6 +13,9 @@ const home = () => fs.mkdtempSync(path.join(os.tmpdir(), "revelio-home-"));
 function app() {
   return hostRepo({ ...knowledgeBase(`${codeFile}#ToolStep`, "screen"), [codeFile]: "export function ToolStep() {}\n" });
 }
+
+// Writes another Flow file, not committed.
+const writeAFlow = (root: string, id: string) => fs.writeFileSync(path.join(root, "knowledge-base/flows", `${id}.yaml`), flow);
 
 const changeTheCode = (root: string) =>
   fs.writeFileSync(path.join(root, codeFile), "export function ToolStep() {\n  return 1;\n}\n");
@@ -71,15 +74,67 @@ describe("changesMessage", () => {
 
     const message = await changesMessage(root, home());
 
-    expect(Object.keys(message).sort()).toEqual(["flows", "type"]);
+    expect(Object.keys(message).sort()).toEqual(["flows", "newFlows", "type"]);
   });
 
-  it("sends no change outside a git repo", async () => {
+  it("sends the Flows whose files git sees as new: not tracked yet, or added and not committed", async () => {
+    const root = app();
+    commitAll(root, "first");
+    writeAFlow(root, "deny-a-tool-call");
+    writeAFlow(root, "retry-a-tool-call");
+    git(root, "add", "knowledge-base/flows/retry-a-tool-call.yaml");
+
+    const message = await changesMessage(root, home());
+
+    expect(message.newFlows.sort()).toEqual(["deny-a-tool-call", "retry-a-tool-call"]);
+  });
+
+  it("sends a Flow as new no more once its file is committed, even when it changes again", async () => {
+    const root = app();
+    writeAFlow(root, "deny-a-tool-call");
+    commitAll(root, "first");
+    fs.appendFileSync(path.join(root, "knowledge-base/flows/deny-a-tool-call.yaml"), "\n");
+
+    expect((await changesMessage(root, home())).newFlows).toEqual([]);
+  });
+
+  it("sends every Flow as new in a git repo with no commit yet", async () => {
+    const root = app();
+    git(root, "init", "--quiet");
+
+    expect((await changesMessage(root, home())).newFlows).toEqual([flowId]);
+  });
+
+  it("sends only the Flow files as new, not the other files of the knowledge base", async () => {
+    const root = app();
+    commitAll(root, "first");
+    fs.writeFileSync(path.join(root, "knowledge-base/parts/box.yaml"), "name: Box\n");
+    fs.writeFileSync(path.join(root, "knowledge-base/flows/notes.md"), "Not a Flow\n");
+
+    expect((await changesMessage(root, home())).newFlows).toEqual([]);
+  });
+
+  it("finds the new Flows of an app in a folder of its git repo", async () => {
+    const repo = hostRepo({});
+    const root = path.join(repo, "apps/pantry");
+    for (const [file, content] of Object.entries(knowledgeBase(`${codeFile}#ToolStep`, "screen"))) {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      fs.writeFileSync(path.join(root, file), content);
+    }
+    commitAll(repo, "first");
+    writeAFlow(root, "deny-a-tool-call");
+    git(repo, "add", "--all");
+
+    expect((await changesMessage(root, home())).newFlows).toEqual(["deny-a-tool-call"]);
+  });
+
+  it("sends no change and no new Flow outside a git repo", async () => {
     const message = await changesMessage(app(), home());
     expect(message.flows?.[flowId] ?? { uncommitted: false }).toEqual({ uncommitted: false });
+    expect(message.newFlows).toEqual([]);
   });
 
   it("sends no changes with no folder open", async () => {
-    expect(await changesMessage(undefined, home())).toEqual({ type: "changes", flows: null });
+    expect(await changesMessage(undefined, home())).toEqual({ type: "changes", flows: null, newFlows: [] });
   });
 });

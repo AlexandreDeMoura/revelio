@@ -1293,6 +1293,12 @@ kbd {
   background: var(--rv-fg);
 }
 
+/* A Flow new and not committed yet is blue, in the bars, its mark, its row and its Parts. */
+.overview-progress span.written.new,
+.list-area-bar span.written.new {
+  background: var(--rv-link);
+}
+
 /* The list, in one frame: a status line, then the app, then what the marks mean. */
 .overview-panel {
   margin-top: 24px;
@@ -1342,6 +1348,11 @@ kbd {
 
 .mark.to-write {
   border: 1.5px dashed var(--rv-fg-muted);
+}
+
+.mark.new {
+  background: var(--rv-link);
+  border-color: var(--rv-link);
 }
 
 .part-square {
@@ -1435,6 +1446,18 @@ button.list-flow:hover {
   background: var(--rv-hover);
 }
 
+.list-flow.new {
+  background: color-mix(in srgb, var(--rv-accent) 8%, transparent);
+}
+
+button.list-flow.new:hover {
+  background: color-mix(in srgb, var(--rv-accent) 16%, transparent);
+}
+
+.list-flow.new .part-square {
+  background: var(--rv-link);
+}
+
 .list-flow .mark {
   margin-top: 5px;
 }
@@ -1471,6 +1494,15 @@ button.list-flow:hover {
   font-size: 11px;
   line-height: 16px;
   color: var(--rv-fg-strong);
+}
+
+.new-badge {
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--rv-link) 55%, transparent);
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--rv-link);
 }
 
 .list-flow-end {
