@@ -2,7 +2,7 @@
 // ever sent: the Builder reads the prompt in the agent and sends it. The webview imports this
 // file, so it has no Node.
 
-// In the order the pop-up lists them.
+// In the order the pop-up lists them in VS Code.
 export const handoffTargets = ["claudeTerm", "claudeExt", "codexTerm", "codexExt", "copy"] as const;
 export type HandoffTarget = (typeof handoffTargets)[number];
 
@@ -10,14 +10,22 @@ export type HandoffTarget = (typeof handoffTargets)[number];
 // QA Steps that failed.
 export type HandoffKind = "map" | "write" | "part" | "qa";
 
+// The view that hands the prompt over, and the places it offers. The browser offers no VS Code extension.
+export type ViewKind = "vscode" | "browser";
+export const targetsIn: Record<ViewKind, readonly HandoffTarget[]> = {
+  vscode: handoffTargets,
+  browser: ["claudeTerm", "codexTerm", "copy"],
+};
+
 // Why a prompt cannot go to a target, with a link that helps when there is one.
 export type Unavailable = { reason: string; link?: { label: string; url: string } };
 export type UnavailableTargets = Partial<Record<HandoffTarget, Unavailable>>;
 
 // How a handoff went. `opened` is null when there was nothing to open: the Builder only wanted the
 // prompt copied, or it could not be copied for an agent that gets it only through the clipboard.
-// `app` is the app's folder, for the Builder to read.
-export type HandoffOutcome = { opened: boolean | null; copied: boolean; app: string };
+// `app` is the app's folder, for the Builder to read. `why` says why it did not open, when the view
+// was told.
+export type HandoffOutcome = { opened: boolean | null; copied: boolean; app: string; why?: string };
 
 // Where the prompt is, in a few words, once the pop-up is closed.
 export const handedWords: Record<HandoffTarget, string> = {
@@ -51,21 +59,22 @@ export type AfterHandoff =
   | { done: true; target: HandoffTarget; title: string; subtitle: string; steps: string[]; fallback?: string }
   | { done: false; title: string; subtitle: string; how: string };
 
-export function afterHandoff(kind: HandoffKind, target: HandoffTarget, outcome: HandoffOutcome): AfterHandoff {
-  const { opened, copied, app } = outcome;
+export function afterHandoff(kind: HandoffKind, target: HandoffTarget, outcome: HandoffOutcome, view: ViewKind): AfterHandoff {
+  const { opened, copied, app, why } = outcome;
   if (opened === false && target !== "copy") {
-    return { done: false, ...notOpened(target, app, copied) };
+    const { subtitle, ...rest } = notOpened(target, app, copied);
+    return { done: false, ...rest, subtitle: why ?? subtitle };
   }
   if (!opened && !copied) {
     return {
       done: false,
       title: "Revelio couldn’t copy the prompt",
-      subtitle: "VS Code didn’t allow the clipboard.",
+      subtitle: `${view === "browser" ? "The browser" : "VS Code"} didn’t allow the clipboard.`,
       how: "Select the prompt below and copy it yourself.",
     };
   }
   const went = opened ? target : "copy";
-  const { title, steps, fallback } = whatNext(went, readIt[kind], app);
+  const { title, steps, fallback } = whatNext(went, readIt[kind], app, view);
   return {
     done: true,
     target: went,
@@ -94,12 +103,22 @@ const readIt: Record<HandoffKind, string> = {
   qa: "Read the prompt: it has what you did, expected and saw.",
 };
 
-function whatNext(target: HandoffTarget, read: string, app: string): { title: string; steps: string[]; fallback?: string } {
+function whatNext(
+  target: HandoffTarget,
+  read: string,
+  app: string,
+  view: ViewKind,
+): { title: string; steps: string[]; fallback?: string } {
+  const browser = view === "browser";
   switch (target) {
     case "claudeTerm":
       return {
-        title: "Claude Code is open in a terminal",
-        steps: ["Go to the “Claude Code” terminal. The prompt is typed in.", read, "Press Enter there to send it."],
+        title: browser ? "Claude Code is open in a new terminal window" : "Claude Code is open in a terminal",
+        steps: [
+          `Go to the ${browser ? "new terminal window" : "“Claude Code” terminal"}. The prompt is typed in.`,
+          read,
+          "Press Enter there to send it.",
+        ],
         fallback: `Nothing opened? The prompt is copied too: run claude in ${app} and paste it.`,
       };
     case "claudeExt":
@@ -112,7 +131,7 @@ function whatNext(target: HandoffTarget, read: string, app: string): { title: st
       return {
         title: "Codex is starting in a terminal",
         steps: [
-          "Go to the “Codex” terminal and wait for Codex’s box.",
+          `Go to the ${browser ? "new terminal window" : "“Codex” terminal"} and wait for Codex’s box.`,
           "Paste the prompt. Its line breaks stay as they are: nothing is sent yet.",
           read,
           "Press Enter to send it.",
@@ -131,7 +150,7 @@ function whatNext(target: HandoffTarget, read: string, app: string): { title: st
 }
 
 function notOpened(target: Exclude<HandoffTarget, "copy">, app: string, copied: boolean): { title: string; subtitle: string; how: string } {
-  const { paste, ...why } = {
+  const { paste, ...said } = {
     claudeTerm: {
       title: "Claude Code didn’t open",
       subtitle: "VS Code couldn’t start claude.",
@@ -154,7 +173,7 @@ function notOpened(target: Exclude<HandoffTarget, "copy">, app: string, copied: 
     },
   }[target];
   return {
-    ...why,
+    ...said,
     how: copied ? `The prompt is copied: ${paste}` : "Revelio couldn’t copy the prompt either. Select it below and copy it yourself.",
   };
 }

@@ -56,9 +56,9 @@ variants:
         system: Reads the empty Knowledge base.
         parts: [knowledge-base-reading, overview]
       - id: hand-over
-        does: Clicks Map it with the agent, then Open in Codex, Open in Claude Code or Copy text.
-        sees: 'In place of the button, the card says "Handed to the agent: send it from the chat to start mapping."'
-        system: Prepares the draft to map the app.
+        does: Clicks Map it with the agent, chooses where the prompt goes, hands it over and clicks Done.
+        sees: For a few seconds, in place of the button, the card says where the prompt is and how to send it to start mapping.
+        system: Copies the prompt to map the app and opens the chosen agent.
         parts: [overview, hand-a-prompt-to-an-agent]
       - id: reading
         does: Sends the draft from the agent.
@@ -82,8 +82,8 @@ variants:
           do: Open the printed address.
           expect: The Overview says "Nothing is mapped yet.", offers Map it with the agent and shows How it goes and Areas.
         - id: hand-over
-          do: Click Map it with the agent, then the action for your agent, and close the pop-up if it is still open.
-          expect: 'The card says "Handed to the agent: send it from the chat to start mapping."'
+          do: Click Map it with the agent, choose your agent, hand the prompt over and click Done.
+          expect: For a few seconds the card says where the prompt is, with “to start mapping”, in place of the button. Then the button is back.
         - id: reading
           do: Send the draft from the agent and look at the web view.
           expect: The card says Mapping now and what the agent does. Happening now lists it too.

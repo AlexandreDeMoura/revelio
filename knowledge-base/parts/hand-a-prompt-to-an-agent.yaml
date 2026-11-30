@@ -13,6 +13,9 @@ anchors:
   - label: Where the prompt is, once the first mapping is handed over
     at: src/view/handoff.ts#handedToMapWords
     side: screen
+  - label: Finding Claude Code and Codex for a terminal on this computer
+    at: src/view/terminal-targets.ts#unavailableTerminals
+    side: backend
   - label: Finding the agents available in this VS Code window
     at: packages/vscode-extension/src/handoff.ts#handoffTargetsMessage
     side: backend
@@ -22,9 +25,9 @@ anchors:
   - label: Copying the draft again
     at: packages/vscode-extension/src/handoff.ts#copyPrompt
     side: backend
-  - label: Preparing the browser draft and the actions to open an agent
+  - label: Copying the draft and opening the chosen agent from the browser
     at: packages/vscode-extension/webview/src/browser-host.ts#browserHost
     side: screen
-  - label: The browser pop-up for opening or copying the draft
-    at: packages/vscode-extension/webview/src/browser.tsx#Detail
-    side: screen
+  - label: Opening a terminal window with the agent for the browser
+    at: src/view/browser-terminal.ts#openAgentTerminal
+    side: backend

@@ -90,14 +90,14 @@ variants:
         parts: [check-by-hand, qa-result]
       - id: ask-to-fix
         does: Clicks Ask the agent to fix this, or uses the button for the failed QA Steps once the path is checked.
-        sees: Send to your agent shows what the Builder did, expected and saw, with actions to open an agent or copy the draft.
+        sees: The pop-up shows the draft with what the Builder did, expected and saw, and where to hand it over.
         system: Builds the draft from the failed QA Steps and their notes.
         parts: [check-by-hand, hand-a-prompt-to-an-agent]
       - id: hand-over
-        does: Opens the chosen agent or clicks Copy text.
-        sees: The Builder can review the draft in the agent or paste it there and send it.
-        system: Passes the draft to the chosen agent or copies it.
-        parts: [hand-a-prompt-to-an-agent]
+        does: Chooses where the draft goes and clicks the button that hands it over.
+        sees: The pop-up says what opened or that the prompt is copied, and lists what to do next. Once it is closed, the failed QA Step says where the draft went.
+        system: Copies the draft and opens the chosen agent.
+        parts: [hand-a-prompt-to-an-agent, check-by-hand]
     qa:
       setup:
         - Open a disposable Flow’s Manual QA Check with an unchecked QA Step and another still to check after it.
@@ -109,8 +109,8 @@ variants:
           do: Click Ask the agent to fix this.
           expect: The draft includes the QA Step’s action, expected result and your note.
         - id: copy
-          do: Click Copy text and paste the draft into a scratch document.
-          expect: The pasted draft includes the failure and is ready to hand to an agent.
+          do: Choose Copy the prompt, click Copy the prompt, paste the draft into a scratch document, then click Done.
+          expect: The pop-up says “The prompt is copied” and lists what to do next. The pasted draft includes the failure. Once the pop-up is closed, the failed row says the draft is copied.
   - id: edit-note
     name: Update the note on a QA Result
     diverges_at: reload

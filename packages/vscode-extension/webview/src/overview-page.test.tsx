@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { LiveWork } from "./activity";
 import type { Happening } from "./happening-now";
+import { HANDED_SHOWN_MS } from "./host";
 import { OverviewPage, type OverviewActions } from "./overview-page";
 import type { Overview } from "./to-overview";
 
@@ -179,6 +180,23 @@ describe("OverviewPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Map it with the agent" }));
     expect(actions.askToMap).toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Map it with the agent" })).toBeNull();
+    expect(screen.getByText("Handed to the agent: send it from the chat.")).toBeTruthy();
+  });
+
+  it("says where the prompt went for a few seconds, then offers the buttons again", () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const flowsToWrite = [{ ...toWrite("share", "Share the list", 3, true), area: "Grocery list" }];
+    const { actions } = page({ shown: { ...overview, next: { flowsToWrite, areasLeft: [] } } });
+    const map = () => screen.queryByRole("button", { name: "Map it with the agent" });
+    fireEvent.click(map()!);
+    act(() => void vi.advanceTimersByTime(HANDED_SHOWN_MS - 1));
+    expect(map()).toBeNull();
+    act(() => void vi.advanceTimersByTime(1));
+    expect(screen.queryByText(/^Handed to the agent/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Write it with the agent" })).toBeTruthy();
+    fireEvent.click(map()!);
+    expect(actions.askToMap).toHaveBeenCalledTimes(2);
     expect(screen.getByText("Handed to the agent: send it from the chat.")).toBeTruthy();
   });
 

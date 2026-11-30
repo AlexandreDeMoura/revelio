@@ -45,7 +45,6 @@ function Detail({ view, close }: { view: BrowserDetail; close(): void }) {
     dialog.current?.showModal();
     mark.current?.scrollIntoView({ block: "center" });
     setCopyStatus("");
-    return () => view.onHandoff?.(false);
   }, [view]);
   const lines = view.line && view.text.split("\n");
   return <dialog ref={dialog} className="browser-detail" aria-labelledby="detail-title" onClose={close}>
@@ -55,9 +54,9 @@ function Detail({ view, close }: { view: BrowserDetail; close(): void }) {
     {view.warning && <p>{view.warning}</p>}
     <pre tabIndex={0} className={view.copy ? "prompt" : undefined}>{lines ? <>{lines.slice(0, view.line! - 1).map(line => line + "\n").join("")}<mark ref={mark}>{lines[view.line! - 1] || " "}</mark>{"\n" + lines.slice(view.line).join("\n")}</> : view.text}</pre>
     {(view.copy || view.links) && <footer>
-      {view.links?.map(link => <a key={link.url} className="link" href={link.url} onClick={() => view.onHandoff?.(true)}>{link.label}</a>)}
+      {view.links?.map(link => <a key={link.url} className="link" href={link.url}>{link.label}</a>)}
       {view.copy && <button className="secondary-button" onClick={async () => {
-        try { await navigator.clipboard.writeText(view.text); setCopyStatus("Copied"); view.onHandoff?.(true); }
+        try { await navigator.clipboard.writeText(view.text); setCopyStatus("Copied"); }
         catch { setCopyStatus("Select the text above to copy it."); }
       }}>Copy text</button>}
       <span role="status">{copyStatus}</span>

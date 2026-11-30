@@ -6,12 +6,13 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { codexPrompt } from "../../../../src/view/agent-prompt.js";
 import {
   afterHandoff,
-  handoffTargets,
+  targetsIn,
   type AfterHandoff,
   type HandoffKind,
   type HandoffOutcome,
   type HandoffTarget,
   type UnavailableTargets,
+  type ViewKind,
 } from "../../../../src/view/handoff.js";
 import type { Handed, Host } from "./host";
 import { Attention, Check, Copy, Cross, Sidebar, Terminal, Unavailable } from "./icons";
@@ -26,7 +27,7 @@ export type AskAgent = (request: HandoffRequest) => Promise<Handed>;
 export function useHandoff(host: Host): { askAgent: AskAgent; dialog: ReactNode } {
   const [open, setOpen] = useState<{ request: HandoffRequest; resolve: (to: Handed) => void }>();
   const askAgent: AskAgent = (request) =>
-    host.askAgent ? host.askAgent(request.prompt) : new Promise((resolve) => setOpen({ request, resolve }));
+    new Promise((resolve) => setOpen({ request, resolve }));
   const close = (to: Handed) => {
     setOpen(undefined);
     open?.resolve(to);
@@ -34,12 +35,14 @@ export function useHandoff(host: Host): { askAgent: AskAgent; dialog: ReactNode 
   return { askAgent, dialog: open && <HandoffDialog host={host} request={open.request} onClose={close} /> };
 }
 
-type Target = { name: string; what: string; go: string; icon: ReactNode };
+// `inBrowser` is what it does from the browser, where that differs.
+type Target = { name: string; what: string; inBrowser?: string; go: string; icon: ReactNode };
 
 const targets: Record<HandoffTarget, Target> = {
   claudeTerm: {
     name: "Claude Code in a terminal",
     what: "Opens VS Code’s terminal running Claude Code, with the prompt typed in.",
+    inBrowser: "Opens a new terminal window with the prompt typed in.",
     go: "Open Claude Code",
     icon: <Terminal />,
   },
@@ -52,6 +55,7 @@ const targets: Record<HandoffTarget, Target> = {
   codexTerm: {
     name: "Codex in a terminal",
     what: "Opens VS Code’s terminal running Codex and copies the prompt for you to paste.",
+    inBrowser: "Opens a terminal window running Codex and copies the prompt for you to paste.",
     go: "Open Codex and copy",
     icon: <Terminal />,
   },
@@ -81,14 +85,15 @@ const agents: Agent[] = ["Claude Code", "Codex"];
 
 function HandoffDialog({ host, request, onClose }: { host: Host; request: HandoffRequest; onClose: (to: Handed) => void }) {
   const { kind, title, prompt: claudePrompt } = request;
+  const view = host.view ?? "vscode";
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
-  // Where a prompt can go, as the extension says. The pop-up shows once it has.
+  // Where a prompt can go, as the host says. The pop-up shows once it has.
   const [says, setSays] = useState<{ unavailable: UnavailableTargets; last: HandoffTarget | null }>();
   const [picked, setPicked] = useState<HandoffTarget>();
   // The agent a copied prompt is written for.
   const [copyFor, setCopyFor] = useState<Agent>("Claude Code");
-  // What the Builder handed over, and how it went once the extension says.
+  // What the Builder handed over, and how it went once the host says.
   const [handover, setHandover] = useState<{ target: HandoffTarget; prompt: string; outcome?: HandoffOutcome; copiedAgain?: boolean }>();
 
   useEffect(() => {
@@ -115,7 +120,7 @@ function HandoffDialog({ host, request, onClose }: { host: Host; request: Handof
   if (!says) return null;
 
   const close = () => dialog.current?.close();
-  const after = handover?.outcome && afterHandoff(kind, handover.target, handover.outcome);
+  const after = handover?.outcome && afterHandoff(kind, handover.target, handover.outcome, view);
   if (after) {
     const { prompt, outcome, copiedAgain } = handover;
     // A prompt that is only copied counts as handed over: the Builder pastes it.
@@ -137,8 +142,10 @@ function HandoffDialog({ host, request, onClose }: { host: Host; request: Handof
   }
 
   const { unavailable } = says;
+  const offered = targetsIn[view];
   const wanted = picked ?? says.last ?? "claudeExt";
-  const selected = unavailable[wanted] ? handoffTargets.find((target) => !unavailable[target])! : wanted;
+  const available = offered.filter((target) => !unavailable[target]);
+  const selected = available.includes(wanted) ? wanted : available[0]!;
   const agent: Agent = selected === "copy" ? copyFor : selected === "codexTerm" || selected === "codexExt" ? "Codex" : "Claude Code";
   // Only a prompt that names a skill is written otherwise for Codex.
   const usesSkill = codexPrompt(claudePrompt) !== claudePrompt;
@@ -185,8 +192,8 @@ function HandoffDialog({ host, request, onClose }: { host: Host; request: Handof
 
           <fieldset className="handoff-targets">
             <legend className="handoff-label">Where should it go?</legend>
-            {handoffTargets.map((target) => {
-              const { name, what, icon } = targets[target];
+            {offered.map((target) => {
+              const { name, what, inBrowser, icon } = targets[target];
               const off = unavailable[target];
               return (
                 <label key={target} className={`handoff-target ${target} ${off ? "unavailable" : ""}`}>
@@ -202,7 +209,7 @@ function HandoffDialog({ host, request, onClose }: { host: Host; request: Handof
                   <span className="handoff-icon">{icon}</span>
                   <span className="handoff-about" id={`${id}-${target}`}>
                     <span className="handoff-name">{name}</span>
-                    <span className="handoff-what">{what}</span>
+                    <span className="handoff-what">{(view === "browser" && inBrowser) || what}</span>
                     {off && (
                       <span className="handoff-reason">
                         <Unavailable size={13} />

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { LiveWork } from "./activity";
 import type { Happening } from "./happening-now";
-import type { Handed } from "./host";
+import { HANDED_SHOWN_MS, type Handed } from "./host";
 import { NothingMappedPage } from "./nothing-mapped-page";
 
 afterEach(cleanup);
@@ -97,6 +97,18 @@ describe("NothingMappedPage, once the prompt is handed over", () => {
     fireEvent.click(mapButton()!);
     expect(await screen.findByText(words)).toBeTruthy();
     expect(mapButton()).toBeNull();
+  });
+
+  it("offers the button again after a few seconds", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    page();
+    fireEvent.click(mapButton()!);
+    await act(async () => {});
+    expect(screen.getByText(/to start mapping\.$/)).toBeTruthy();
+    act(() => void vi.advanceTimersByTime(HANDED_SHOWN_MS));
+    expect(screen.queryByText(/to start mapping\.$/)).toBeNull();
+    expect(mapButton()).toBeTruthy();
   });
 
   it("keeps the button when the Builder cancels", async () => {

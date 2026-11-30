@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import type { HandoffOutcome, HandoffTarget, UnavailableTargets } from "../../../../src/view/handoff.js";
+import type { HandoffOutcome, HandoffTarget, UnavailableTargets, ViewKind } from "../../../../src/view/handoff.js";
 import type { ExtensionMessage, WebviewMessage } from "../../src/messages";
 import { useHandoff, type HandoffRequest } from "./handoff-dialog";
 import type { Handed, Host } from "./host";
@@ -16,11 +16,13 @@ const part: HandoffRequest = { kind: "part", title: "Ask an agent about “Add i
 
 const opened = { type: "handedOff", outcome: { opened: true, copied: true, app: "~/code/pantry" } } satisfies ExtensionMessage;
 
-// Opens the pop-up on a request, and answers as the extension does.
-function open(request: HandoffRequest, { unavailable = {}, last = null }: { unavailable?: UnavailableTargets; last?: HandoffTarget | null } = {}) {
+// Opens the pop-up on a request, and answers as the host does.
+type Says = { unavailable?: UnavailableTargets; last?: HandoffTarget | null; view?: ViewKind };
+function open(request: HandoffRequest, { unavailable = {}, last = null, view }: Says = {}) {
   const sent: WebviewMessage[] = [];
   const listeners = new Set<(message: ExtensionMessage) => void>();
   const host: Host = {
+    view,
     post: (message) => sent.push(message),
     savedPage: () => ({ name: "overview" }),
     savePage: () => {},
@@ -146,8 +148,8 @@ describe("the pop-up", () => {
 
 describe("after the handoff", () => {
   // Opens the pop-up, and hands the request over to a target.
-  function handOver(request: HandoffRequest, target: HandoffTarget, outcome: HandoffOutcome) {
-    const shown = open(request, { last: target });
+  function handOver(request: HandoffRequest, target: HandoffTarget, outcome: HandoffOutcome, view?: ViewKind) {
+    const shown = open(request, { last: target, view });
     fireEvent.submit(document.querySelector("form")!);
     shown.send({ type: "handedOff", outcome });
     return shown;
@@ -302,5 +304,59 @@ describe("after the handoff", () => {
     handOver(map, "copy", { ...opened.outcome, opened: null });
     expect(document.activeElement).toBe(button("Done"));
     focused.mockRestore();
+  });
+
+  it.each<[HandoffTarget, string, string[], string]>([
+    [
+      "claudeTerm",
+      "Claude Code is open in a new terminal window",
+      ["Go to the new terminal window. The prompt is typed in.", "Read the prompt.", "Press Enter there to send it."],
+      "Nothing opened? The prompt is copied too: run claude in ~/code/pantry and paste it.",
+    ],
+    [
+      "codexTerm",
+      "Codex is starting in a terminal",
+      [
+        "Go to the new terminal window and wait for Codex’s box.",
+        "Paste the prompt. Its line breaks stay as they are: nothing is sent yet.",
+        "Read the prompt.",
+        "Press Enter to send it.",
+      ],
+      "No terminal? The prompt is copied: run codex in ~/code/pantry and paste it.",
+    ],
+  ])("says what to do next from the browser: %s", (target, title, whatNext, fallback) => {
+    handOver(map, target, opened.outcome, "browser");
+    expect(screen.getByRole("dialog", { name: title })).toBeTruthy();
+    expect(steps().map((step) => step!.replace(/^\d/, ""))).toEqual(whatNext);
+    expect(screen.getByRole("status").textContent).toBe(fallback);
+  });
+
+  it("says why nothing opened from the browser", () => {
+    const why = "No desktop terminal was found on this computer.";
+    handOver(map, "codexTerm", { ...opened.outcome, opened: false, why }, "browser");
+    expect(screen.getByRole("dialog", { name: "Revelio couldn’t open a terminal" })).toBeTruthy();
+    expect(screen.getByText(why)).toBeTruthy();
+    cleanup();
+    handOver(map, "copy", { ...opened.outcome, opened: null, copied: false }, "browser");
+    expect(screen.getByText("The browser didn’t allow the clipboard.")).toBeTruthy();
+  });
+});
+
+describe("the pop-up in the browser", () => {
+  const names = () =>
+    within(screen.getByRole("group", { name: "Where should it go?" })).getAllByRole("radio").map((place) => place.getAttribute("aria-label"));
+
+  it("offers a terminal or a copy, and no VS Code extension", () => {
+    open(map, { view: "browser" });
+    expect(names()).toEqual(["Claude Code in a terminal", "Codex in a terminal", "Copy the prompt"]);
+    expect(radio("Claude Code in a terminal").checked).toBe(true);
+    expect(screen.getByText("Opens a new terminal window with the prompt typed in.")).toBeTruthy();
+    expect(screen.getByText("Opens a terminal window running Codex and copies the prompt for you to paste.")).toBeTruthy();
+  });
+
+  it("chooses a place it offers when the terminals are unavailable", () => {
+    const missing = { reason: "Revelio can’t find it." };
+    open(map, { view: "browser", unavailable: { claudeTerm: missing, codexTerm: missing } });
+    expect(radio("Copy the prompt").checked).toBe(true);
   });
 });

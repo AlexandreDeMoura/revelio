@@ -1,4 +1,9 @@
-import { codexPrompt } from "../../../../src/view/agent-prompt.js";
+import {
+  targetsIn,
+  type HandoffOutcome,
+  type HandoffTarget,
+  type UnavailableTargets,
+} from "../../../../src/view/handoff.js";
 import type { ExtensionMessage, WebviewMessage } from "../../src/messages";
 import { pageFromUrl, pageUrl } from "./browser-route";
 import type { Host } from "./host";
@@ -10,7 +15,6 @@ export type BrowserDetail = {
   warning?: string;
   links?: { url: string; label: string }[];
   copy?: boolean;
-  onHandoff?: (accepted: boolean) => void;
 };
 
 type Snapshot = { messages: ExtensionMessage[]; changesKey: string };
@@ -28,8 +32,27 @@ async function request<T>(url: string, data?: unknown): Promise<T> {
 
 const why = (error: unknown) => error instanceof Error ? error.message : String(error);
 
+// Where the Builder's last prompt went.
+const LAST = "revelio-handoff-target";
+const noServer = "Revelio’s server didn’t answer: run npx revelio-ai view again.";
+async function copyPrompt(prompt: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(prompt);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function lastTarget(): HandoffTarget | null {
+  try {
+    const last = localStorage.getItem(LAST);
+    return targetsIn.browser.find(target => target === last) ?? null;
+  } catch { return null; }
+}
+
 export function browserHost(detail: (view: BrowserDetail) => void): Host {
-  let listener: ((message: ExtensionMessage) => void) | undefined;
+  const listeners = new Set<(message: ExtensionMessage) => void>();
   const previous = new Map<string, string>();
   let receivedChanges: string | undefined;
   let loadingChanges = false;
@@ -39,13 +62,17 @@ export function browserHost(detail: (view: BrowserDetail) => void): Host {
   let reading = false;
   let retry = false;
   let root = "";
+  // The app's folder as a terminal names it, once the server has said.
+  let app: string | undefined;
+
+  const send = (message: ExtensionMessage) => listeners.forEach(listener => listener(message));
 
   function deliver(message: ExtensionMessage) {
-    if (!listener) return;
+    if (!listeners.size) return;
     const json = JSON.stringify(message);
     if (previous.get(message.type) === json) return;
     previous.set(message.type, json);
-    listener(message);
+    send(message);
   }
 
   async function changes(key: string) {
@@ -62,7 +89,7 @@ export function browserHost(detail: (view: BrowserDetail) => void): Host {
   }
 
   async function refresh() {
-    if (!listener || document.hidden) return;
+    if (!listeners.size || document.hidden) return;
     if (reading) { retry = true; return; }
     reading = true;
     const revision = qaRevision;
@@ -135,18 +162,53 @@ export function browserHost(detail: (view: BrowserDetail) => void): Host {
     }
   }
 
-  function askAgent(prompt: string): Promise<boolean> {
-    return new Promise(resolve => detail({
-      title: "Send to your agent", text: codexPrompt(prompt), copy: true, onHandoff: resolve,
-      links: [
-        { url: "codex://threads/new?" + new URLSearchParams({ prompt: codexPrompt(prompt), ...(root && { path: root }) }), label: "Open in Codex" },
-        { url: "vscode://anthropic.claude-code/open?" + new URLSearchParams({ prompt }), label: "Open in Claude Code" },
-      ],
-    }));
+  async function readHandoffTargets() {
+    let unavailable: UnavailableTargets;
+    try {
+      ({ unavailable, app } = await request<{ unavailable: UnavailableTargets; app: string }>("/api/handoff"));
+    } catch {
+      unavailable = { claudeTerm: { reason: noServer }, codexTerm: { reason: noServer } };
+    }
+    send({ type: "handoffTargets", unavailable, last: lastTarget() });
+  }
+
+  // Puts the prompt where the Builder chose. The browser lets a page copy only while it answers a
+  // click, so the prompt is copied before anything else.
+  async function handOff(target: HandoffTarget, prompt: string) {
+    const copied = await copyPrompt(prompt);
+    const outcome: HandoffOutcome = { opened: null, copied, app: app ?? root };
+    if (target === "claudeTerm" || (target === "codexTerm" && copied)) {
+      try {
+        await request("/api/handoff", { target, prompt });
+        outcome.opened = true;
+      } catch (error) {
+        outcome.opened = false;
+        // fetch itself fails with a TypeError.
+        outcome.why = error instanceof TypeError ? noServer : why(error);
+      }
+    }
+    if (outcome.opened || (target === "copy" && copied)) {
+      try { localStorage.setItem(LAST, target); } catch { /* preferences are optional */ }
+    }
+    send({ type: "handedOff", outcome });
+  }
+
+  let interval: number | undefined;
+  function startReading() {
+    previous.clear();
+    receivedChanges = undefined;
+    interval = window.setInterval(refresh, 2500);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+  }
+  function stopReading() {
+    clearInterval(interval);
+    document.removeEventListener("visibilitychange", refresh);
+    window.removeEventListener("focus", refresh);
   }
 
   return {
-    askAgent,
+    view: "browser",
     savedPage: () => pageFromUrl(new URL(location.href)),
     savePage: page => {
       const url = pageUrl(page);
@@ -158,18 +220,12 @@ export function browserHost(detail: (view: BrowserDetail) => void): Host {
       window.addEventListener("popstate", navigate);
       return () => window.removeEventListener("popstate", navigate);
     },
+    // The page listens, and the pop-up too while it is open.
     onMessage: fn => {
-      listener = fn;
-      previous.clear();
-      receivedChanges = undefined;
-      const interval = window.setInterval(refresh, 2500);
-      document.addEventListener("visibilitychange", refresh);
-      window.addEventListener("focus", refresh);
+      listeners.add(fn);
+      if (listeners.size === 1) startReading();
       return () => {
-        listener = undefined;
-        clearInterval(interval);
-        document.removeEventListener("visibilitychange", refresh);
-        window.removeEventListener("focus", refresh);
+        if (listeners.delete(fn) && !listeners.size) stopReading();
       };
     },
     post: message => {
@@ -178,6 +234,9 @@ export function browserHost(detail: (view: BrowserDetail) => void): Host {
         case "recordQaResult":
         case "noteQaResult":
         case "resetQaResults": return write(message);
+        case "readHandoffTargets": return void readHandoffTargets();
+        case "handOff": return void handOff(message.target, message.prompt);
+        case "copyPrompt": return void copyPrompt(message.prompt).then(copied => send({ type: "promptCopied", copied }));
         default: void action(message).catch(error => detail({ title: "Could not open this in Revelio", text: why(error) }));
       }
     },

@@ -4,8 +4,9 @@ import type { AddressInfo } from "node:net";
 import os from "node:os";
 import { browserSnapshots } from "./view/browser-data.js";
 import { browserDiff, browserSource, ViewError } from "./view/browser-files.js";
-import { openBrowserTerminal } from "./view/browser-terminal.js";
+import { openAgentTerminal, openBrowserTerminal } from "./view/browser-terminal.js";
 import { changesMessage } from "./view/changes-message.js";
+import { fromHome, unavailableTerminals } from "./view/terminal-targets.js";
 import { knowledgeBaseAnchors } from "./flow-anchors.js";
 import { changeReader, type ChangedSince } from "./flow-changes.js";
 import type { KnowledgeBase } from "./knowledge-base.js";
@@ -63,6 +64,7 @@ export async function startView(
           switch (pathname) {
             case "/api/view": return sendJson(res, 200, await snapshot());
             case "/api/changes": return sendJson(res, 200, await changesMessage(repoRoot, home, read(repoRoot).knowledgeBase));
+            case "/api/handoff": return sendJson(res, 200, { unavailable: unavailableTerminals(home), app: fromHome(repoRoot, home) });
             case "/api/source": return sendJson(res, 200, await browserSource(repoRoot, url.searchParams, read(repoRoot).knowledgeBase));
             case "/api/diff": return sendJson(res, 200, browserDiff(repoRoot, url.searchParams, read(repoRoot).knowledgeBase));
           }
@@ -71,6 +73,13 @@ export async function startView(
           const { check } = await body(req);
           if (typeof check !== "boolean") throw new ViewError(400, "Choose a terminal action.");
           await openBrowserTerminal(repoRoot, check);
+          return sendJson(res, 200, {});
+        }
+        if (pathname === "/api/handoff" && req.method === "POST") {
+          const { target, prompt } = await body(req);
+          if ((target !== "claudeTerm" && target !== "codexTerm") || typeof prompt !== "string" || prompt.includes("\0"))
+            throw new ViewError(400, "Choose where the prompt goes.");
+          await openAgentTerminal(repoRoot, home, target, prompt);
           return sendJson(res, 200, {});
         }
         const file = qaResultsFile(repoRoot, home);

@@ -55,7 +55,7 @@ To read what it writes, run:
 npx revelio-ai view
 ```
 
-The browser and VS Code share the Overview, Changes, Flow and Part search, and Check by hand. Open an Anchor to read its source, or a commit to read its diff. The browser can open a draft in Codex or Claude Code, or copy it to the clipboard. In VS Code, Revelio can open the Codex sidebar with the prompt on your clipboard. Both views read and record the same QA Results on your computer.
+The browser and VS Code share the Overview, Changes, Flow and Part search, and Check by hand. Open an Anchor to read its source, or a commit to read its diff. Both can hand a prompt to Claude Code or Codex in a terminal, or copy it to the clipboard. VS Code can also open their sidebars. Both views read and record the same QA Results on your computer.
 
 Run each command in the folder with your app's `package.json`:
 

@@ -10,7 +10,7 @@ import { newSegments, OverviewList } from "./overview-list";
 import { notCommitted, plural } from "./text";
 import { checkCommand, type Overview } from "./to-overview";
 import { handedWords } from "../../../../src/view/handoff.js";
-import { whenHanded, type Handed, type Handoff } from "./host";
+import { useHanded, whenHanded, type Handoff } from "./host";
 import { Toolbar } from "./toolbar";
 
 export type OverviewActions = {
@@ -155,12 +155,7 @@ function Progress({ written, fresh, total }: { written: number; fresh: number; t
 }
 
 function WhatToMapNext({ overview, live, actions }: { overview: Overview; live?: LiveWork; actions: OverviewActions }) {
-  const [handed, setHanded] = useState<Handed>(false);
-  // Once the agent has started, what was handed to it is done: the button comes back when it stops.
-  const working = live !== undefined;
-  useEffect(() => {
-    if (working) setHanded(false);
-  }, [working]);
+  const [handed, setHanded] = useHanded(live !== undefined);
   const { flowsToWrite, areasLeft } = overview.next;
   const toMap = overview.toWrite > 0;
 

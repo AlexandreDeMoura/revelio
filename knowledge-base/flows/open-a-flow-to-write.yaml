@@ -16,27 +16,35 @@ steps:
     parts: [overview]
   - id: open-draft
     does: Clicks Map it with the agent.
-    sees: Send to your agent shows the mapping draft with Open in Codex, Open in Claude Code and Copy text.
-    system: Prepares the draft to map the app.
+    sees: A pop-up shows the draft and the choices Claude Code in a terminal, Codex in a terminal and Copy the prompt. Unavailable choices say why.
+    system: Prepares the draft to map the app and finds which agents this computer can open in a terminal.
     parts: [overview, hand-a-prompt-to-an-agent]
   - id: open-agent
-    does: Clicks Open in Codex or Open in Claude Code and accepts the browser’s request to open the agent if it asks.
-    sees: With the chosen agent available, the Builder can review the draft there. On the Overview, the card says to send it from the chat.
-    system: Asks the chosen agent to open with the draft in its own form.
+    does: Chooses an agent and clicks the button that opens it.
+    sees: The agent opens, with the draft typed in for Claude Code or copied for pasting into Codex. The pop-up says what opened and lists what to do next.
+    system: Copies the draft and opens the chosen agent in a new terminal window.
     parts: [hand-a-prompt-to-an-agent]
+  - id: done
+    does: Clicks Done.
+    sees: The pop-up closes. For a few seconds What to map next says where the prompt is, in place of Map it with the agent; then the button is back.
+    system: Keeps where the prompt went, to choose it first next time.
+    parts: [overview, hand-a-prompt-to-an-agent]
 qa:
   setup:
-    - Open the web view on an app with a Flow to write and no active mapping turn. Have Codex or Claude Code available to open from this browser.
+    - Open the web view on an app with a Flow to write and no active mapping turn. Have the claude or codex command on this computer.
   steps:
     - id: read-next
       do: Read What to map next.
       expect: The card lists Flows to write by name or counts them under their Areas, and offers Map it with the agent.
     - id: open-draft
       do: Click Map it with the agent.
-      expect: Send to your agent shows the mapping draft and offers both agents and Copy text.
+      expect: The pop-up shows the mapping draft and three places it can go. Unavailable places give a reason.
     - id: open-agent
-      do: Click the action for your agent and allow the browser to open it if asked.
-      expect: The draft is ready to review in the agent and the Overview tells you to send it from the chat.
+      do: Choose your agent in a terminal and click the button that opens it.
+      expect: A new terminal window opens that agent in the app’s folder. The draft is typed in for Claude Code or ready to paste for Codex, not sent. The pop-up names what opened and the steps to send it.
+    - id: done
+      do: Click Done. Don’t send the draft, wait for the button to come back and click Map it with the agent again.
+      expect: The card says where the prompt is for a few seconds, then Map it with the agent is back. The pop-up chooses the same place, marked Last used.
 variants:
   - id: one-flow
     name: Prepare the draft for the first Flow to write
@@ -46,7 +54,7 @@ variants:
     steps:
       - id: open-draft
         does: Clicks Write it with the agent beside Start here.
-        sees: Send to your agent shows a draft with the chosen Flow to write by name.
+        sees: The pop-up shows a draft with the chosen Flow to write by name.
         system: Adds the chosen Flow to write to the draft.
         parts: [overview, hand-a-prompt-to-an-agent]
     qa:
@@ -63,17 +71,41 @@ variants:
     outcome: The Builder can paste the draft into the agent they choose.
     steps:
       - id: copy
-        does: Clicks Copy text.
-        sees: The pop-up says Copied. If the browser refuses clipboard access, it says to select the text to copy it.
-        system: Tries to copy the displayed draft, which uses Codex’s form of the skill name.
+        does: Chooses Copy the prompt, then selects Claude Code or Codex under Write it for, and clicks Copy the prompt.
+        sees: The pop-up says “The prompt is copied” and lists what to do next. If the browser refuses clipboard access, it says to select the prompt and copy it.
+        system: Writes the draft for the selected agent and tries to copy it.
         parts: [hand-a-prompt-to-an-agent]
     qa:
       setup:
-        - Open Send to your agent for a mapping draft in the browser.
+        - Open the mapping pop-up in the browser.
       steps:
         - id: copy
-          do: Click Copy text and paste the draft into a scratch document.
-          expect: The pasted draft matches the pop-up and starts with $map-the-app.
+          do: Choose Copy the prompt, select Codex under Write it for, click Copy the prompt and paste the draft into a scratch document.
+          expect: The pop-up says “The prompt is copied”. The pasted draft starts with $map-the-app.
+  - id: agent-did-not-open
+    name: The agent doesn’t open
+    diverges_at: open-agent
+    when: The chosen agent was available when the pop-up opened, but no terminal can open for it.
+    outcome: The Builder has the copied prompt and knows where to paste it.
+    steps:
+      - id: hand-over
+        does: Chooses an agent in a terminal and clicks the button that opens it.
+        sees: The pop-up says what didn’t open and why, says where to paste the copied prompt, and shows it. If it couldn’t be copied, it says to select and copy it.
+        system: Copies the draft, tries to open the terminal and tells the pop-up why it didn’t open.
+        parts: [hand-a-prompt-to-an-agent]
+      - id: choose-again
+        does: Clicks Choose another place.
+        sees: The pop-up shows the draft and the places it can go again.
+    qa:
+      setup:
+        - Open the mapping pop-up in the browser with Claude Code in a terminal available. Then stop the web view in its terminal.
+      steps:
+        - id: hand-over
+          do: Choose Claude Code in a terminal and click Open Claude Code.
+          expect: The pop-up says “Claude Code didn’t open” and that Revelio’s server didn’t answer, says where to run claude and paste the prompt, and shows the prompt.
+        - id: choose-again
+          do: Click Choose another place.
+          expect: The pop-up shows the prompt and the places it can go again.
   - id: check-in-terminal
     name: Check it in the terminal
     diverges_at: open-draft

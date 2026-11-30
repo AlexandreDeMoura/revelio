@@ -7,7 +7,7 @@ web-view:
       is: Reach a Flow or Part by name from the page already open.
     see-where-a-part-lives-in-the-code:
       name: See where a Part lives in the code
-      is: Find the code that carries out a Step.
+      is: Find the code that carries out a Step, or hand an agent a question about its Part.
 setup:
   name: Setup
   is: Installing Revelio in an app, upgrading it and removing it.

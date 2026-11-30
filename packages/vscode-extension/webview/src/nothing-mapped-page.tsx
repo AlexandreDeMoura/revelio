@@ -1,11 +1,11 @@
 // The Overview of an app with no Flow and no Flow to write. It offers to map the app, then follows
 // the first mapping: the agent reads the code, then the Builder picks one of the Areas it found. Once
 // the agent lists the Flows of an Area, the Overview takes its place.
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useRef, type RefObject } from "react";
 import { agentAt, handedToMapWords } from "../../../../src/view/handoff.js";
 import type { LiveWork } from "./activity";
 import type { Happening } from "./happening-now";
-import { whenHanded, type Handed, type Handoff } from "./host";
+import { useHanded, whenHanded, type Handed, type Handoff } from "./host";
 import { Chat, Check } from "./icons";
 import { HappeningNow, OverviewCrumbs, reducedMotion, useNow } from "./overview-page";
 import { plural } from "./text";
@@ -65,7 +65,7 @@ export function NothingMappedPage({
           </div>
         </header>
         <section aria-labelledby="start-title" className={`start-card ${stage === "empty" ? "" : "started"}`}>
-          {/* Stays there at every stage, so that a prompt handed over shows until the agent starts. */}
+          {/* Stays there at every stage, so that a prompt just handed over still shows if the stage goes back. */}
           <Start app={app} working={live !== undefined} hidden={stage !== "empty"} onShowHow={showHow} askToMap={actions.askToMap} />
           {stage !== "empty" && <UnderWay areas={areas} live={live} handedTo={handedTo} />}
         </section>
@@ -94,7 +94,7 @@ function underWay(stage: Stage, areaPicked: boolean): number | undefined {
   return areaPicked ? 2 : 1;
 }
 
-// What mapping is, and the button that hands it to an agent. Once it is handed over, where the prompt is.
+// What mapping is, and the button that hands it to an agent. Just after, where the prompt is.
 function Start({ app, working, hidden, onShowHow, askToMap }: {
   app: string;
   working: boolean;
@@ -102,11 +102,7 @@ function Start({ app, working, hidden, onShowHow, askToMap }: {
   onShowHow: () => void;
   askToMap: () => Handoff;
 }) {
-  const [handed, setHanded] = useState<Handed>(false);
-  // Once the agent has started, what was handed to it is done: the button comes back when it stops.
-  useEffect(() => {
-    if (working) setHanded(false);
-  }, [working]);
+  const [handed, setHanded] = useHanded(working);
   if (hidden) return null;
 
   return (
