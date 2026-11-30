@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline/promises";
 import { parseArgs } from "node:util";
-import { hookEvent, recordActivity, whoRuns } from "./activity.js";
+import { codexHookEvents, hookEvent, recordActivity, recordCommandActivity } from "./activity.js";
 import { runDeterministicCheck } from "./deterministic-check.js";
 import { offerToMap } from "./first-run.js";
 import { init, uninstall } from "./init.js";
@@ -32,7 +32,7 @@ async function check(): Promise<number> {
   const root = appFolder();
   const problems = await runDeterministicCheck(root);
   // The Overview in VS Code shows every run of the check: the agent's and the terminal's.
-  recordActivity(root, os.homedir(), { ...whoRuns(process.env), event: "check", passed: problems.length === 0, problems: problems.length });
+  recordCommandActivity(root, os.homedir(), process.env, { event: "check", passed: problems.length === 0, problems: problems.length });
   if (problems.length === 0) {
     console.log("Knowledge base check passed.");
     return 0;
@@ -76,6 +76,7 @@ async function install(args: string[]): Promise<number> {
     const installed = init(root, process.cwd(), os.homedir());
     console.log("Revelio is installed in this app: commit what it added, and knowledge-base/ with the code once it is written.");
     console.log(`  ${installed.wrote.join("  ")}`);
+    console.log("In Codex, trust this project and review Revelio’s hooks with /hooks.");
     if (installed.fromFledgy) {
       console.log("Fledgy is now Revelio: your Fledgy install is replaced, so type npx revelio-ai where you typed git fledgy.");
     }
@@ -89,6 +90,10 @@ async function install(args: string[]): Promise<number> {
       view,
       ask: process.stdin.isTTY && process.stdout.isTTY ? ask : undefined,
       claudeOnPath: onPath("claude"),
+      codexOnPath: onPath("codex"),
+      openCodex: () => {
+        spawnSync("codex", ["$map-the-app"], { cwd: root, stdio: "inherit", shell: process.platform === "win32" });
+      },
       mapped: fs.existsSync(path.join(root, "knowledge-base")),
       print: (text) => console.log(text),
       openClaude: () => {
@@ -133,22 +138,26 @@ function fledgyStillIn(folder: string): string {
   return `Fledgy, Revelio's former name, is still in the app's package.json: run \`npm uninstall fledgy\`${folder ? ` in ${folder}/` : ""}.`;
 }
 
-// Run by Claude Code, which says on stdin whether it already sent the agent
+// Both hosts say on stdin whether a hook already sent the agent
 // back, and reads the answer from stdout.
-async function answerStop(): Promise<void> {
+async function answerStop(codex: boolean): Promise<void> {
   const { stop_hook_active, session_id } = JSON.parse(fs.readFileSync(0, "utf8")) as { stop_hook_active?: boolean; session_id?: string };
-  const answer = await stopHook(repoRoot(), stop_hook_active === true, os.homedir(), session_id);
-  if (answer) console.log(JSON.stringify(answer));
+  const answer = await stopHook(repoRoot(), stop_hook_active === true, os.homedir(), session_id, codex ? "codex" : undefined);
+  if (answer || codex) console.log(JSON.stringify(answer ?? {}));
 }
 
-// Run by Claude Code's async hooks, with what happened on stdin. It records it for the Overview
-// in VS Code, and always ends with nothing printed and exit code 0: Claude Code shows any other
-// code to the Builder as a hook error.
-function activity(): void {
+// Record the host's lifecycle event for the Overview. Activity errors stay out of the agent's turn.
+function activity(codex: boolean): void {
   try {
     const root = repoRoot({ quiet: true });
-    const what = hookEvent(JSON.parse(fs.readFileSync(0, "utf8")), [root, fs.realpathSync(root)]);
-    if (what) recordActivity(root, os.homedir(), { by: "agent", ...what });
+    const raw: unknown = JSON.parse(fs.readFileSync(0, "utf8"));
+    const roots = [root, fs.realpathSync(root)];
+    if (codex) {
+      for (const event of codexHookEvents(raw, roots)) recordActivity(root, os.homedir(), event);
+    } else {
+      const what = hookEvent(raw, roots);
+      if (what) recordActivity(root, os.homedir(), { by: "agent", ...what });
+    }
   } catch {
     // Not in a git repo, or nothing readable on stdin: nothing to record.
   }
@@ -168,8 +177,7 @@ function progress(args: string[]): number {
     return 2;
   }
   try {
-    recordActivity(repoRoot({ quiet: true }), os.homedir(), {
-      ...whoRuns(process.env),
+    recordCommandActivity(repoRoot({ quiet: true }), os.homedir(), process.env, {
       event: "progress",
       ...(values.area && { area: values.area }),
       ...(values.flow && { flow: values.flow }),
@@ -190,9 +198,9 @@ if (command === "check") {
 } else if (command === "uninstall") {
   process.exitCode = remove();
 } else if (command === "stop-hook") {
-  await answerStop();
+  await answerStop(args.includes("--codex"));
 } else if (command === "activity") {
-  activity();
+  activity(args.includes("--codex"));
 } else if (command === "progress") {
   process.exitCode = progress(args);
 } else {

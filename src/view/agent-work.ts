@@ -44,7 +44,8 @@ export function agentWork(
   let found: AgentWork | undefined;
   for (const [session, own] of bySession) {
     const latest = own.at(-1)!;
-    const status = live(latest, sessions?.[session], sessions !== null, now);
+    const polled = latest.agent !== "codex" && sessions !== null;
+    const status = live(latest, polled ? sessions[session] : undefined, polled, now);
     if (!status || (found && Date.parse(found.latest.at) > Date.parse(latest.at))) continue;
     found = { session, waiting: status === "waiting", latest, ...whatItDoes(own) };
   }
@@ -53,7 +54,7 @@ export function agentWork(
 
 // Whether to ask Claude Code how the sessions are: while the events say one may still be working.
 export function wantsPoll(events: readonly ActivityEvent[], now: number): boolean {
-  return agentWork(events, null, now) !== undefined;
+  return agentWork(events.filter(event => event.agent !== "codex"), null, now) !== undefined;
 }
 
 function live(
@@ -79,6 +80,7 @@ function whatItDoes(events: ActivityEvent[]): Pick<AgentWork, "skill" | "mapping
       const named = event.event === "prompt" && event.args ? /Write the Flow to write “(.+?)”/.exec(event.args)?.[1] : undefined;
       if (named) out.writing = { name: named };
     } else if (event.event === "progress") {
+      out.mapping = true;
       if (event.area) out.area = event.area;
       if (event.flow) out.writing = { id: event.flow };
     } else if (event.event === "read" && event.file) out.lastRead = event.file;

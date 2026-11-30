@@ -152,7 +152,7 @@ A working file that lists what the mapping has found and where it stands. It’s
 
 For Claude on the web, it might start with 20 pages, 80 endpoints, 2 scheduled jobs and 3 incoming events, each given its Area. Then, Area by Area, each gets the Flow or [Flow to write](#flow-to-write) it belongs to, or the reason it belongs to none: the page `/upgrade` belongs to *Upgrade to Pro*, while the endpoint `/health`, which only tells a monitor the app is up, belongs to no Flow.
 
-Good to know: it is `knowledge-base/mapping-record.md`. It describes the mapping, not your app. It lets a new Claude Code session pick up where the last one stopped: type `/map-the-app` again, or just say “Map the app”.
+Good to know: it is `knowledge-base/mapping-record.md`. It describes the mapping, not your app. Start a new session with `$map-the-app` in Codex or `/map-the-app` in Claude Code. Either agent reads the record and picks up where the last one stopped.
 
 ### Entry point
 

@@ -5,23 +5,26 @@ import fs from "node:fs";
 import path from "node:path";
 
 // The folder `init` wrote in the Stop hook's command, from the app's root.
-const hookFolder = /show-toplevel\)\/(.*?)\/?node_modules\/\.bin\/revelio" stop-hook$/;
+const hookFolder = /^"\$\(git rev-parse --show-toplevel\)\/(.*?)\/?node_modules\/\.bin\/revelio" stop-hook(?: --codex)?$/;
 
 export function packageFolder(appRoot: string): string {
   if (fs.existsSync(path.join(appRoot, "node_modules", "revelio-ai"))) return appRoot;
-  for (const command of stopHookCommands(appRoot)) {
-    const folder = hookFolder.exec(command)?.[1];
-    if (folder && fs.existsSync(path.join(appRoot, folder, "node_modules", "revelio-ai"))) return path.join(appRoot, folder);
+  for (const settings of [".claude/settings.json", ".codex/hooks.json"]) {
+    for (const command of stopHookCommands(path.join(appRoot, settings))) {
+      const folder = hookFolder.exec(command)?.[1]?.replace(/\\(["`$\\])/g, "$1");
+      if (!folder || path.isAbsolute(folder) || folder.split("/").includes("..")) continue;
+      if (fs.existsSync(path.join(appRoot, folder, "node_modules", "revelio-ai"))) return path.join(appRoot, folder);
+    }
   }
   return appRoot;
 }
 
 type Settings = { hooks?: { Stop?: { hooks?: { command?: string }[] }[] } };
 
-function stopHookCommands(appRoot: string): string[] {
+function stopHookCommands(file: string): string[] {
   let settings: Settings;
   try {
-    settings = JSON.parse(fs.readFileSync(path.join(appRoot, ".claude", "settings.json"), "utf8")) as Settings;
+    settings = JSON.parse(fs.readFileSync(file, "utf8")) as Settings;
   } catch {
     return [];
   }

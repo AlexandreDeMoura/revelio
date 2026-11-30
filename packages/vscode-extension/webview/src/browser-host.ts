@@ -1,3 +1,4 @@
+import { codexPrompt } from "../../../../src/view/agent-prompt.js";
 import type { ExtensionMessage, WebviewMessage } from "../../src/messages";
 import { pageFromUrl, pageUrl } from "./browser-route";
 import type { Host } from "./host";
@@ -7,7 +8,7 @@ export type BrowserDetail = {
   text: string;
   line?: number;
   warning?: string;
-  link?: { url: string; label: string };
+  links?: { url: string; label: string }[];
   copy?: boolean;
   onHandoff?: (accepted: boolean) => void;
 };
@@ -109,7 +110,7 @@ export function browserHost(detail: (view: BrowserDetail) => void): Host {
         const source = await request<Source>("/api/source?" + query);
         const file = source.absolute.replaceAll("\\", "/").split("/").map(encodeURIComponent).join("/");
         detail({ title: source.file, text: source.text, line: source.line, warning: source.warning,
-          link: { url: `vscode://file${file.startsWith("/") ? "" : "/"}${file}:${source.line}`, label: "Open in VS Code" } });
+          links: [{ url: `vscode://file${file.startsWith("/") ? "" : "/"}${file}:${source.line}`, label: "Open in VS Code" }] });
         break;
       }
       case "openCommit":
@@ -139,8 +140,11 @@ export function browserHost(detail: (view: BrowserDetail) => void): Host {
 
   function askAgent(prompt: string): Promise<boolean> {
     return new Promise(resolve => detail({
-      title: "Send to your agent", text: prompt, copy: true, onHandoff: resolve,
-      link: { url: "vscode://anthropic.claude-code/open?" + new URLSearchParams({ prompt }), label: "Open in Claude Code" },
+      title: "Send to your agent", text: codexPrompt(prompt), copy: true, onHandoff: resolve,
+      links: [
+        { url: "codex://threads/new?" + new URLSearchParams({ prompt: codexPrompt(prompt), ...(root && { path: root }) }), label: "Open in Codex" },
+        { url: "vscode://anthropic.claude-code/open?" + new URLSearchParams({ prompt }), label: "Open in Claude Code" },
+      ],
     }));
   }
 

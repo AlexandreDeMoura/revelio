@@ -161,7 +161,7 @@ describe("OverviewPage", () => {
       "Plan the week’s meals · Meal plan Start here: a written Flow already depends on it.",
       "4 Flows · Grocery list Still to write.",
     ]);
-    expect(text(next)).toContain("The agent runs /map-the-app . The terminal runs npx revelio-ai check .");
+    expect(text(next)).toContain("The agent uses the map-the-app skill. The terminal runs npx revelio-ai check .");
   });
 
   it("says how many written Flows depend on each Flow to write it names", () => {

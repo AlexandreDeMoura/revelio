@@ -10,10 +10,14 @@ it("keeps a cancelled agent prompt available and reports a completed handoff", a
   const host = browserHost(show);
   const first = host.askAgent!("/map-the-app");
   const dialog = show.mock.lastCall![0];
-  expect(new URL(dialog.link!.url).searchParams.get("prompt")).toBe("/map-the-app");
+  expect(dialog.text).toBe("$map-the-app");
+  expect(dialog.links!.map(link => [link.label, new URL(link.url).searchParams.get("prompt")])).toEqual([
+    ["Open in Codex", "$map-the-app"], ["Open in Claude Code", "/map-the-app"],
+  ]);
   dialog.onHandoff!(false);
   expect(await first).toBe(false);
   const second = host.askAgent!("Why does this Part wait?");
+  expect(show.mock.lastCall![0].text).toBe("Why does this Part wait?");
   show.mock.lastCall![0].onHandoff!(true);
   expect(await second).toBe(true);
 });

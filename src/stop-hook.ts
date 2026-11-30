@@ -5,7 +5,7 @@ import { recordActivity } from "./activity.js";
 import { saveKnowledgeBaseVersion } from "./history.js";
 import { type Problem, runDeterministicCheck } from "./deterministic-check.js";
 
-// What Claude Code reads from a Stop hook's stdout: `decision: "block"` sends
+// What both agents read from a Stop hook's stdout: `decision: "block"` sends
 // the agent back with `reason`; `systemMessage` is shown to the Builder.
 export type Answer = { decision: "block"; reason: string } | { systemMessage: string };
 
@@ -22,16 +22,16 @@ export function problemLines(problems: Problem[]): string {
 // Runs the Deterministic Check when the agent tries to stop. A failing check
 // sends the agent back once; if it still fails when the agent stops again,
 // the agent is let go and the Builder is shown what is left. `sentBackAlready`
-// is Claude Code's `stop_hook_active`, and `session` its `session_id`. The check and the stop are
+// is the host’s `stop_hook_active`, and `session` its `session_id`. The check and the stop are
 // recorded for the Overview in VS Code; a stop that is sent back is not one.
-export async function stopHook(repoRoot: string, sentBackAlready: boolean, home = os.homedir(), session?: string): Promise<Answer | undefined> {
+export async function stopHook(repoRoot: string, sentBackAlready: boolean, home = os.homedir(), session?: string, agent?: "codex"): Promise<Answer | undefined> {
   // A host that ran `init` before writing its first Flow has nothing to check.
   const exists = fs.existsSync(path.join(repoRoot, "knowledge-base"));
   const failing = exists ? await whatFails(repoRoot) : undefined;
   try { saveKnowledgeBaseVersion(repoRoot, home); } catch {
     // Personal history must never change the Stop hook's answer.
   }
-  const by = { by: "stop-hook" as const, ...(session && { session }) };
+  const by = { by: "stop-hook" as const, ...(session && { session }), ...(agent && { agent }) };
   if (failing) recordActivity(repoRoot, home, { ...by, event: "check", passed: false, problems: failing.problems });
   else if (exists) recordActivity(repoRoot, home, { ...by, event: "check", passed: true, problems: 0 });
   if (!failing || sentBackAlready) recordActivity(repoRoot, home, { ...by, event: "stopped" });

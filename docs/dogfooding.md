@@ -53,7 +53,7 @@ npm install --no-save ../revelio-ai-X.Y.Z.tgz
 npx revelio-ai init
 ```
 
-`--no-save` leaves `.dogfood/package.json` and `.dogfood/package-lock.json` as they are. `init` still copies the new skills into `.claude/skills/`. To go back to the released version, in `.dogfood/`: `npm ci`, then `npx revelio-ai init`. Do not commit the skills of a copy that is not released.
+`--no-save` leaves `.dogfood/package.json` and `.dogfood/package-lock.json` as they are. `init` still copies the new skills into `.claude/skills/`. When testing Codex support, the unreleased `init` also writes `.agents/skills/`, `.codex/hooks.json` and the marked line in `AGENTS.md`. To switch back to a release that predates Codex support, run `npx revelio-ai uninstall` **with the unreleased copy first**, then restore the release with `npm ci` and `npx revelio-ai init`. Keep the test installation out of your commit.
 
 ## What to expect
 

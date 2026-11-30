@@ -16,6 +16,8 @@ export type ActivityWhat =
   | { event: "skill"; skill: string }
   // The agent read or wrote a file: its path from the app's root, when it is in the app.
   | { event: "read" | "wrote"; file?: string }
+  // Codex completed a shell command. Its text and output stay private.
+  | { event: "tool" }
   // The agent waits for the Builder: `for` is what Claude Code says, such as `permission_prompt`.
   | { event: "waiting"; for: string }
   // The agent stopped, and waits for the next prompt; or its session ended.
@@ -33,5 +35,7 @@ export type ActivityEvent = {
   checkout: string;
   // The agent's session, when it is the agent's or the Stop hook's.
   session?: string;
+  // Older events and Claude Code hooks omit this field.
+  agent?: "codex";
   by: ActivityBy;
 } & ActivityWhat;

@@ -4,7 +4,7 @@
 
 Revelio keeps a plain-words map of every user flow, the parts of the system each step runs through, and a manual QA script for each path, checked against the code after every change. It is about user flows and manual QA, not a code graph.
 
-Works with Claude Code today. Revelio was called Fledgy until 0.3.0: `npx revelio-ai init` moves a Fledgy install over.
+Works with local Codex and Claude Code. Revelio was called Fledgy until 0.3.0: `npx revelio-ai init` moves a Fledgy install over.
 
 ## What it does
 
@@ -22,7 +22,7 @@ Can the agent misunderstand something? Yes. The automated checks don’t prove t
 
 ## Get started
 
-You need Node 20 or later, Claude Code, and your app in a git repo with a `package.json`.
+You need Node 20 or later, Codex or Claude Code, and your app in a git repo with a `package.json`.
 
 In the folder with your app's `package.json`, run:
 
@@ -32,9 +32,22 @@ npm init revelio
 
 or, the same thing, `npm install -D revelio-ai` then `npx revelio-ai init`. With pnpm, yarn or bun, add `revelio-ai` as a dev dependency with that tool, then run `npx revelio-ai init`.
 
-Revelio installs in your app, for the whole team: its skills in `.claude/skills/`, hooks in `.claude/settings.json` (a Stop hook that checks the knowledge base each time the agent stops, and hooks that record what the agent does, so the browser and the VS Code extension can show it live), and one line in `CLAUDE.md`. Commit them. Commit the `knowledge-base/` it writes too, with the code it describes.
+Revelio installs both integrations at the root of your app. Commit the files listed by `init`, along with the `knowledge-base/` they describe.
 
-It then offers to open Claude Code and start mapping. Otherwise, open Claude Code at the repo's root and type `/map-the-app`, or just say *Map the app*. Revelio reads your code, proposes the Areas of your app for you to correct, then writes their Flows with you, one Area at a time, over several sessions.
+| Agent | Skills | Hooks | Project instructions |
+|---|---|---|---|
+| Codex | `.agents/skills/` links to the shared skills | `.codex/hooks.json` | `AGENTS.md` |
+| Claude Code | `.claude/skills/` contains the shared skills | `.claude/settings.json` | `CLAUDE.md` |
+
+Open a fresh session at the repo root. **In Codex, trust the project, open `/hooks` and review and trust Revelio’s hooks.** Codex asks for review again when a hook definition changes. [Codex hook trust](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
+
+| What you want to do | Codex | Claude Code |
+|---|---|---|
+| Start or resume mapping | `$map-the-app` | `/map-the-app` |
+| Write a named Flow | `$write-a-flow Share the list` | `/write-a-flow Share the list` |
+| Update the Knowledge base after changing code | `$maintain-knowledge-base` | `/maintain-knowledge-base` |
+
+You can also ask either agent in plain words. The first mapping session proposes Areas for you to correct. Both agents use the same Mapping record, so either can continue where the other stopped. After code changes, the project instructions call for maintenance. At the end of a turn the Stop hook checks the Knowledge base, saves a Knowledge base version and requests one repair if the Deterministic Check fails.
 
 To read what it writes, run:
 
@@ -42,7 +55,7 @@ To read what it writes, run:
 npx revelio-ai view
 ```
 
-The browser and VS Code share the Overview, Changes, Flow and Part search, and Check by hand. Open an Anchor to read its source, or a commit to read its diff. Agent actions give you a prompt to copy or open in Claude Code. Both views read and record the same QA Results on your computer.
+The browser and VS Code share the Overview, Changes, Flow and Part search, and Check by hand. Open an Anchor to read its source, or a commit to read its diff. The browser can open a draft in Codex or Claude Code, or copy it to the clipboard. In VS Code, Revelio can open the Codex sidebar with the prompt on your clipboard. Both views read and record the same QA Results on your computer.
 
 Run each command in the folder with your app's `package.json`:
 
@@ -57,7 +70,6 @@ Run each command in the folder with your app's `package.json`:
 
 ## Not yet
 
-- Claude Code only.
 - Apps with a `package.json`, on macOS or Linux. An app without one, Python only for example, gets one with `npm init -y` at its root. Windows is untested.
 - Code references into TypeScript, JavaScript and Python only.
 - One person per machine: QA results are not shared.

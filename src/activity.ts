@@ -4,7 +4,7 @@
 // `terminal.jsonl`. It is outside the app, so nothing of it is committed.
 import fs from "node:fs";
 import path from "node:path";
-import type { ActivityBy, ActivityEvent, ActivityWhat } from "./activity-event.js";
+import type { ActivityEvent, ActivityWhat } from "./activity-event.js";
 import { appDataDirectory } from "./qa-results.js";
 
 export type { ActivityEvent };
@@ -23,10 +23,10 @@ export function activityFolder(repoRoot: string, home: string): string | undefin
   return directory && path.join(directory, "activity");
 }
 
-export type NewActivity = { by: ActivityBy; session?: string } & ActivityWhat;
+export type NewActivity = Pick<ActivityEvent, "by" | "session" | "agent"> & ActivityWhat;
 
 // Appends one event. It never throws: recording what happened must never change what happens.
-export function recordActivity(repoRoot: string, home: string, activity: NewActivity, now = new Date()): void {
+export function recordActivity(repoRoot: string, home: string, activity: NewActivity, now = new Date()): boolean | undefined {
   try {
     const folder = activityFolder(repoRoot, home);
     if (!folder) return;
@@ -35,8 +35,9 @@ export function recordActivity(repoRoot: string, home: string, activity: NewActi
     fs.mkdirSync(folder, { recursive: true });
     dropOld(folder, now.getTime());
     fs.appendFileSync(path.join(folder, fileOf(session)), JSON.stringify(event) + "\n");
+    return true;
   } catch {
-    // Nothing to do: the Overview only shows less.
+    return false;
   }
 }
 
@@ -80,11 +81,44 @@ export function readActivity(folder: string, checkout: string): ActivityEvent[] 
   return events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
 
-// Who runs a Revelio command: Claude Code sets these in the commands its Bash tool runs, and not
-// in a terminal the Builder opened.
-export function whoRuns(env: NodeJS.ProcessEnv): { by: ActivityBy; session?: string } {
+// Associate a command with the agent that launched its shell.
+export function whoRuns(env: NodeJS.ProcessEnv): Pick<ActivityEvent, "by" | "session" | "agent"> {
+  if (env.CODEX_THREAD_ID && !env.CLAUDE_CODE_CHILD_SESSION) {
+    return { by: "agent", session: env.CODEX_THREAD_ID, agent: "codex" };
+  }
   const session = env.CLAUDE_CODE_SESSION_ID;
   return env.CLAUDE_CODE_CHILD_SESSION ? { by: "agent", ...(session && { session }) } : { by: "terminal" };
+}
+
+type CommandActivity = Extract<ActivityWhat, { event: "progress" | "check" }>;
+const reportPrefix = "Revelio activity ";
+
+// A Codex shell may have a read-only home directory. In that case report the
+// same event in its output for the reviewed PostToolUse hook to record.
+export function recordCommandActivity(root: string, home: string, env: NodeJS.ProcessEnv, what: CommandActivity): void {
+  const who = whoRuns(env);
+  if (recordActivity(root, home, { ...who, ...what }) === false && who.agent === "codex") {
+    console.log(reportPrefix + JSON.stringify(what));
+  }
+}
+
+function reportedActivity(command: string, response: unknown): CommandActivity | undefined {
+  if (typeof response !== "string" || !/\brevelio(?:-ai)?["']?\s+(?:progress|check)\b/.test(command)) return;
+  const line = response.split("\n").find(line => line.startsWith(reportPrefix));
+  if (!line) return;
+  try {
+    const report = JSON.parse(line.slice(reportPrefix.length));
+    if (report?.event === "progress") {
+      const area = typeof report.area === "string" && report.area;
+      const flow = typeof report.flow === "string" && report.flow;
+      if (area || flow) return { event: "progress", ...(area && { area }), ...(flow && { flow }) };
+    }
+    if (report?.event === "check" && Number.isSafeInteger(report.problems) && report.problems >= 0) {
+      return { event: "check", problems: report.problems, passed: report.problems === 0 };
+    }
+  } catch {
+    // Unrelated output is never recorded.
+  }
 }
 
 type HookInput = {
@@ -94,8 +128,10 @@ type HookInput = {
   command_name?: unknown;
   command_args?: unknown;
   tool_name?: unknown;
-  tool_input?: { file_path?: unknown; skill?: unknown };
+  cwd?: unknown;
+  tool_input?: { file_path?: unknown; skill?: unknown; command?: unknown };
   notification_type?: unknown;
+  tool_response?: unknown;
 };
 
 // What one Claude Code hook's input says happened, keeping only what an event may hold, or
@@ -137,6 +173,50 @@ function whatHappened(input: HookInput, roots: string[]): ActivityWhat | undefin
       return { event: "ended" };
     default:
       return undefined;
+  }
+}
+
+// Codex names shell commands Bash and sends file edits as one patch, possibly
+// touching several files. Keep only repo-relative paths and Revelio skill names.
+export function codexHookEvents(raw: unknown, roots: string[]): NewActivity[] {
+  if (!raw || typeof raw !== "object") return [];
+  const input = raw as HookInput;
+  const who = { by: "agent", agent: "codex", ...(typeof input.session_id === "string" && { session: input.session_id }) } as const;
+  switch (input.hook_event_name) {
+    case "UserPromptSubmit": {
+      const prompt = typeof input.prompt === "string" ? input.prompt.trim() : "";
+      const typed = /^\$([\w-]+)(?:\s+([\s\S]*))?$/.exec(prompt)
+        ?? /^\[\$([\w-]+)\]\([^)]+\)(?:\s+([\s\S]*))?$/.exec(prompt);
+      return [{ ...who, event: "prompt", ...skillWith(typed?.[1], typed?.[2]) }];
+    }
+    case "PermissionRequest": return [{ ...who, event: "waiting", for: "permission_prompt" }];
+    case "Interrupt": return [{ ...who, event: "stopped" }];
+    case "SessionEnd": return [{ ...who, event: "ended" }];
+    case "PostToolUse": {
+      const command = input.tool_input?.command;
+      const cwd = input.cwd;
+      if (typeof command !== "string" || typeof cwd !== "string" || !path.isAbsolute(cwd)) return [];
+      if (input.tool_name === "apply_patch") {
+        const files = new Set<string>();
+        for (const line of command.matchAll(/^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/gm)) {
+          const file = fromRoot(path.resolve(cwd, line[1]!.trim()), roots);
+          if (file) files.add(file);
+        }
+        return Array.from(files, file => ({ ...who, event: "wrote", file }));
+      }
+      if (input.tool_name !== "Bash") return [];
+      const report = reportedActivity(command, input.tool_response);
+      if (report) return [{ ...who, ...report }];
+      // Only a simple, unambiguous file read. Never store arbitrary shell arguments.
+      const cat = /^cat (?:-- )?([\w./-]+)$/.exec(command.trim());
+      const file = cat && fromRoot(path.resolve(cwd, cat[1]!), roots);
+      if (file && fs.existsSync(path.join(roots[0]!, file))) {
+        const skill = revelioSkill(/^\.(?:agents|claude)\/skills\/([^/]+)\/SKILL\.md$/.exec(file)?.[1]);
+        return skill ? [{ ...who, event: "skill", skill }] : [{ ...who, event: "read", file }];
+      }
+      return [{ ...who, event: "tool" }];
+    }
+    default: return [];
   }
 }
 

@@ -2,13 +2,13 @@ import { expect, test } from "vitest";
 import { type FirstRun, offerToMap } from "./first-run.js";
 
 const next =
-  "Next: open Claude Code here and type /map-the-app\n" +
+  "Next: open Codex here and type $map-the-app, or use /map-the-app in Claude Code.\n" +
   "Then: npx revelio-ai view, to read what it writes.   Guide: https://github.com/AlexandreDeMoura/revelio/tree/main/docs";
 
 // A Builder who just ran init in a terminal, with Claude Code installed and
 // nothing mapped yet, answering the question with `answer`.
-function builder(answer: string | undefined, situation: Partial<Pick<FirstRun, "claudeOnPath" | "mapped">> = {}) {
-  const seen = { asked: [] as string[], printed: [] as string[], claudeOpened: 0 };
+function builder(answer: string | undefined, situation: Partial<Pick<FirstRun, "claudeOnPath" | "codexOnPath" | "mapped">> = {}) {
+  const seen = { asked: [] as string[], printed: [] as string[], claudeOpened: 0, codexOpened: 0 };
   const run: FirstRun = {
     where: "here",
     view: "npx revelio-ai view",
@@ -21,6 +21,8 @@ function builder(answer: string | undefined, situation: Partial<Pick<FirstRun, "
           },
     claudeOnPath: true,
     mapped: false,
+    codexOnPath: false,
+    openCodex: () => seen.codexOpened++,
     print: (text) => seen.printed.push(text),
     openClaude: () => seen.claudeOpened++,
     ...situation,
@@ -57,5 +59,15 @@ test("nothing is asked when there is no terminal, no Claude Code, or a knowledge
     expect(seen.asked).toEqual([]);
     expect(seen.claudeOpened).toBe(0);
     expect(seen.printed).toEqual([`\n${next}`]);
+  }
+});
+
+test("offers Codex when installed alone and lets the Builder choose it when both agents are installed", async () => {
+  for (const [claudeOnPath, answer] of [[false, ""], [true, "codex"]] as const) {
+    const { run, seen } = builder(answer, { claudeOnPath, codexOnPath: true });
+    await offerToMap(run);
+    expect(seen.asked[0]).toContain("Codex");
+    expect(seen.codexOpened).toBe(1);
+    expect(seen.claudeOpened).toBe(0);
   }
 });

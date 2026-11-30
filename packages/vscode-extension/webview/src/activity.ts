@@ -46,15 +46,19 @@ export function activityWords(kb: KnowledgeBase, mapping: MappingRecord | null):
 export function eventText(event: ActivityEvent, words: ActivityWords): string {
   const flow = (id: string) => `the Flow “${words.flowName(id) ?? id}”`;
   switch (event.event) {
-    case "prompt":
-      if (event.skill === "map-the-app") return "The agent started mapping with /map-the-app";
-      if (event.skill === "write-a-flow") return "The agent started writing a Flow with /write-a-flow";
-      if (event.skill) return `The agent started /${event.skill}`;
+    case "prompt": {
+      const prefix = event.agent === "codex" ? "$" : "/";
+      if (event.skill === "map-the-app") return `The agent started mapping with ${prefix}map-the-app`;
+      if (event.skill === "write-a-flow") return `The agent started writing a Flow with ${prefix}write-a-flow`;
+      if (event.skill) return `The agent started ${prefix}${event.skill}`;
       return "The agent is working on your prompt";
+    }
     case "skill":
       if (event.skill === "map-the-app") return "The agent started mapping";
       if (event.skill === "write-a-flow") return "The agent started writing a Flow";
       return "The agent started bringing the knowledge base up to date";
+    case "tool":
+      return "The agent is working in the terminal";
     case "read": {
       const area = event.file && words.areaOf(event.file);
       return area ? `Reading the code behind ${area}` : event.file ? `Reading ${event.file}` : "Reading the code";
@@ -116,7 +120,7 @@ export function activityHappenings(events: readonly ActivityEvent[], since: numb
 }
 
 function shown(event: ActivityEvent): boolean {
-  if (event.event === "wrote") return false;
+  if (event.event === "wrote" || event.event === "tool") return false;
   if (event.event === "prompt") return event.skill !== undefined;
   if (event.event === "waiting") return event.for !== "idle_prompt";
   return true;

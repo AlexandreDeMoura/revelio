@@ -19,6 +19,12 @@ anchors:
   - label: The Stop hook that checks the knowledge base when the agent stops, the hooks that record what the agent does, and the rule for the skills' progress
     at: src/init.ts#withRevelio
     side: backend
+  - label: The shared skills linked into .agents/skills/ for Codex
+    at: src/init.ts#codexSkillLinks
+    side: backend
+  - label: The Codex Stop and activity hooks
+    at: src/init.ts#withCodexHooks
+    side: backend
   - label: The line that tells the agent to keep the knowledge base true
     at: src/init.ts#writeInstruction
     side: backend

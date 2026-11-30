@@ -16,7 +16,7 @@ Pilot: waiting for the Builder
 
 ## Entry points
 
-An Entry point is a page, an endpoint, a scheduled job or an incoming event: a place where someone or something outside the app starts something in it. Revelio is a command-line tool with Claude Code skills, so its Entry points also include commands, skills and maintainer scripts. It has no scheduled job.
+An Entry point is a page, an endpoint, a scheduled job or an incoming event: a place where someone or something outside the app starts something in it. Revelio is a command-line tool with Codex and Claude Code skills, so its Entry points also include commands, skills and maintainer scripts. It has no scheduled job.
 
 | Kind | Entry point | In | Area | Belongs to |
 |---|---|---|---|---|
@@ -28,7 +28,7 @@ An Entry point is a page, an endpoint, a scheduled job or an incoming event: a p
 | skill | /map-the-app | skills/map-the-app/SKILL.md | Mapping | not looked at yet |
 | skill | write-a-flow | skills/write-a-flow/SKILL.md | Mapping | Flow to write: write-a-flow; the rest not looked at yet (also used by Keeping it true when a code change is a whole new Flow: settle when Mapping is gone into) |
 | skill | maintain-knowledge-base | skills/maintain-knowledge-base/SKILL.md | Keeping it true | not looked at yet |
-| event | Claude Code's Stop event, through revelio stop-hook | src/cli.ts | Keeping it true | not looked at yet |
+| event | Codex or Claude Code Stop event, through revelio stop-hook | src/cli.ts | Keeping it true | not looked at yet |
 | page | / (the Overview) | packages/vscode-extension/webview/src/app.tsx | Web view | Flow: open-the-web-view, Flow to write: search-the-knowledge-base, Flow to write: open-a-flow-to-write, Flow: switch-the-theme |
 | page | /?page=changes (the Changes) | packages/vscode-extension/webview/src/app.tsx | Web view | Flow to write: see-what-changed |
 | page | /?flow=<id> (a Flow's page, tabs "Read the Flow" and "Check by hand") | packages/vscode-extension/webview/src/app.tsx | Web view | Flow: read-a-flow, Flow: see-where-a-part-lives-in-the-code (its "Check by hand" tab is where Manual QA's Flows start: they are listed when Manual QA is gone into) |

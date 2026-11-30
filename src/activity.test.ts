@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
-import { activityFolder, hookEvent, readActivity, recordActivity, whoRuns } from "./activity.js";
+import { activityFolder, codexHookEvents, hookEvent, readActivity, recordActivity, whoRuns } from "./activity.js";
 import { commitAll, hostRepo, knowledgeBase } from "./testing/host-repo.js";
 
 const cli = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
@@ -163,7 +163,7 @@ test("revelio check records its result, and who ran it", () => {
   });
   commitAll(root, "the app");
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "revelio-home-"));
-  const env = { ...process.env, HOME: home, CLAUDE_CODE_CHILD_SESSION: "", CLAUDE_CODE_SESSION_ID: "" };
+  const env = { ...process.env, HOME: home, CLAUDE_CODE_CHILD_SESSION: "", CLAUDE_CODE_SESSION_ID: "", CODEX_THREAD_ID: "" };
 
   spawnSync("node", [cli, "check"], { cwd: root, encoding: "utf8", env });
   spawnSync("node", [cli, "check"], { cwd: root, encoding: "utf8", env: { ...env, CLAUDE_CODE_CHILD_SESSION: "1", CLAUDE_CODE_SESSION_ID: session } });
@@ -188,5 +188,40 @@ test("revelio progress records the Area or the Flow a skill works on, and prints
   expect(readActivity(activityFolder(root, home)!, fs.realpathSync(root))).toMatchObject([
     { by: "agent", session, event: "progress", area: "Meal plan" },
     { by: "agent", session, event: "progress", flow: "plan-meals" },
+  ]);
+});
+
+test("Codex skill mentions from the composer keep the skill and its arguments", () => {
+  const [event] = codexHookEvents(input({
+    hook_event_name: "UserPromptSubmit",
+    prompt: "[$map-the-app](/my%20app/.agents/skills/map-the-app/SKILL.md) Write the Flow to write “Plan meals”.",
+  }), [checkout]);
+  expect(event).toEqual({ by: "agent", agent: "codex", session, event: "prompt", skill: "map-the-app", args: "Write the Flow to write “Plan meals”." });
+});
+
+test("Codex shell activity keeps only the path of a simple file read, and patch activity handles moves and multiple files", () => {
+  const { root } = app();
+  const tool = (name: string, command: string) => codexHookEvents(input({
+    hook_event_name: "PostToolUse", cwd: root, tool_name: name, tool_input: { command },
+  }), [root]);
+  expect(tool("Bash", "cat README.md")).toMatchObject([{ event: "read", file: "README.md" }]);
+  expect(tool("Bash", "echo secret")).toEqual([{ by: "agent", agent: "codex", session, event: "tool" }]);
+  const edits = tool("apply_patch", "*** Begin Patch\n*** Update File: old.ts\n*** Move to: new.ts\n*** Delete File: ../outside.ts\n*** End Patch");
+  expect(edits).toMatchObject([{ event: "wrote", file: "old.ts" }, { event: "wrote", file: "new.ts" }]);
+});
+
+test("the reviewed Codex hook records progress when the shell cannot write the personal activity folder", () => {
+  const { root, home } = app();
+  const cliEnv = { ...process.env, HOME: path.join(root, "README.md"), CODEX_THREAD_ID: session, CLAUDE_CODE_CHILD_SESSION: "" };
+  const progress = spawnSync("node", [cli, "progress", "--area", "Meal plan"], { cwd: root, encoding: "utf8", env: cliEnv });
+  expect(progress.status).toBe(0);
+  const tool = { session_id: session, cwd: root, hook_event_name: "PostToolUse", tool_name: "Bash",
+    tool_input: { command: 'npx revelio-ai progress --area "Meal plan"' }, tool_response: progress.stdout };
+  const hook = spawnSync("node", [cli, "activity", "--codex"], {
+    cwd: root, encoding: "utf8", input: JSON.stringify(tool), env: { ...process.env, HOME: home },
+  });
+  expect(hook.status).toBe(0);
+  expect(readActivity(activityFolder(root, home)!, fs.realpathSync(root))).toMatchObject([
+    { by: "agent", agent: "codex", session, event: "progress", area: "Meal plan" },
   ]);
 });

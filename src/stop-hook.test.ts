@@ -5,7 +5,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import { activityFolder, readActivity } from "./activity.js";
-import { commitAll, hostRepo, knowledgeBase } from "./testing/host-repo.js";
+import { historyStore, knowledgeBaseVersions } from "./history.js";
+import { commitAll, git, hostRepo, knowledgeBase } from "./testing/host-repo.js";
 
 const cli = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
 
@@ -111,3 +112,41 @@ test("the Stop hook records no stop when it sends the agent back", () => {
 
   expect(events).toMatchObject([{ session: "s1", by: "stop-hook", event: "check", passed: false, problems: 1 }]);
 });
+
+test("the installed Codex Stop command runs from a subfolder, continues a broken turn once, and records the same session as progress", () => {
+  const root = hostRepo({
+    ...broken,
+    "web/node_modules/revelio-ai/package.json": "{}",
+    "web/node_modules/.bin/revelio": '#!/bin/sh\nexec node "$REVELIO_CLI" "$@"\n',
+  });
+  fs.chmodSync(path.join(root, "web/node_modules/.bin/revelio"), 0o755);
+  commitAll(root, "the app");
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "revelio-home-"));
+  const cwd = path.join(root, "web");
+  const env = { ...process.env, HOME: home, REVELIO_CLI: cli, CODEX_THREAD_ID: "thread-1", CLAUDE_CODE_CHILD_SESSION: "" };
+  expect(spawnSync("node", [cli, "init"], { cwd, env }).status).toBe(0);
+  const { hooks } = JSON.parse(fs.readFileSync(path.join(root, ".codex/hooks.json"), "utf8"));
+  const invoke = (name: string, fields: Record<string, unknown>) => {
+    const run = spawnSync("sh", ["-c", hooks[name][0].hooks[0].command], {
+      cwd, env, encoding: "utf8", input: JSON.stringify({ cwd, session_id: "thread-1", hook_event_name: name, ...fields }),
+    });
+    expect([run.status, run.stderr]).toEqual([0, ""]);
+    return run.stdout.trim() ? JSON.parse(run.stdout) : undefined;
+  };
+  const appCommit = git(root, "rev-parse", "HEAD");
+  invoke("UserPromptSubmit", { prompt: "$map-the-app" });
+  spawnSync("node", [cli, "progress", "--area", "Chat"], { cwd, env });
+  invoke("PermissionRequest", { tool_name: "Bash" });
+  invoke("PostToolUse", { tool_name: "apply_patch", tool_input: { command: "*** Begin Patch\n*** Add File: a.ts\n+secret\n*** End Patch" } });
+  expect(invoke("Stop", { stop_hook_active: false })).toMatchObject({ decision: "block" });
+  expect(invoke("Stop", { stop_hook_active: true }).systemMessage).toContain("symbol gone");
+  fs.writeFileSync(path.join(root, "web/src/tool-step.tsx"), resolving["web/src/tool-step.tsx"]);
+  expect(invoke("Stop", { stop_hook_active: false })).toEqual({});
+  const events = readActivity(activityFolder(root, home)!, fs.realpathSync(root));
+  expect(events.every(e => e.session === "thread-1" && e.agent === "codex")).toBe(true);
+  expect(events.map(e => e.event)).toEqual(["prompt", "progress", "waiting", "wrote", "check", "check", "stopped", "check", "stopped"]);
+  expect(events[0]).toMatchObject({ skill: "map-the-app" });
+  expect(events[3]).toMatchObject({ file: "web/a.ts" });
+  expect(JSON.stringify(events)).not.toContain("secret");
+  expect(knowledgeBaseVersions(root, historyStore(root, home)).some(version => version.appCommit === appCommit)).toBe(true);
+}, 20_000);

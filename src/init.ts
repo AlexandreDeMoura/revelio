@@ -51,7 +51,7 @@ export type Installed = {
   fledgyPackageIn: string | undefined;
 };
 
-// Installs Revelio in the app: into the host's `.claude/` and `CLAUDE.md`, at
+// Installs both agents’ skills, instructions and hooks in the app, at
 // the git root, for the team to commit with the knowledge base. `from` is the
 // folder the command was run in, and `home` the Builder's home folder. It
 // takes a private install over, and stops hiding `knowledge-base/` so that it
@@ -60,6 +60,12 @@ export type Installed = {
 export function init(repoRoot: string, from: string, home: string): Installed {
   const installedIn = path.relative(repoRoot, folderWithThePackage(repoRoot, from));
   const settings = readSettings(repoRoot, ".claude/settings.json");
+  const codex = readSettings(repoRoot, ".codex/hooks.json");
+  const links = codexSkillLinks(repoRoot);
+  for (const link of links) {
+    if (link.exists && !link.ours) throw new Error(`A Codex skill already exists at ${link.file}. Nothing was written.`);
+  }
+  const codexHooks = withCodexHooks(codex.content, installedIn);
   // The local exclude is shared by every checkout of the repo: it cannot stop
   // hiding the knowledge base here and keep hiding another private install.
   const [other] = [...otherPrivateInstalls(repoRoot), ...otherCheckoutsWith(repoRoot, fledgy.folder)];
@@ -73,11 +79,18 @@ export function init(repoRoot: string, from: string, home: string): Installed {
   const left = leaveFledgy(repoRoot, home);
   const privateRemoved = removePrivate(repoRoot, { keepHidden: false }).had;
   copySkills(repoRoot);
+  fs.mkdirSync(path.join(repoRoot, ".agents/skills"), { recursive: true });
+  for (const link of links) {
+    if (!link.exists) fs.symlinkSync(link.target, link.file, "dir");
+  }
+  writeSettings(codex, codexHooks);
   writeSettings(settings, withRevelio(settings.content, installedIn));
   const where = installedIn ? `in \`${posix(installedIn)}/\`` : "at the repo root";
-  writeInstruction(repoRoot, "CLAUDE.md", instruction(`\`npx ${packageName} check\` ${where}`));
+  for (const name of ["CLAUDE.md", "AGENTS.md"]) {
+    writeInstruction(repoRoot, name, instruction(`\`npx ${packageName} check\` ${where}`));
+  }
   return {
-    wrote: [".claude/skills/", ".claude/settings.json", "CLAUDE.md"],
+    wrote: [".claude/skills/", ".claude/settings.json", "CLAUDE.md", ".agents/skills/", ".codex/hooks.json", "AGENTS.md"],
     installedIn,
     privateRemoved,
     fromFledgy: left.folder || left.command,
@@ -104,7 +117,14 @@ export type Uninstalled = {
 // home folder.
 export function uninstall(repoRoot: string, from: string, home: string): Uninstalled {
   const settings = readSettings(repoRoot, ".claude/settings.json");
+  const codex = readSettings(repoRoot, ".codex/hooks.json");
+  const cleaned = withCodexHooks(codex.content, undefined);
   const removed: string[] = [];
+  const links = codexSkillLinks(repoRoot).filter(link => link.ours);
+  for (const link of links) fs.unlinkSync(link.file);
+  if (links.length) removed.push(".agents/skills/");
+  if (writeSettings(codex, cleaned)) removed.push(".codex/hooks.json");
+  if (removeInstruction(repoRoot, "AGENTS.md")) removed.push("AGENTS.md");
   if (removeSkills(repoRoot)) removed.push(".claude/skills/");
   const left = leaveFledgy(repoRoot, home);
   if (left.folder) removed.push(`${fledgy.folder}/`);
@@ -115,7 +135,7 @@ export function uninstall(repoRoot: string, from: string, home: string): Uninsta
   if (writeSettings(settings, withRevelio(settings.content, undefined))) removed.push(".claude/settings.json");
   if (removeInstruction(repoRoot, "CLAUDE.md")) removed.push("CLAUDE.md");
   // A folder left empty is one the install made.
-  for (const folder of [".claude/skills", ".claude"]) {
+  for (const folder of [".claude/skills", ".claude", ".agents/skills", ".agents", ".codex"]) {
     const full = path.join(repoRoot, folder);
     if (fs.existsSync(full) && fs.readdirSync(full).length === 0) fs.rmdirSync(full);
   }
@@ -211,6 +231,17 @@ function copySkills(repoRoot: string) {
   }
 }
 
+// Codex follows skill directory symlinks. A relative link travels with the checkout
+// and keeps every reference in the three installed skills in sync across agents.
+function codexSkillLinks(repoRoot: string) {
+  return fs.readdirSync(skills).map(skill => {
+    const file = path.join(repoRoot, ".agents", "skills", skill);
+    const target = path.join("..", "..", ".claude", "skills", skill);
+    const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+    return { file, target, exists: !!stat, ours: stat?.isSymbolicLink() && fs.readlinkSync(file) === target };
+  });
+}
+
 function removeSkills(repoRoot: string): boolean {
   let removed = false;
   for (const skill of fs.readdirSync(skills)) {
@@ -229,11 +260,20 @@ type SettingsFile = { file: string; before: string | undefined; content: Setting
 function readSettings(repoRoot: string, name: string): SettingsFile {
   const file = path.join(repoRoot, name);
   const before = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : undefined;
+  let content: Settings;
   try {
-    return { file, before, content: JSON.parse(before ?? "{}") as Settings };
+    content = JSON.parse(before ?? "{}") as Settings;
   } catch (error) {
     throw new Error(`${name} is not valid JSON and was left as it is: ${(error as Error).message}`);
   }
+  if (!isRecord(content) || (content.hooks !== undefined && !isRecord(content.hooks))) {
+    throw new Error(`${name} must contain a JSON object with hooks grouped by event. It was left as it is.`);
+  }
+  return { file, before, content };
+}
+
+function isRecord(value: unknown): boolean {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 // Writes the settings when they changed, keeping the file's indentation. A
@@ -272,11 +312,39 @@ const isOurActivity = (hook: Hook) => hook.command?.includes(`${command}" activi
 // Lets the skills say which Area or Flow they work on without asking the Builder each time.
 const progressRule = `Bash(npx ${packageName} progress *)`;
 
+// Both hosts run hook commands from the session directory, which can be below the package.
+function hookBinary(installedIn: string): string {
+  const relative = path.posix.join(posix(installedIn), "node_modules", ".bin", command);
+  const escaped = relative.replace(/["`$\\]/g, "\\$&");
+  return `"$(git rev-parse --show-toplevel)/${escaped}"`;
+}
+
+function withCodexHooks(settings: Settings, installedIn: string | undefined): Settings {
+  const binary = installedIn === undefined ? undefined : hookBinary(installedIn);
+  const events: [event: string, args: string, matcher?: string][] = [
+    ["Stop", "stop-hook --codex"],
+    ["UserPromptSubmit", "activity --codex"],
+    ["PermissionRequest", "activity --codex"],
+    ["PostToolUse", "activity --codex", "^(Bash|apply_patch)$"],
+    ["Interrupt", "activity --codex"],
+    ["SessionEnd", "activity --codex"],
+  ];
+  let after = settings;
+  for (const [event, args, matcher] of events) {
+    const isInstalled = (hook: Hook) => hook.type === "command"
+      && hook.command?.startsWith('"$(git rev-parse --show-toplevel)/') === true
+      && hook.command.endsWith(`/node_modules/.bin/revelio" ${args}`);
+    const hook = binary === undefined ? undefined : { type: "command", command: `${binary} ${args}` };
+    after = withHook(after, event, isInstalled, hook, matcher);
+  }
+  return after;
+}
+
 // The settings with Revelio's hooks and rule pointing at the package installed in `installedIn`
 // (from the git root), or without them when `installedIn` is undefined. The hooks find the
 // binary through git, so they run whatever folder the session is in.
 function withRevelio(settings: Settings, installedIn: string | undefined): Settings {
-  const binary = installedIn === undefined ? undefined : `"$(git rev-parse --show-toplevel)/${path.posix.join(posix(installedIn), "node_modules", ".bin", command)}"`;
+  const binary = installedIn === undefined ? undefined : hookBinary(installedIn);
   let after = withHook(settings, "Stop", isOurs, binary === undefined ? undefined : { type: "command", command: `${binary} stop-hook` });
   for (const [event, matcher] of activityHooks) {
     const hook = binary === undefined ? undefined : { type: "command", command: `${binary} activity 2>/dev/null || true`, async: true };

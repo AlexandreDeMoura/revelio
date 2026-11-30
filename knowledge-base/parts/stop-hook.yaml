@@ -4,6 +4,6 @@ anchors:
   - label: What the hook answers when the agent stops
     at: src/stop-hook.ts#stopHook
     side: backend
-  - label: The command the hook runs, which gives Claude Code the answer
+  - label: The command the hook runs, which gives the agent the answer
     at: src/cli.ts#answerStop
     side: backend

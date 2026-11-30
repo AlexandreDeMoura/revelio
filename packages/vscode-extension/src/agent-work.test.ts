@@ -80,3 +80,10 @@ describe("wantsPoll", () => {
     expect(wantsPoll([], soon)).toBe(false);
   });
 });
+
+it("keeps Codex mapping visible during a Claude session poll and stops it on interrupt", () => {
+  const codex = mapping.map(e => ({ ...e, agent: "codex" as const }));
+  expect(agentWork(codex, {}, soon)).toMatchObject({ mapping: true });
+  expect(wantsPoll(codex, soon)).toBe(false);
+  expect(agentWork([...codex, { ...event(10, { event: "stopped" }), agent: "codex" }], {}, soon)).toBeUndefined();
+});

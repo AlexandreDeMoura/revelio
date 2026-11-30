@@ -5,6 +5,7 @@ import nodePath from "node:path";
 import * as vscode from "vscode";
 import { anchorTarget, definitionOffset } from "./anchor-target";
 import { commitChanges, fileAt } from "../../../src/view/commit-changes.js";
+import { codexPrompt } from "../../../src/view/agent-prompt.js";
 import { packageFolder } from "./package-folder";
 
 // Opens beside the view the place `at` names, at its symbol when it names one.
@@ -105,10 +106,28 @@ export function openTerminal(appRoot: string | undefined, command?: string): voi
 
 export const claudeCode = "anthropic.claude-code";
 
-// Fills Claude Code's prompt with the question, for the Builder to finish and send. Without
-// Claude Code, the question goes to the clipboard, to paste to whichever agent they use.
+// Claude Code accepts a draft in its URI. Codex opens its sidebar and the Builder
+// pastes the draft. Copy before offering a choice so dismissing it keeps the draft.
 export async function askAgent(prompt: string): Promise<void> {
-  if (vscode.extensions.getExtension(claudeCode)) {
+  const claude = vscode.extensions.getExtension(claudeCode);
+  const codex = vscode.extensions.getExtension("openai.chatgpt");
+  if (codex) {
+    await vscode.env.clipboard.writeText(codexPrompt(prompt));
+    const choice = claude ? await vscode.window.showInformationMessage(
+      "Revelio copied the prompt. Where would you like to open it?", "Codex", "Claude Code",
+    ) : "Codex";
+    if (!choice) return;
+    if (choice === "Codex") {
+      try {
+        await vscode.commands.executeCommand("chatgpt.openSidebar");
+      } catch {
+        // The clipboard also works with the Codex CLI or desktop app.
+      }
+      void vscode.window.showInformationMessage("Paste the Revelio prompt into Codex and send it.");
+      return;
+    }
+  }
+  if (claude) {
     const opened = await vscode.env.openExternal(
       vscode.Uri.from({
         scheme: vscode.env.uriScheme,
@@ -119,7 +138,7 @@ export async function askAgent(prompt: string): Promise<void> {
     );
     if (opened) return;
   }
-  await vscode.env.clipboard.writeText(prompt);
+  await vscode.env.clipboard.writeText(codexPrompt(prompt));
   void vscode.window.showInformationMessage("Revelio copied the question. Paste it to your agent, finish it and send it.");
 }
 

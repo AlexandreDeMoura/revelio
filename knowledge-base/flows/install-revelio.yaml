@@ -3,44 +3,44 @@ area: setup
 actor: builder
 goal: Have Revelio in an app, ready to map it, with the knowledge base it writes committed with the code for the whole team.
 trigger: The Builder runs npx revelio-ai init in the folder whose package.json has revelio-ai.
-outcome: Revelio is installed, what it added waits to be committed, and Claude Code is open at the repo's root, starting to map the app.
+outcome: Revelio is installed, what it added waits to be committed, and the selected agent is open at the repo's root, starting to map the app.
 preconditions:
   - The app is in a git repo.
-  - Node 20 or later and Claude Code are installed on the Builder's computer.
+  - Node 20 or later and either Codex or Claude Code are installed on the Builder's computer.
   - The app has revelio-ai in its package.json, added with npm install -D revelio-ai.
 steps:
   - id: run
     does: Runs npx revelio-ai init in a terminal, in the folder whose package.json has revelio-ai, or in a folder inside it.
-    sees: 'The terminal prints "Revelio is installed in this app: commit what it added, and knowledge-base/ with the code once it is written." and, under it, ".claude/skills/  .claude/settings.json  CLAUDE.md".'
-    system: Finds the app's copy of Revelio, copies its skills into .claude/skills/ at the repo's root, adds to .claude/settings.json a Stop hook that runs that copy to check the knowledge base each time the agent stops, hooks that record what the agent does for the Revelio view in VS Code, and a rule that lets the skills say which Area or Flow they work on, and adds a line to CLAUDE.md telling the agent to keep the knowledge base true and where to run the check. It hides nothing from git.
+    sees: 'The terminal prints "Revelio is installed in this app: commit what it added, and knowledge-base/ with the code once it is written." and, under it, ".claude/skills/  .claude/settings.json  CLAUDE.md  .agents/skills/  .codex/hooks.json  AGENTS.md".'
+    system: Finds the app's copy of Revelio, copies the three skills into .claude/skills/ and links them from .agents/skills/. It registers Stop and activity hooks in .claude/settings.json and .codex/hooks.json. It tells both agents where to run the check in CLAUDE.md and AGENTS.md. The terminal tells the Builder to trust the project and review the hooks in Codex.
     parts: [install]
   - id: offer
-    sees: 'The terminal asks "? Map the app now in Claude Code? (Y/n)".'
-    system: Asks only when it runs in a terminal, finds Claude Code on this computer, and finds no knowledge-base/ yet.
+    sees: 'The terminal offers to map with the installed agent. When both are available, it offers a choice of Claude Code or Codex.'
+    system: Asks only when it runs in a terminal, finds either agent on this computer, and finds no knowledge-base/ yet.
     parts: [first-run-offer]
   - id: map
-    does: Presses Enter, or types y.
-    sees: Claude Code opens in the same terminal, at the repo's root, with /map-the-app as its first message, and starts reading the app's code.
-    system: Starts a new Claude Code session at the repo's root, so the skills and the Stop hook just added are loaded.
+    does: Accepts the offer, choosing an agent when both are installed.
+    sees: The selected agent opens at the repo root with $map-the-app in Codex or /map-the-app in Claude Code.
+    system: Starts the agent at the repo root where it can discover the installed skills and hooks. Codex requires the Builder to trust the project and its hooks.
     parts: [first-run-offer]
 qa:
   setup:
     - Open a terminal at the root of an app's git repo that has a package.json, where neither Revelio nor Fledgy has been installed, and where knowledge-base/ does not exist.
     - Run npm install -D revelio-ai, or npm install -D with the path of a packed revelio-ai to try one not released yet.
-    - Check that Claude Code is installed with claude --version.
+    - Check which agents are installed with codex --version or claude --version.
   steps:
     - id: run
       do: Run npx revelio-ai init.
-      expect: 'The terminal prints "Revelio is installed in this app: commit what it added, and knowledge-base/ with the code once it is written." and ".claude/skills/  .claude/settings.json  CLAUDE.md".'
+      expect: 'The terminal prints "Revelio is installed in this app: commit what it added, and knowledge-base/ with the code once it is written." and ".claude/skills/  .claude/settings.json  CLAUDE.md  .agents/skills/  .codex/hooks.json  AGENTS.md".'
     - id: offer
       do: Read the next line.
-      expect: 'The terminal asks "? Map the app now in Claude Code? (Y/n)".'
+      expect: 'The terminal offers to map with the installed agent. When both are available, it offers a choice of Claude Code or Codex.'
     - id: map
-      do: Press Enter.
-      expect: Claude Code opens at the repo's root with /map-the-app as its first message and starts reading the code. Leave it with /exit once it has started.
+      do: Accept the offer. If both agents are installed, type codex. Review the new hooks in Codex with /hooks.
+      expect: The selected agent opens at the repo root with the mapping prompt.
     - id: committed
       do: Run git status.
-      expect: .claude/settings.json, the skills in .claude/skills/ and CLAUDE.md are listed, new or changed, and nothing named .revelio/ or CLAUDE.local.md.
+      expect: The installed skill folders and links, both hook files, CLAUDE.md and AGENTS.md are listed.
     - id: command
       do: Run npx revelio-ai check.
       expect: The terminal answers with the result of the knowledge base check.
@@ -48,13 +48,13 @@ variants:
   - id: map-later
     name: The Builder maps later
     diverges_at: offer
-    when: 'The Builder types n, or there is nothing to ask: init runs without a terminal, as when an agent runs it, Claude Code is not found, or knowledge-base/ exists already, as when init is run again to upgrade.'
+    when: 'The Builder types n, or there is nothing to ask: init runs without a terminal, as when an agent runs it, neither agent is found, or knowledge-base/ exists already, as when init is run again to upgrade.'
     outcome: Revelio is installed, and the terminal says how to start mapping and how to read what gets written.
     steps:
       - id: next
         does: Types n, when asked.
-        sees: 'The terminal prints "Next: open Claude Code here and type /map-the-app", or "at the repo root" instead of "here" when run from a folder inside the repo, then "Then: npx revelio-ai view, to read what it writes.", with "in web/" after "view" when the package is in web/, and a link to the guide.'
-        system: Prints the next steps instead of opening Claude Code.
+        sees: 'The terminal prints "Next: open Codex here and type $map-the-app, or use /map-the-app in Claude Code.", or "at the repo root" instead of "here" when run from a folder inside the repo, then "Then: npx revelio-ai view, to read what it writes.", with "in web/" after "view" when the package is in web/, and a link to the guide.'
+        system: Prints the next steps for starting either agent later.
         parts: [first-run-offer]
     qa:
       setup:
@@ -62,10 +62,10 @@ variants:
       steps:
         - id: run
           do: Run npx revelio-ai init.
-          expect: '"Revelio is installed in this app: commit what it added, and knowledge-base/ with the code once it is written.", then "? Map the app now in Claude Code? (Y/n)".'
+          expect: '"Revelio is installed in this app: commit what it added, and knowledge-base/ with the code once it is written.", then the offer to start mapping with an installed agent.'
         - id: decline
           do: Type n and press Enter.
-          expect: '"Next: open Claude Code at the repo root and type /map-the-app", then "Then: npx revelio-ai view in web/, to read what it writes." and a link to the guide. Claude Code does not open.'
+          expect: '"Next: open Codex at the repo root and type $map-the-app, or use /map-the-app in Claude Code.", then "Then: npx revelio-ai view in web/, to read what it writes." and a link to the guide. Claude Code does not open.'
         - id: again
           do: Create an empty knowledge-base/ folder at the repo's root, then run npx revelio-ai init again.
           expect: The same lines print without the question, and CLAUDE.md has one line ending in <!-- revelio -->. Remove the knowledge-base/ folder afterwards.
@@ -77,12 +77,12 @@ variants:
     steps:
       - id: run-npm-init
         does: Runs npm init revelio in a terminal, in the folder with the app's package.json, and answers y if npm asks to install create-revelio.
-        sees: 'npm says it added the package, then the terminal prints "Revelio is installed in this app: commit what it added, and knowledge-base/ with the code once it is written." and, under it, ".claude/skills/  .claude/settings.json  CLAUDE.md".'
+        sees: 'npm says it added the package, then the terminal prints "Revelio is installed in this app: commit what it added, and knowledge-base/ with the code once it is written." and, under it, ".claude/skills/  .claude/settings.json  CLAUDE.md  .agents/skills/  .codex/hooks.json  AGENTS.md".'
         system: Adds the latest revelio-ai to the app's package.json with npm, at its exact version, then runs that copy's init in the same folder, without asking a second time to download it, and ends the way it ends.
         parts: [install]
       - id: offer-after-npm-init
-        sees: 'The terminal asks "? Map the app now in Claude Code? (Y/n)".'
-        system: Asks only when it runs in a terminal, finds Claude Code on this computer, and finds no knowledge-base/ yet.
+        sees: 'The terminal offers to map with the installed agent. When both are available, it offers a choice of Claude Code or Codex.'
+        system: Asks only when it runs in a terminal, finds either agent on this computer, and finds no knowledge-base/ yet.
         parts: [first-run-offer]
     qa:
       setup:
@@ -90,10 +90,10 @@ variants:
       steps:
         - id: run
           do: Run npm init revelio, and answer y if npm asks to install create-revelio.
-          expect: 'npm asks at most once and says it added the package, then the terminal prints "Revelio is installed in this app: commit what it added, and knowledge-base/ with the code once it is written." and ".claude/skills/  .claude/settings.json  CLAUDE.md".'
+          expect: 'npm asks at most once and says it added the package, then the terminal prints "Revelio is installed in this app: commit what it added, and knowledge-base/ with the code once it is written." and ".claude/skills/  .claude/settings.json  CLAUDE.md  .agents/skills/  .codex/hooks.json  AGENTS.md".'
         - id: offer
           do: Read the next line, then type n and press Enter.
-          expect: 'The terminal asks "? Map the app now in Claude Code? (Y/n)", then prints "Next: open Claude Code here and type /map-the-app".'
+          expect: 'After you decline the mapping offer, the terminal prints "Next: open Codex here and type $map-the-app, or use /map-the-app in Claude Code.".'
         - id: pinned
           do: Open package.json.
           expect: devDependencies has revelio-ai at one exact version, with no ^ before it.
@@ -151,7 +151,7 @@ variants:
         system: Installs Revelio as on the main path, then removes the .revelio/ copy, the git revelio command, its Stop hook in .claude/settings.local.json and its line in CLAUDE.local.md, removing a file left empty, and stops hiding knowledge-base/ from git. A CLAUDE.local.md or .claude/settings.local.json with the Builder's own lines stays, still hidden from git, and so do their history and QA Results.
         parts: [install, private-install-takeover]
       - id: offer-after-private
-        sees: 'The terminal prints "Next: open Claude Code here and type /map-the-app" and "Then: npx revelio-ai view, to read what it writes.", since knowledge-base/ is there already.'
+        sees: 'The terminal prints "Next: open Codex here and type $map-the-app, or use /map-the-app in Claude Code." and "Then: npx revelio-ai view, to read what it writes.", since knowledge-base/ is there already.'
         system: Does not offer to map, since the app already has a knowledge base.
         parts: [first-run-offer]
     qa:
@@ -186,7 +186,7 @@ variants:
         system: Installs Revelio as on the main path, then removes the .fledgy/ copy and the git fledgy command, removes Fledgy's Stop hook and its line in CLAUDE.local.md, so the agent is checked once, and stops hiding what Fledgy hid, except a CLAUDE.local.md or .claude/settings.local.json with the Builder's own lines. It moves the Builder's history and QA Results from ~/.fledgy/ to ~/.revelio/, unless Revelio already has some for this repo.
         parts: [install, fledgy-takeover, private-install-takeover]
       - id: offer-after-fledgy
-        sees: 'The terminal prints "Next: open Claude Code here and type /map-the-app" and "Then: npx revelio-ai view, to read what it writes.", since knowledge-base/ is there already.'
+        sees: 'The terminal prints "Next: open Codex here and type $map-the-app, or use /map-the-app in Claude Code." and "Then: npx revelio-ai view, to read what it writes.", since knowledge-base/ is there already.'
         system: Does not offer to map, since the app already has a knowledge base.
         parts: [first-run-offer]
     qa:
@@ -230,7 +230,7 @@ variants:
   - id: in-the-way
     name: Something in the repo is in the way
     diverges_at: run
-    when: Another checkout of the repo, a linked worktree, still has a private install of Revelio or Fledgy, or .claude/settings.json cannot be read.
+    when: Another checkout of the repo, a linked worktree, still has a private install of Revelio or Fledgy, an existing Codex skill occupies a Revelio skill path, or either hook settings file cannot be read.
     outcome: Nothing is written, and the terminal says what is in the way.
     steps:
       - id: refused

@@ -48,8 +48,9 @@ test("init on a repo with no .claude/ installs the skills, the hooks and the CLA
   expect(read(root, "CLAUDE.md")).toContain("run `npx revelio-ai check` in `web/`");
   expect(run.stdout).toBe(
     "Revelio is installed in this app: commit what it added, and knowledge-base/ with the code once it is written.\n" +
-      "  .claude/skills/  .claude/settings.json  CLAUDE.md\n\n" +
-      "Next: open Claude Code at the repo root and type /map-the-app\n" +
+      "  .claude/skills/  .claude/settings.json  CLAUDE.md  .agents/skills/  .codex/hooks.json  AGENTS.md\n" +
+      "In Codex, trust this project and review Revelio’s hooks with /hooks.\n\n" +
+      "Next: open Codex at the repo root and type $map-the-app, or use /map-the-app in Claude Code.\n" +
       "Then: npx revelio-ai view in web/, to read what it writes.   Guide: https://github.com/AlexandreDeMoura/revelio/tree/main/docs\n",
   );
 });
@@ -68,6 +69,9 @@ test("init hides nothing from git and writes nothing for the Builder only", () =
   expect(fs.existsSync(path.join(root, "CLAUDE.local.md"))).toBe(false);
   expect(read(root, ".git/info/exclude")).not.toContain("revelio");
   expect(gitSees(root).split("\n").sort()).toEqual([
+    "?? .agents/skills/maintain-knowledge-base",
+    "?? .agents/skills/map-the-app",
+    "?? .agents/skills/write-a-flow",
     "?? .claude/settings.json",
     "?? .claude/skills/maintain-knowledge-base/SKILL.md",
     "?? .claude/skills/map-the-app/SKILL.md",
@@ -75,6 +79,8 @@ test("init hides nothing from git and writes nothing for the Builder only", () =
     "?? .claude/skills/map-the-app/end.md",
     "?? .claude/skills/map-the-app/inventory.md",
     "?? .claude/skills/write-a-flow/SKILL.md",
+    "?? .codex/hooks.json",
+    "?? AGENTS.md",
     "?? CLAUDE.md",
     "?? knowledge-base/areas.yaml",
   ]);
@@ -208,6 +214,9 @@ test("uninstall removes a shared install and keeps the knowledge base", () => {
   expect(fs.existsSync(path.join(root, ".claude"))).toBe(false);
   expect(read(root, "knowledge-base/areas.yaml")).toBe("chat:\n  name: Chat\n");
   expect(gitSees(root).split("\n").map((line) => line.trim()).sort()).toEqual([
+    "D .agents/skills/maintain-knowledge-base",
+    "D .agents/skills/map-the-app",
+    "D .agents/skills/write-a-flow",
     "D .claude/settings.json",
     "D .claude/skills/maintain-knowledge-base/SKILL.md",
     "D .claude/skills/map-the-app/SKILL.md",
@@ -215,6 +224,43 @@ test("uninstall removes a shared install and keeps the knowledge base", () => {
     "D .claude/skills/map-the-app/end.md",
     "D .claude/skills/map-the-app/inventory.md",
     "D .claude/skills/write-a-flow/SKILL.md",
+    "D .codex/hooks.json",
+    "D AGENTS.md",
     "M CLAUDE.md",
   ]);
+});
+
+test("Codex discovers the same three skills and their references, and keeps the host's hooks and guidance through upgrades", () => {
+  const own = { hooks: { Stop: [{ hooks: [
+    { type: "command", command: "echo finished" },
+    { type: "command", command: '"/opt/tools/revelio" stop-hook --codex' },
+  ] }] } };
+  const root = host({ ".codex/hooks.json": JSON.stringify(own), "AGENTS.md": "# Build\n", ".agents/skills/deploy/SKILL.md": "mine" });
+  expect(init(root).status).toBe(0);
+  const hooks = read(root, ".codex/hooks.json");
+  expect(init(root).status).toBe(0);
+  expect(read(root, ".codex/hooks.json")).toBe(hooks);
+  expect(JSON.parse(hooks).hooks.Stop).toHaveLength(2);
+  for (const name of ["map-the-app", "write-a-flow", "maintain-knowledge-base"]) {
+    expect(read(root, `.agents/skills/${name}/SKILL.md`)).toBe(read(root, `.claude/skills/${name}/SKILL.md`));
+  }
+  expect(read(root, ".agents/skills/map-the-app/area.md")).toContain("Mapping record");
+  expect(read(root, "AGENTS.md")).toBe("# Build\n\n" + read(root, "CLAUDE.md"));
+  expect(revelio(root, "uninstall").status).toBe(0);
+  expect(JSON.parse(read(root, ".codex/hooks.json"))).toEqual(own);
+  expect(read(root, "AGENTS.md")).toBe("# Build\n");
+  expect(fs.readdirSync(path.join(root, ".agents/skills"))).toEqual(["deploy"]);
+});
+
+test.each([
+  [".codex/hooks.json", "{ invalid"],
+  [".codex/hooks.json", "[]"],
+  [".codex/hooks.json", '{"hooks":[]}'],
+  [".agents/skills/map-the-app/SKILL.md", "the host's own skill"],
+])("refuses a conflicting Codex install before writing either agent's files", (file, contents) => {
+  const root = host({ [file]: contents });
+  expect(init(root).status).toBe(1);
+  expect(fs.existsSync(path.join(root, ".claude"))).toBe(false);
+  expect(fs.existsSync(path.join(root, "AGENTS.md"))).toBe(false);
+  expect(read(root, file)).toBe(contents);
 });

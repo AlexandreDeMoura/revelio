@@ -42,3 +42,11 @@ describe("packageFolder", () => {
     expect(packageFolder(broken)).toBe(broken);
   });
 });
+
+it("finds a nested package from Codex hooks, including shell-quoted folder names", () => {
+  const root = app({
+    "web $app/node_modules/revelio-ai/package.json": "{}",
+    ".codex/hooks.json": stopHook('"$(git rev-parse --show-toplevel)/web \\$app/node_modules/.bin/revelio" stop-hook --codex'),
+  });
+  expect(packageFolder(root)).toBe(path.join(root, "web $app"));
+});

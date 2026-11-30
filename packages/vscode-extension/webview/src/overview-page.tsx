@@ -269,7 +269,7 @@ function WhatToMapNext({ overview, live, actions }: { overview: Overview; live?:
       <p className="next-foot muted">
         {toMap && (
           <>
-            The agent runs <code>/map-the-app</code>.{" "}
+            The agent uses the <code>map-the-app</code> skill.{" "}
           </>
         )}
         The terminal runs <code>{checkCommand}</code>.
