@@ -87,3 +87,16 @@ it("keeps Codex mapping visible during a Claude session poll and stops it on int
   expect(wantsPoll(codex, soon)).toBe(false);
   expect(agentWork([...codex, { ...event(10, { event: "stopped" }), agent: "codex" }], {}, soon)).toBeUndefined();
 });
+
+it("keeps a stopped Codex mapping turn inactive when a check result arrives afterward", () => {
+  const check = { ...event(13, { event: "check", passed: true, problems: 0 }), agent: "codex" as const };
+  const codex = mapping.map(e => ({ ...e, agent: "codex" as const }));
+  const stopped = { ...event(12, { by: "stop-hook", event: "stopped" }), agent: "codex" as const };
+  const later = start + 15_000;
+
+  expect(agentWork([...codex, check], {}, later)).toMatchObject({ mapping: true, latest: check });
+  expect(agentWork([...codex, stopped, check], {}, later)).toBeUndefined();
+
+  const next = { ...event(14, { event: "prompt", skill: "map-the-app" }), agent: "codex" as const };
+  expect(agentWork([...codex, stopped, check, next], {}, later)).toMatchObject({ mapping: true, latest: next });
+});

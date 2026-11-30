@@ -38,6 +38,10 @@ export function agentWork(
   for (const event of events) {
     if (!event.session || event.by === "terminal") continue;
     const own = bySession.get(event.session) ?? [];
+    // A check result can arrive after the turn ended. It belongs in Happening
+    // now, but only counts as activity for a turn that is already underway.
+    const previous = own.at(-1);
+    if (event.event === "check" && (!previous || idle(previous))) continue;
     own.push(event);
     bySession.set(event.session, own);
   }
@@ -63,12 +67,15 @@ function live(
   polled: boolean,
   now: number,
 ): "working" | "waiting" | undefined {
-  if (latest.event === "stopped" || latest.event === "ended") return undefined;
-  // Claude Code says it is idle a while after it stopped, waiting for the next prompt.
-  if (latest.event === "waiting" && latest.for === "idle_prompt") return undefined;
+  if (idle(latest)) return undefined;
   if (now - Date.parse(latest.at) > STALE_MS) return undefined;
   if (polled && (status === undefined || status === "idle")) return undefined;
   return latest.event === "waiting" || status === "waiting" ? "waiting" : "working";
+}
+
+function idle(event: ActivityEvent): boolean {
+  return event.event === "stopped" || event.event === "ended" ||
+    (event.event === "waiting" && event.for === "idle_prompt");
 }
 
 function whatItDoes(events: ActivityEvent[]): Pick<AgentWork, "skill" | "mapping" | "area" | "writing" | "lastRead"> {
