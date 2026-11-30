@@ -2019,62 +2019,6 @@ button.list-flow.new:hover {
   }
 }
 
-/* Happening now is reached from the toast: no ring on a card the Builder did not tab to. */
-.overview-card:focus {
-  outline: none;
-}
-
-/* Says at the bottom of the screen what just happened. Clicking it goes to Happening now. */
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: 16px;
-  z-index: 10;
-  transform: translateX(-50%);
-  max-width: min(560px, calc(100vw - 32px));
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--vscode-notifications-border, var(--rv-border-strong));
-  border-radius: 6px;
-  background: var(--vscode-notifications-background, var(--rv-input-bg));
-  color: var(--vscode-notifications-foreground, var(--rv-fg));
-  box-shadow: 0 4px 16px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36));
-  text-align: left;
-  animation: toast-in 0.2s ease-out;
-}
-
-.toast strong {
-  flex: none;
-  font-weight: 600;
-  color: var(--rv-fg-strong);
-}
-
-.toast-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.toast-go {
-  flex: none;
-  color: var(--rv-link);
-}
-
-.toast:hover .toast-go {
-  text-decoration: underline;
-}
-
-@keyframes toast-in {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 8px);
-  }
-}
-
 /* While the agent maps: the status line, the Area it works in and the Flow to write it writes are
    blue, and what is live pulses. Waiting for the Builder is blue too, without the pulse. */
 .overview-status.mapping .overview-status-dot,
@@ -2157,10 +2101,6 @@ button.list-flow.new:hover {
   .overview-status.mapping .overview-status-dot,
   .live-dot,
   .mark.to-write.writing {
-    animation: none;
-  }
-
-  .toast {
     animation: none;
   }
 

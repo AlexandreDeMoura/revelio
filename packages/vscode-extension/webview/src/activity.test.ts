@@ -61,8 +61,8 @@ describe("activityHappenings", () => {
       event(2, { by: "terminal", session: undefined, event: "check", passed: true, problems: 0 }),
     ];
     expect(activityHappenings(events, start, words)).toEqual([
-      { text: "npx revelio-ai check: Knowledge base check passed.", source: "terminal", at: start + 2000, toast: true },
-      { text: "The agent started mapping with /map-the-app", source: "agent", at: start + 1000, toast: false },
+      { text: "npx revelio-ai check: Knowledge base check passed.", source: "terminal", at: start + 2000 },
+      { text: "The agent started mapping with /map-the-app", source: "agent", at: start + 1000 },
     ]);
   });
 

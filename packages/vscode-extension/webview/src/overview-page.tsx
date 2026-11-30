@@ -1,6 +1,6 @@
 // The Overview: the app in plain words. How many Flows are written and how many are still to
 // write, the app as a list, what to map next, and what is happening now in knowledge-base/.
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useState } from "react";
 import type { LiveWork } from "./activity";
 import type { Search } from "./go-to";
 import type { Happening } from "./happening-now";
@@ -29,9 +29,6 @@ export type OverviewActions = {
 // Happening now shows this many, the newest first.
 const FEED_LENGTH = 5;
 
-// How long the toast that says what just happened stays, in ms.
-const TOAST_MS = 6_000;
-
 export function OverviewPage({
   overview,
   feed,
@@ -55,8 +52,6 @@ export function OverviewPage({
 }) {
   const { app } = overview;
   const ticking = useNow(feed.length > 0);
-  const feedSection = useRef<HTMLElement>(null);
-  const [toast, hideToast] = useToast(feed.filter((happening) => happening.toast !== false));
 
   return (
     <div className="overview-page">
@@ -88,28 +83,9 @@ export function OverviewPage({
 
         <div className="overview-cards">
           <WhatToMapNext overview={overview} live={live} actions={actions} />
-          <HappeningNow feed={feed} now={now ?? ticking} section={feedSection} />
+          <HappeningNow feed={feed} now={now ?? ticking} />
         </div>
       </main>
-      {toast && (
-        <button
-          type="button"
-          className="toast"
-          onClick={() => {
-            const section = feedSection.current;
-            section?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });
-            section?.focus({ preventScroll: true });
-            hideToast();
-          }}
-        >
-          <strong>Happening now:</strong>
-          <span className="toast-text">
-            {toast.happening.text}
-            {toast.more > 0 && ` and ${toast.more} more`}
-          </span>
-          <span className="toast-go">See it</span>
-        </button>
-      )}
     </div>
   );
 }
@@ -127,27 +103,6 @@ export function OverviewCrumbs({ app }: { app: string }) {
       </span>
     </>
   );
-}
-
-// The newest of what happened since the page opened, with how many more happened at once, for a
-// few seconds. What happened before the page opened, as when it comes back from a Flow page, shows none.
-function useToast(feed: Happening[]): [{ happening: Happening; more: number } | undefined, () => void] {
-  const seen = useRef(feed[0]);
-  const [toast, setToast] = useState<{ happening: Happening; more: number }>();
-  useEffect(() => {
-    const newest = feed[0];
-    if (newest === seen.current) return;
-    const before = seen.current ? feed.indexOf(seen.current) : -1;
-    seen.current = newest;
-    const found = before >= 0 ? before : feed.length;
-    if (newest && found > 0) setToast({ happening: newest, more: found - 1 });
-  }, [feed]);
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(undefined), TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [toast]);
-  return [toast, () => setToast(undefined)];
 }
 
 export function reducedMotion(): boolean {
@@ -296,9 +251,9 @@ function depend(dependents: number, a: "a" | "A"): string {
   return dependents === 1 ? `${a} written Flow already depends on it.` : `${dependents} written Flows already depend on it.`;
 }
 
-export function HappeningNow({ feed, now, section }: { feed: Happening[]; now: number; section?: RefObject<HTMLElement | null> }) {
+export function HappeningNow({ feed, now }: { feed: Happening[]; now: number }) {
   return (
-    <section ref={section} tabIndex={-1} aria-labelledby="feed-title" className="overview-card">
+    <section aria-labelledby="feed-title" className="overview-card">
       <h2 id="feed-title" className="feed-title">
         Happening now
         <span className="muted">watching knowledge-base/</span>

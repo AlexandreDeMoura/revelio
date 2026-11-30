@@ -12,8 +12,6 @@ export type Happening = {
   at: number;
   // The file it changed, from the app's root, for a change in the knowledge base.
   file?: string;
-  // Whether the toast at the bottom of the view says it. The agent's file reads are too many.
-  toast?: boolean;
 };
 
 type Flow = NonNullable<KnowledgeBase["flows"][string]>;
@@ -43,7 +41,7 @@ export function happenings(before: KnowledgeBase, after: KnowledgeBase, at: numb
   const toWriteBefore = flowsToWrite(before);
   for (const [id, name] of flowsToWrite(after))
     if (!toWriteBefore.has(id) && !before.flows[id]) add(`Added the Flow to write “${name}”`, "knowledge-base/areas.yaml");
-  return found.map(({ text, file }) => ({ text, source: "file", at, file, toast: true }));
+  return found.map(({ text, file }) => ({ text, source: "file", at, file }));
 }
 
 // What the Mapping record says that it did not before, seen at `at`: that it was saved, and the Areas it names first.
@@ -53,7 +51,7 @@ export function recordHappenings(before: MappingRecord | null, after: MappingRec
   if (!before) found.push(`Saved ${recordFile}`);
   if (!before?.areas.length && after.areas.length)
     found.push(`Found ${plural(after.areas.length, "Area")}: ${after.areas.map(({ name }) => name).join(", ")}`);
-  return found.map((text) => ({ text, source: "file", at, file: recordFile, toast: true }));
+  return found.map((text) => ({ text, source: "file", at, file: recordFile }));
 }
 
 // How long ago `at` was, at `now`, both in ms: "now", "12s ago", "3 min ago", "2 h ago".

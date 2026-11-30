@@ -108,7 +108,6 @@ export function activityHappenings(events: readonly ActivityEvent[], since: numb
       text: eventText(event, words),
       source: event.by === "terminal" ? "terminal" : "agent",
       at,
-      toast: event.event === "check" || event.event === "waiting",
     };
     const read = reading.get(event.session);
     if (event.event === "read" && read !== undefined) listed[read] = entry;

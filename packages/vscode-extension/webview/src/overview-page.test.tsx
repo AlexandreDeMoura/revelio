@@ -1,15 +1,12 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LiveWork } from "./activity";
 import type { Happening } from "./happening-now";
 import { OverviewPage, type OverviewActions } from "./overview-page";
 import type { Overview } from "./to-overview";
 
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
+afterEach(cleanup);
 
 const written = (id: string, name: string, isNew = false) => ({ id, name, actor: "Cook", parts: [], needs: [], neededBy: [], isNew });
 const toWrite = (id: string, name: string, dependents = 0, startHere = false) => ({ id, name, is: `${name}.`, dependents, startHere });
@@ -61,7 +58,6 @@ function page({ shown = overview, feed = [] as Happening[], open = [] as string[
 }
 
 const saved: Happening = { text: "Saved the Flow “Plan the week’s meals”", source: "file", at: now };
-const linked: Happening = { text: "Linked 2 Parts to “Plan the week’s meals”", source: "file", at: now };
 
 // The text of an element, with a space between the texts of its elements, as the page shows them.
 function text(element: Element | null): string {
@@ -245,49 +241,12 @@ describe("OverviewPage", () => {
     expect(items.map((item) => item.querySelector("[role=img]")?.getAttribute("aria-label"))).toEqual(["In a terminal", "In the chat", "In knowledge-base/"]);
   });
 
-  it("shows no toast for what the toast does not say, as the files the agent reads", () => {
-    const { happen } = page();
-    happen([{ text: "Reading README.md", source: "agent", at: now, toast: false }]);
-    expect(screen.queryByRole("button", { name: /^Happening now:/ })).toBeNull();
-  });
-
-  it("shows a toast with what just happened, and takes the Builder to Happening now when clicked", () => {
-    const scrolled = vi.fn();
-    Element.prototype.scrollIntoView = scrolled;
-    const { happen } = page();
-    expect(screen.queryByRole("button", { name: /^Happening now:/ })).toBeNull();
-
+  it("lists what just happened, and shows nothing over the page", () => {
+    const { container, happen } = page();
+    const buttons = screen.getAllByRole("button").length;
     happen([saved]);
-    const toast = screen.getByRole("button", { name: /^Happening now:/ });
-    expect(text(toast)).toBe("Happening now: Saved the Flow “Plan the week’s meals” See it");
-
-    fireEvent.click(toast);
-    const feed = screen.getByRole("region", { name: /Happening now/ });
-    expect(scrolled.mock.contexts[0]).toBe(feed);
-    expect(document.activeElement).toBe(feed);
-    expect(screen.queryByRole("button", { name: /^Happening now:/ })).toBeNull();
-  });
-
-  it("says how many more things happened at once", () => {
-    const { happen } = page();
-    happen([linked, saved]);
-    expect(text(screen.getByRole("button", { name: /^Happening now:/ }))).toBe(
-      "Happening now: Linked 2 Parts to “Plan the week’s meals” and 1 more See it",
-    );
-  });
-
-  it("shows no toast for what happened before the page opened", () => {
-    page({ feed: [saved] });
-    expect(screen.queryByRole("button", { name: /^Happening now:/ })).toBeNull();
-  });
-
-  it("takes the toast away after a few seconds", () => {
-    vi.useFakeTimers();
-    const { happen } = page();
-    happen([saved]);
-    act(() => vi.advanceTimersByTime(5_000));
-    expect(screen.getByRole("button", { name: /^Happening now:/ })).toBeTruthy();
-    act(() => vi.advanceTimersByTime(1_500));
-    expect(screen.queryByRole("button", { name: /^Happening now:/ })).toBeNull();
+    expect(screen.getByRole("region", { name: /Happening now/ }).textContent).toContain(saved.text);
+    expect(screen.getAllByRole("button")).toHaveLength(buttons);
+    expect(container.querySelector(".toast")).toBeNull();
   });
 });

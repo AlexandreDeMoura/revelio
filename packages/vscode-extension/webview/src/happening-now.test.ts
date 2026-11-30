@@ -35,9 +35,9 @@ describe("happenings", () => {
     expect(happenings(kb({ add: flow("Add an item") }), kb({ add: flow("Add an item") }), at)).toEqual([]);
   });
 
-  it("says a Flow was saved, from its file, at that time, in the toast too", () => {
+  it("says a Flow was saved, from its file, at that time", () => {
     expect(happenings(kb({}), kb({ add: flow("Add an item") }), at)).toEqual([
-      { text: "Saved the Flow “Add an item”", source: "file", at, file: "knowledge-base/flows/add.yaml", toast: true },
+      { text: "Saved the Flow “Add an item”", source: "file", at, file: "knowledge-base/flows/add.yaml" },
     ]);
   });
 
@@ -91,10 +91,10 @@ describe("recordHappenings", () => {
     recordHappenings(before, after, at);
   const file = "knowledge-base/mapping-record.md";
 
-  it("says the Mapping record was saved and which Areas it found, in the toast too", () => {
+  it("says the Mapping record was saved and which Areas it found", () => {
     expect(said(null, record("Grocery list", "Account"))).toEqual([
-      { text: "Saved knowledge-base/mapping-record.md", source: "file", at, file, toast: true },
-      { text: "Found 2 Areas: Grocery list, Account", source: "file", at, file, toast: true },
+      { text: "Saved knowledge-base/mapping-record.md", source: "file", at, file },
+      { text: "Found 2 Areas: Grocery list, Account", source: "file", at, file },
     ]);
   });
 

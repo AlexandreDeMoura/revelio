@@ -35,7 +35,7 @@ steps:
     system: Follows the agent’s activity and uses its progress to show where it is working.
     parts: [revelio-view, vs-code-overview]
   - id: saved
-    sees: When the agent saves a Flow, it appears as written. Happening now lists the save, and its brief toast leads to the card.
+    sees: When the agent saves a Flow, it appears as written. Happening now lists the save.
     system: Reads saved changes and lists them with the agent’s activity.
     parts: [knowledge-base-reading, vs-code-overview]
   - id: stopped
@@ -59,8 +59,8 @@ qa:
       do: Send the mapping draft from the agent and watch the Overview.
       expect: Mapping now appears. When the agent reports its progress, the Area and the Flow to write it is working on turn blue.
     - id: saved
-      do: When the agent saves a Flow, click the Happening now toast if it is still visible.
-      expect: The saved Flow is listed as written, and the toast takes you to the save in Happening now.
+      do: When the agent saves a Flow, scroll to Happening now.
+      expect: The saved Flow is listed as written, and Happening now lists the save.
     - id: stopped
       do: Look at the Overview after the agent finishes its turn.
       expect: The status says Live and Happening now shows the check that ran when the agent stopped.
