@@ -43,7 +43,7 @@ export function tally(path: Path, results: Record<string, QaResult>) {
 
 // What a failed QA Step handed to an agent says.
 function askedWords(to: Handed | undefined): string {
-  return typeof to === "string" ? handedWords("qa", to) : "Handed to the agent, with what you expected and your note";
+  return typeof to === "string" ? handedWords[to] : "Handed to the agent, with what you expected and your note";
 }
 
 export function CheckByHand({

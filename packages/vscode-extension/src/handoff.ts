@@ -1,14 +1,13 @@
 // Hands a prompt to an agent from VS Code: says where it can go, and puts it there. The prompt is
 // always copied first, in case nothing opens, and never sent.
 import os from "node:os";
+import path from "node:path";
 import * as vscode from "vscode";
 import { findClaude } from "../../../src/view/agent-sessions.js";
 import { findCodex } from "../../../src/view/agent-targets.js";
 import {
-  handedWords,
   handoffTargets,
-  notOpenedWords,
-  type HandoffKind,
+  type HandoffOutcome,
   type HandoffTarget,
   type UnavailableTargets,
 } from "../../../src/view/handoff.js";
@@ -48,34 +47,36 @@ const notInstalled = (extension: string) => ({
   link: { label: "Install it", url: `${vscode.env.uriScheme}:extension/${extension}` },
 });
 
-// Puts the prompt where the Builder chose, and tells them what to do next. Answers where it went:
-// "copy" when the target did not open, and null when the prompt is not copied either.
+// Puts the prompt where the Builder chose, and says how that went, which the pop-up shows.
 export async function handOff(
   appRoot: string,
-  { target, kind, prompt }: { target: HandoffTarget; kind: HandoffKind; prompt: string },
+  { target, prompt }: { target: HandoffTarget; prompt: string },
   memory: vscode.Memento,
-): Promise<HandoffTarget | null> {
-  const copied = await vscode.env.clipboard.writeText(prompt).then(
+): Promise<HandoffOutcome> {
+  const copied = await copyPrompt(prompt);
+  // Claude Code gets the prompt typed in; the others only through the clipboard.
+  const typedIn = target === "claudeTerm" || target === "claudeExt";
+  const nothingToOpen = target === "copy" || (!copied && !typedIn);
+  const opened = nothingToOpen ? null : await openTarget[target](prompt, appRoot).catch(() => false);
+  if (opened || (target === "copy" && copied)) {
+    // The prompt is there, remembered or not.
+    await memory.update(LAST, target).then(undefined, () => {});
+  }
+  return { opened, copied, app: fromHome(appRoot) };
+}
+
+// Copies the prompt, and says whether it is.
+export async function copyPrompt(prompt: string): Promise<boolean> {
+  return vscode.env.clipboard.writeText(prompt).then(
     () => true,
     () => false,
   );
-  // Claude Code gets the prompt typed in; the others only through the clipboard.
-  const typedIn = target === "claudeTerm" || target === "claudeExt";
-  if (!copied && !typedIn) {
-    void vscode.window.showErrorMessage("Revelio couldn’t copy the prompt. Select it in the pop-up and copy it yourself.");
-    return null;
-  }
-  if (target !== "copy" && !(await openTarget[target](prompt, appRoot).catch(() => false))) {
-    if (!copied) {
-      void vscode.window.showErrorMessage("Claude Code didn’t open, and Revelio couldn’t copy the prompt. Select it in the pop-up and copy it yourself.");
-      return null;
-    }
-    void vscode.window.showWarningMessage(notOpenedWords(target, appRoot));
-    return "copy";
-  }
-  await memory.update(LAST, target);
-  void vscode.window.showInformationMessage(handedWords(kind, target));
-  return target;
+}
+
+// The folder as a terminal names it: from the home folder, where there is one.
+function fromHome(folder: string): string {
+  const home = os.homedir() + path.sep;
+  return process.platform !== "win32" && folder.startsWith(home) ? `~/${folder.slice(home.length)}` : folder;
 }
 
 // Opens the agent, and says whether it opened.

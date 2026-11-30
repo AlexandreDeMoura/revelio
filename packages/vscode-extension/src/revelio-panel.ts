@@ -10,7 +10,7 @@ import { watchActivity } from "./activity-watch";
 import { wantsPoll } from "../../../src/view/agent-work.js";
 import { findClaude, readAgentSessions } from "../../../src/view/agent-sessions.js";
 import { changesMessage } from "../../../src/view/changes-message.js";
-import { claudeCode, handOff, handoffTargetsMessage } from "./handoff";
+import { claudeCode, copyPrompt, handOff, handoffTargetsMessage } from "./handoff";
 import { knowledgeBaseMessage } from "./knowledge-base-message";
 import type { ActivityEvent, ExtensionMessage, FlowChange, SessionStatus, WebviewMessage } from "./messages";
 import { changeQaResults, qaResultsMessage, type QaChange } from "../../../src/view/qa-results-message.js";
@@ -114,7 +114,9 @@ export class RevelioPanel {
       case "readHandoffTargets":
         return this.postHandoffTargets();
       case "handOff":
-        return void (root && handOff(root, message, this.memory).then((to) => this.post({ type: "handedOff", to })));
+        return void (root && handOff(root, message, this.memory).then((outcome) => this.post({ type: "handedOff", outcome })));
+      case "copyPrompt":
+        return void copyPrompt(message.prompt).then((copied) => this.post({ type: "promptCopied", copied }));
       case "openCommit":
         return void (root && openCommit(root, message.sha, message.files));
       case "openUncommitted":

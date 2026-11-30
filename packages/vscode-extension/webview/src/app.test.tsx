@@ -253,7 +253,10 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Map it with the agent" }));
     send({ type: "handoffTargets", unavailable: {}, last: "codexTerm" });
     fireEvent.click(screen.getByRole("button", { name: "Open Codex and copy" }));
-    send({ type: "handedOff", to: "codexTerm" });
+    send({ type: "handedOff", outcome: { opened: true, copied: true, app: "~/code/pantry" } });
+    expect(screen.getByRole("dialog", { name: "Codex is starting in a terminal" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Map it with the agent" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
 
     expect(await screen.findByText("Copied for Codex in the terminal: paste it there and press Enter.")).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();

@@ -73,6 +73,7 @@ export const Chat = icon(<path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" />);
 export const OpenBeside = icon(<path d="M9 2.5h4.5V7M13.5 2.5L7.5 8.5M12 9.5v4H2.5V4h4" />);
 export const Check = icon(<path d="M3 8.5l3 3 7-7" />);
 export const Cross = icon(<path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />);
+export const Attention = icon(<path d="M8 4v5M8 11.5v.5" />);
 export const Dash = icon(<path d="M4.5 8h7" />);
 export const Lock = icon(
   <>

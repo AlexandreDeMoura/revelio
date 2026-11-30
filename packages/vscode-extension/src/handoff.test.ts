@@ -1,13 +1,15 @@
+import os from "node:os";
+import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Memento } from "vscode";
 import type { HandoffTarget } from "../../../src/view/handoff.js";
-import { handOff, handoffTargetsMessage } from "./handoff";
+import { copyPrompt, handOff, handoffTargetsMessage } from "./handoff";
 
 const host = vi.hoisted(() => ({
   extensions: { getExtension: vi.fn() },
   env: { clipboard: { writeText: vi.fn() }, uriScheme: "vscode" },
   commands: { executeCommand: vi.fn() },
-  window: { showInformationMessage: vi.fn(), showWarningMessage: vi.fn(), showErrorMessage: vi.fn(), createTerminal: vi.fn() },
+  window: { createTerminal: vi.fn() },
 }));
 const computer = vi.hoisted(() => ({ findClaude: vi.fn(), findCodex: vi.fn() }));
 vi.mock("vscode", () => host);
@@ -30,13 +32,14 @@ beforeEach(() => {
   computer.findClaude.mockReturnValue("/bin/claude");
 });
 
-const hand = (target: HandoffTarget, prompt = "/map-the-app") => handOff("/apps/pantry", { target, kind: "map", prompt }, memory);
+const hand = (target: HandoffTarget, prompt = "/map-the-app") => handOff("/apps/pantry", { target, prompt }, memory);
+const opened = { opened: true, copied: true, app: "/apps/pantry" };
 const copied = () => host.env.clipboard.writeText.mock.calls.map(([text]) => text);
 
 describe("handOff", () => {
   it("types the prompt in Claude Code, in a terminal of the app, and copies it too", async () => {
     const prompt = "I saw: “x”\n\n$HOME `a` 'b'";
-    expect(await hand("claudeTerm", prompt)).toBe("claudeTerm");
+    expect(await hand("claudeTerm", prompt)).toEqual(opened);
     expect(host.window.createTerminal).toHaveBeenCalledWith({
       name: "Claude Code",
       cwd: "/apps/pantry",
@@ -50,55 +53,73 @@ describe("handOff", () => {
   });
 
   it("types the prompt in the Claude Code sidebar, and copies it too", async () => {
-    expect(await hand("claudeExt")).toBe("claudeExt");
+    expect(await hand("claudeExt")).toEqual(opened);
     expect(host.commands.executeCommand).toHaveBeenCalledWith("claude-vscode.sidebar.open", { prompt: "/map-the-app" });
     expect(copied()).toEqual(["/map-the-app"]);
   });
 
   it("starts Codex with an empty box in a terminal of the app, with the prompt to paste", async () => {
-    expect(await hand("codexTerm", "$map-the-app")).toBe("codexTerm");
+    expect(await hand("codexTerm", "$map-the-app")).toEqual(opened);
     expect(host.window.createTerminal).toHaveBeenCalledWith({ name: "Codex", cwd: "/apps/pantry" });
     expect(terminal.sendText.mock.calls).toEqual([["codex"]]);
     expect(copied()).toEqual(["$map-the-app"]);
   });
 
   it("opens the Codex sidebar, with the prompt to paste", async () => {
-    expect(await hand("codexExt", "$map-the-app")).toBe("codexExt");
+    expect(await hand("codexExt", "$map-the-app")).toEqual(opened);
     expect(host.commands.executeCommand).toHaveBeenCalledWith("chatgpt.openSidebar");
     expect(copied()).toEqual(["$map-the-app"]);
   });
 
   it("only copies the prompt when asked to", async () => {
-    expect(await hand("copy")).toBe("copy");
+    expect(await hand("copy")).toEqual({ ...opened, opened: null });
     expect(host.commands.executeCommand).not.toHaveBeenCalled();
     expect(host.window.createTerminal).not.toHaveBeenCalled();
-    expect(host.window.showInformationMessage).toHaveBeenCalledWith("Copied: paste it into your agent and send it.");
+    expect(handoffTargetsMessage(memory).last).toBe("copy");
   });
 
-  it("says the prompt is copied when the target does not open, and does not remember that target", async () => {
+  it("says when the target does not open, and does not remember that target", async () => {
+    const notOpened = { ...opened, opened: false };
     computer.findClaude.mockReturnValue(undefined);
-    expect(await hand("claudeTerm")).toBe("copy");
+    expect(await hand("claudeTerm")).toEqual(notOpened);
     host.commands.executeCommand.mockRejectedValue(new Error("no such command"));
-    expect(await hand("claudeExt")).toBe("copy");
-    expect(await hand("codexExt")).toBe("copy");
+    expect(await hand("claudeExt")).toEqual(notOpened);
+    expect(await hand("codexExt")).toEqual(notOpened);
     host.window.createTerminal.mockImplementation(() => {
       throw new Error("no");
     });
-    expect(await hand("codexTerm")).toBe("copy");
-
-    expect(host.window.showWarningMessage).toHaveBeenCalledTimes(4);
-    expect(host.window.showWarningMessage).toHaveBeenCalledWith("Claude Code didn’t open in a terminal. The prompt is copied: run claude in /apps/pantry and paste it.");
+    expect(await hand("codexTerm")).toEqual(notOpened);
     expect(handoffTargetsMessage(memory).last).toBeNull();
   });
 
   it("opens no Codex without the prompt to paste, but still types it in Claude Code", async () => {
     host.env.clipboard.writeText.mockRejectedValue(new Error("no clipboard"));
-    expect(await hand("codexTerm")).toBeNull();
-    expect(await hand("copy")).toBeNull();
+    expect(await hand("codexTerm")).toEqual({ ...opened, opened: null, copied: false });
+    expect(await hand("copy")).toEqual({ ...opened, opened: null, copied: false });
     expect(host.window.createTerminal).not.toHaveBeenCalled();
-    expect(await hand("claudeTerm")).toBe("claudeTerm");
+    expect(handoffTargetsMessage(memory).last).toBeNull();
+    expect(await hand("claudeTerm")).toEqual({ ...opened, copied: false });
     computer.findClaude.mockReturnValue(undefined);
-    expect(await hand("claudeTerm")).toBeNull();
+    expect(await hand("claudeTerm")).toEqual({ ...opened, opened: false, copied: false });
+  });
+
+  it("still says the target is open when VS Code cannot remember it", async () => {
+    const forgetful = { ...memory, update: () => Promise.reject(new Error("no")) } as unknown as Memento;
+    expect(await handOff("/apps/pantry", { target: "claudeExt", prompt: "/map-the-app" }, forgetful)).toEqual(opened);
+  });
+
+  it.skipIf(process.platform === "win32")("names the app's folder from the home folder, as a terminal does", async () => {
+    const { app } = await handOff(path.join(os.homedir(), "code", "pantry"), { target: "copy", prompt: "/map-the-app" }, memory);
+    expect(app).toBe("~/code/pantry");
+  });
+});
+
+describe("copyPrompt", () => {
+  it("says whether the prompt is copied", async () => {
+    expect(await copyPrompt("/map-the-app")).toBe(true);
+    expect(copied()).toEqual(["/map-the-app"]);
+    host.env.clipboard.writeText.mockRejectedValue(new Error("no clipboard"));
+    expect(await copyPrompt("/map-the-app")).toBe(false);
   });
 });
 

@@ -2,7 +2,7 @@
 // this file, so it holds only types: the webview runs in a browser, with no Node.
 import type { ActivityEvent } from "../activity-event.js";
 import type { KnowledgeBase, KnowledgeBaseRead } from "../knowledge-base.js";
-import type { HandoffKind, HandoffTarget, UnavailableTargets } from "./handoff.js";
+import type { HandoffOutcome, HandoffTarget, UnavailableTargets } from "./handoff.js";
 
 export type { ActivityEvent, KnowledgeBase };
 
@@ -62,7 +62,9 @@ export type WebviewMessage =
   | { type: "readHandoffTargets" }
   // Puts a prompt in front of an agent, for the Builder to send: the extension answers with
   // `handedOff`.
-  | { type: "handOff"; target: HandoffTarget; kind: HandoffKind; prompt: string }
+  | { type: "handOff"; target: HandoffTarget; prompt: string }
+  // Copies the prompt again: the extension answers with `promptCopied`.
+  | { type: "copyPrompt"; prompt: string }
   // Shows beside the view what the commit `sha` changed in these files, from the app's root:
   // in every file it changed when it changed none of them.
   | { type: "openCommit"; sha: string; files: string[] }
@@ -100,9 +102,10 @@ export type ExtensionMessage =
   // Where a prompt cannot go and why, and where the last one went. Sent again when a VS Code
   // extension is installed or removed.
   | { type: "handoffTargets"; unavailable: UnavailableTargets; last: HandoffTarget | null }
-  // Where the prompt went: the target chosen, "copy" when that did not open, or null when the
-  // prompt is not copied either.
-  | { type: "handedOff"; to: HandoffTarget | null }
+  // How the handoff went.
+  | { type: "handedOff"; outcome: HandoffOutcome }
+  // Whether the prompt is copied, once the page asked to copy it again.
+  | { type: "promptCopied"; copied: boolean }
   | { type: "noWorkspace" }
   // An unexpected failure refreshing the view.
   | { type: "error"; message: string };

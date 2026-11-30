@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import type { HandoffTarget, UnavailableTargets } from "../../../../src/view/handoff.js";
+import type { HandoffOutcome, HandoffTarget, UnavailableTargets } from "../../../../src/view/handoff.js";
 import type { ExtensionMessage, WebviewMessage } from "../../src/messages";
 import { useHandoff, type HandoffRequest } from "./handoff-dialog";
 import type { Handed, Host } from "./host";
@@ -13,6 +13,8 @@ afterEach(cleanup);
 
 const map: HandoffRequest = { kind: "map", title: "Map the app with an agent", prompt: "/map-the-app" };
 const part: HandoffRequest = { kind: "part", title: "Ask an agent about “Add item box”", prompt: "About the Part “Add item box”.\n\n" };
+
+const opened = { type: "handedOff", outcome: { opened: true, copied: true, app: "~/code/pantry" } } satisfies ExtensionMessage;
 
 // Opens the pop-up on a request, and answers as the extension does.
 function open(request: HandoffRequest, { unavailable = {}, last = null }: { unavailable?: UnavailableTargets; last?: HandoffTarget | null } = {}) {
@@ -80,7 +82,7 @@ describe("the pop-up", () => {
     expect(prompt()).toBe("$map-the-app");
     expect(screen.getByText("As Codex will get it")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Open Codex and copy" }));
-    expect(handOffs(sent)).toEqual([{ type: "handOff", target: "codexTerm", kind: "map", prompt: "$map-the-app" }]);
+    expect(handOffs(sent)).toEqual([{ type: "handOff", target: "codexTerm", prompt: "$map-the-app" }]);
   });
 
   it("asks which agent a copied prompt is for, when it names a skill", () => {
@@ -91,7 +93,7 @@ describe("the pop-up", () => {
     fireEvent.click(radio("Codex"));
     expect(prompt()).toBe("$map-the-app");
     fireEvent.click(screen.getByRole("button", { name: "Copy the prompt" }));
-    expect(handOffs(sent)).toEqual([{ type: "handOff", target: "copy", kind: "map", prompt: "$map-the-app" }]);
+    expect(handOffs(sent)).toEqual([{ type: "handOff", target: "copy", prompt: "$map-the-app" }]);
   });
 
   it("leaves a question about a Part unfinished, the same for every agent", () => {
@@ -102,7 +104,7 @@ describe("the pop-up", () => {
     expect(screen.getByText("Same for every agent")).toBeTruthy();
     expect(screen.queryByRole("radio", { name: "Codex" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Copy the prompt" }));
-    expect(handOffs(sent)).toEqual([{ type: "handOff", target: "copy", kind: "part", prompt: part.prompt }]);
+    expect(handOffs(sent)).toEqual([{ type: "handOff", target: "copy", prompt: part.prompt }]);
   });
 
   it("shows a target that is missing as unavailable, with why, and chooses another", () => {
@@ -120,26 +122,17 @@ describe("the pop-up", () => {
     expect(radio("Claude Code VS Code extension").checked).toBe(true);
   });
 
-  it("hands over once, and closes when the prompt is there", async () => {
+  it("hands over once, and stays open until the agent is", () => {
     const { sent, send, handed } = open(map);
     const go = screen.getByRole("button", { name: "Open Claude Code" });
     fireEvent.click(go);
     fireEvent.submit(go.closest("form")!);
     expect(handOffs(sent)).toHaveLength(1);
+    expect(screen.getByRole("dialog", { name: "Map the app with an agent" })).toBeTruthy();
+
+    send(opened);
+    expect(screen.getByRole("dialog", { name: "Claude Code is open in the sidebar" })).toBeTruthy();
     expect(handed).not.toHaveBeenCalled();
-
-    send({ type: "handedOff", to: "claudeExt" });
-    expect(screen.queryByRole("dialog")).toBeNull();
-    await vi.waitFor(() => expect(handed).toHaveBeenCalledWith("claudeExt"));
-  });
-
-  it("stays open when the prompt could be neither opened nor copied", () => {
-    const { sent, send } = open(map);
-    fireEvent.click(screen.getByRole("button", { name: "Open Claude Code" }));
-    send({ type: "handedOff", to: null });
-    expect(screen.getByRole("dialog")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Open Claude Code" }));
-    expect(handOffs(sent)).toHaveLength(2);
   });
 
   it.each(["Cancel", "Close"])("hands nothing over on %s", async (name) => {
@@ -148,5 +141,166 @@ describe("the pop-up", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     await vi.waitFor(() => expect(handed).toHaveBeenCalledWith(false));
     expect(handOffs(sent)).toEqual([]);
+  });
+});
+
+describe("after the handoff", () => {
+  // Opens the pop-up, and hands the request over to a target.
+  function handOver(request: HandoffRequest, target: HandoffTarget, outcome: HandoffOutcome) {
+    const shown = open(request, { last: target });
+    fireEvent.submit(document.querySelector("form")!);
+    shown.send({ type: "handedOff", outcome });
+    return shown;
+  }
+  const steps = () => screen.getAllByRole("listitem").map((step) => step.textContent);
+  const button = (name: string) => screen.getByRole("button", { name });
+
+  it.each<[HandoffTarget, string, string[], string | null]>([
+    [
+      "claudeTerm",
+      "Claude Code is open in a terminal",
+      ["Go to the “Claude Code” terminal. The prompt is typed in.", "Read the prompt.", "Press Enter there to send it."],
+      "Nothing opened? The prompt is copied too: run claude in ~/code/pantry and paste it.",
+    ],
+    [
+      "claudeExt",
+      "Claude Code is open in the sidebar",
+      ["Go to the Claude Code sidebar. The prompt is typed in.", "Read the prompt.", "Send it from the sidebar."],
+      "Nothing opened? The prompt is copied too: open Claude Code in VS Code and paste it.",
+    ],
+    [
+      "codexTerm",
+      "Codex is starting in a terminal",
+      [
+        "Go to the “Codex” terminal and wait for Codex’s box.",
+        "Paste the prompt. Its line breaks stay as they are: nothing is sent yet.",
+        "Read the prompt.",
+        "Press Enter to send it.",
+      ],
+      "No terminal? The prompt is copied: run codex in ~/code/pantry and paste it.",
+    ],
+    [
+      "codexExt",
+      "The Codex sidebar is open",
+      ["Click in Codex’s box in the sidebar.", "Paste the prompt.", "Read the prompt.", "Send it from Codex."],
+      "No sidebar? Run “Codex: Open Codex Sidebar” from the Command Palette, then paste.",
+    ],
+    ["copy", "The prompt is copied", ["Go to your agent.", "Paste the prompt.", "Read the prompt.", "Send it."], null],
+  ])("says what to do next when it went to %s", async (target, title, whatNext, fallback) => {
+    const { handed } = handOver(map, target, { ...opened.outcome, opened: target === "copy" ? null : true });
+    expect(screen.getByRole("dialog", { name: title })).toBeTruthy();
+    expect(screen.getByText("Nothing is sent until you send it.")).toBeTruthy();
+    expect(steps().map((step) => step!.replace(/^\d/, ""))).toEqual(whatNext);
+    expect(screen.queryByRole("status")?.textContent ?? null).toBe(fallback);
+
+    fireEvent.click(button("Done"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await vi.waitFor(() => expect(handed).toHaveBeenCalledWith(target));
+  });
+
+  it("asks to finish a question, and to read what failed", () => {
+    handOver(part, "claudeExt", opened.outcome);
+    expect(screen.getByText("Nothing is sent: your question isn’t finished yet.")).toBeTruthy();
+    expect(screen.getByText("Write your question at the end of the prompt.")).toBeTruthy();
+    cleanup();
+    handOver({ kind: "qa", title: "Ask an agent to fix a failed QA Step", prompt: "I did: x" }, "claudeExt", opened.outcome);
+    expect(screen.getByText("Read the prompt: it has what you did, expected and saw.")).toBeTruthy();
+  });
+
+  it("counts as handed over when the Builder closes it", async () => {
+    const { handed } = handOver(map, "claudeTerm", opened.outcome);
+    fireEvent.click(button("Close"));
+    await vi.waitFor(() => expect(handed).toHaveBeenCalledWith("claudeTerm"));
+  });
+
+  it("copies the prompt again", () => {
+    const { sent, send } = handOver(map, "codexTerm", opened.outcome);
+    fireEvent.click(button("Copy again"));
+    expect(sent).toContainEqual({ type: "copyPrompt", prompt: "$map-the-app" });
+    send({ type: "promptCopied", copied: true });
+    expect(button("Copied")).toBeTruthy();
+  });
+
+  it("shows the prompt to copy by hand when only the copy failed", () => {
+    const { send } = handOver(map, "claudeExt", { ...opened.outcome, copied: false });
+    expect(screen.getByRole("dialog", { name: "Claude Code is open in the sidebar" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("Revelio couldn’t copy the prompt. If nothing opened, select it below and copy it yourself.");
+    expect(screen.getByLabelText("The prompt").textContent).toBe("/map-the-app");
+    fireEvent.click(button("Copy again"));
+    send({ type: "promptCopied", copied: true });
+    expect(screen.queryByLabelText("The prompt")).toBeNull();
+    expect(screen.getByRole("status").textContent).toMatch(/^Nothing opened\? The prompt is copied too/);
+  });
+
+  it.each<[HandoffTarget, string, string, string]>([
+    ["claudeTerm", "Claude Code didn’t open", "VS Code couldn’t start claude.", "The prompt is copied: run claude in ~/code/pantry and paste it."],
+    ["claudeExt", "Claude Code didn’t open in VS Code", "VS Code couldn’t open its sidebar.", "The prompt is copied: open Claude Code in VS Code and paste it."],
+    ["codexTerm", "Revelio couldn’t open a terminal", "VS Code couldn’t start codex.", "The prompt is copied: open a terminal in ~/code/pantry, run codex and paste it."],
+    ["codexExt", "The Codex sidebar didn’t open", "VS Code couldn’t open it.", "The prompt is copied: open Codex from VS Code’s sidebar and paste it."],
+  ])("says what to do with the copied prompt when %s does not open", async (target, title, why, how) => {
+    const { handed } = handOver(map, target, { ...opened.outcome, opened: false });
+    expect(screen.getByRole("dialog", { name: title })).toBeTruthy();
+    expect(screen.getByText(why)).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe(how);
+    expect(screen.getByLabelText("The prompt").textContent).toBe(target.startsWith("codex") ? "$map-the-app" : "/map-the-app");
+    expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+
+    fireEvent.click(button("Close"));
+    await vi.waitFor(() => expect(handed).toHaveBeenCalledWith("copy"));
+  });
+
+  it("says to copy the prompt by hand when the agent did not open and it is not copied", async () => {
+    const { handed } = handOver(map, "claudeTerm", { ...opened.outcome, opened: false, copied: false });
+    expect(screen.getByRole("dialog", { name: "Claude Code didn’t open" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("Revelio couldn’t copy the prompt either. Select it below and copy it yourself.");
+    fireEvent.click(button("Close"));
+    await vi.waitFor(() => expect(handed).toHaveBeenCalledWith(false));
+  });
+
+  it.each<HandoffTarget>(["copy", "codexTerm"])("says the prompt could not be copied, and that it is once it is, for %s", (target) => {
+    const { send } = handOver(map, target, { ...opened.outcome, opened: null, copied: false });
+    expect(screen.getByRole("dialog", { name: "Revelio couldn’t copy the prompt" })).toBeTruthy();
+    expect(screen.getByText("VS Code didn’t allow the clipboard.")).toBeTruthy();
+    fireEvent.click(button("Copy again"));
+    send({ type: "promptCopied", copied: true });
+    expect(screen.getByRole("dialog", { name: "The prompt is copied" })).toBeTruthy();
+  });
+
+  it("goes back to choose another place, and hands over there", async () => {
+    const { sent, send, handed } = handOver(map, "claudeExt", { ...opened.outcome, opened: false });
+    fireEvent.click(button("Choose another place"));
+    expect(screen.getByRole("dialog", { name: "Map the app with an agent" })).toBeTruthy();
+    expect(radio("Claude Code VS Code extension").checked).toBe(true);
+    expect(document.activeElement).toBe(radio("Claude Code VS Code extension"));
+    fireEvent.click(radio("Codex VS Code extension"));
+    fireEvent.click(button("Copy and open Codex"));
+    expect(handOffs(sent)).toHaveLength(2);
+    send(opened);
+    fireEvent.click(button("Done"));
+    await vi.waitFor(() => expect(handed).toHaveBeenCalledWith("codexExt"));
+  });
+
+  it("hands nothing over when the Builder cancels after choosing again", async () => {
+    const { handed } = handOver(map, "claudeExt", { ...opened.outcome, opened: false });
+    fireEvent.click(button("Choose another place"));
+    fireEvent.click(button("Cancel"));
+    await vi.waitFor(() => expect(handed).toHaveBeenCalledWith(false));
+  });
+
+  it("keeps what it says when a place becomes unavailable", () => {
+    const { send } = handOver(map, "claudeExt", opened.outcome);
+    send({ type: "handoffTargets", unavailable: { claudeExt: { reason: "It isn’t installed in VS Code." } }, last: "claudeExt" });
+    expect(screen.getByRole("dialog", { name: "Claude Code is open in the sidebar" })).toBeTruthy();
+  });
+
+  it("takes the focus only when the view has it, so it stays in the agent", () => {
+    const focused = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    handOver(map, "claudeTerm", opened.outcome);
+    expect(document.activeElement).not.toBe(button("Done"));
+    cleanup();
+    focused.mockReturnValue(true);
+    handOver(map, "copy", { ...opened.outcome, opened: null });
+    expect(document.activeElement).toBe(button("Done"));
+    focused.mockRestore();
   });
 });

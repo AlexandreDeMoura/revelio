@@ -2538,6 +2538,31 @@ button.list-flow.new:hover {
   padding: 16px 16px 12px 20px;
 }
 
+.handoff-mark {
+  flex-shrink: 0;
+  margin-top: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.handoff-mark svg {
+  stroke-width: 1.8;
+}
+
+.handoff-mark.done {
+  color: var(--rv-passed);
+  background: color-mix(in srgb, var(--rv-passed) 16%, transparent);
+}
+
+.handoff-mark.failed {
+  color: var(--rv-could-not);
+  background: color-mix(in srgb, var(--rv-could-not) 16%, transparent);
+}
+
 .handoff-heading {
   flex: 1;
   min-width: 0;
@@ -2785,6 +2810,63 @@ button.list-flow.new:hover {
   padding: 12px 20px;
   border-top: 1px solid var(--rv-border-strong);
   background: var(--rv-bg-sunken);
+}
+
+/* After the handoff, what the pop-up says lines up with its title. */
+.handoff-body.after {
+  gap: 12px;
+  padding-left: 54px;
+}
+
+.handoff-body.after > * {
+  flex-shrink: 0;
+}
+
+.handoff-foot.after {
+  justify-content: flex-end;
+}
+
+.handoff-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.handoff-steps li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+/* Just before sending, the Builder reads the prompt or finishes it. */
+.handoff-steps li:nth-last-child(2) {
+  color: var(--rv-fg-strong);
+}
+
+.handoff-step-number {
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 1px solid var(--rv-fg-muted);
+  border-radius: 50%;
+  font-size: 11px;
+  color: var(--rv-fg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.handoff-fallback {
+  padding: 9px 11px;
+  border: 1px solid var(--rv-border-strong);
+  border-radius: 4px;
+  background: var(--rv-bg);
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .handoff-note {

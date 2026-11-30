@@ -1,16 +1,20 @@
 // The pop-up that hands a prompt to an agent: the prompt, as the agent will get it, and where it
-// can go. A target that Revelio can tell is missing shows as unavailable, with why. Nothing is
-// sent: the Builder reads the prompt in the agent and sends it.
+// can go. A target that Revelio can tell is missing shows as unavailable, with why. Once handed
+// over, it says what to do next, or what to do with the prompt when the agent did not open.
+// Nothing is sent: the Builder reads the prompt in the agent and sends it.
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { codexPrompt } from "../../../../src/view/agent-prompt.js";
 import {
+  afterHandoff,
   handoffTargets,
+  type AfterHandoff,
   type HandoffKind,
+  type HandoffOutcome,
   type HandoffTarget,
   type UnavailableTargets,
 } from "../../../../src/view/handoff.js";
 import type { Handed, Host } from "./host";
-import { Copy, Cross, Sidebar, Terminal, Unavailable } from "./icons";
+import { Attention, Check, Copy, Cross, Sidebar, Terminal, Unavailable } from "./icons";
 
 // A prompt for an agent, as Claude Code takes it, and the pop-up's title.
 export type HandoffRequest = { kind: HandoffKind; title: string; prompt: string };
@@ -84,31 +88,53 @@ function HandoffDialog({ host, request, onClose }: { host: Host; request: Handof
   const [picked, setPicked] = useState<HandoffTarget>();
   // The agent a copied prompt is written for.
   const [copyFor, setCopyFor] = useState<Agent>("Claude Code");
-  const [handing, setHanding] = useState(false);
-  const result = useRef<Handed>(false);
+  // What the Builder handed over, and how it went once the extension says.
+  const [handover, setHandover] = useState<{ target: HandoffTarget; prompt: string; outcome?: HandoffOutcome; copiedAgain?: boolean }>();
 
   useEffect(() => {
     const stop = host.onMessage((message) => {
       if (message.type === "handoffTargets") setSays({ unavailable: message.unavailable, last: message.last });
       else if (message.type === "handedOff") {
-        setHanding(false);
-        if (message.to === null) return;
-        result.current = message.to;
-        dialog.current?.close();
+        setHandover((was) => was && { ...was, outcome: message.outcome });
+      } else if (message.type === "promptCopied") {
+        const { copied } = message;
+        setHandover((was) => was?.outcome && { ...was, outcome: { ...was.outcome, copied }, copiedAgain: copied });
       }
     });
     host.post({ type: "readHandoffTargets" });
     return stop;
   }, [host]);
 
-  const ready = says !== undefined;
+  const choosing = says !== undefined && !handover;
   useEffect(() => {
-    if (!ready || dialog.current?.open) return;
-    dialog.current?.showModal();
+    if (!choosing) return;
+    if (!dialog.current?.open) dialog.current?.showModal();
     // The pop-up opens at its top, on the prompt, in a short view too.
     dialog.current?.querySelector<HTMLInputElement>(".handoff-target input:checked")?.focus({ preventScroll: true });
-  }, [ready]);
+  }, [choosing]);
   if (!says) return null;
+
+  const close = () => dialog.current?.close();
+  const after = handover?.outcome && afterHandoff(kind, handover.target, handover.outcome);
+  if (after) {
+    const { prompt, outcome, copiedAgain } = handover;
+    // A prompt that is only copied counts as handed over: the Builder pastes it.
+    const went: Handed = after.done ? after.target : outcome!.copied && "copy";
+    return (
+      <dialog ref={dialog} className="handoff" aria-labelledby={`${id}-title`} onClose={() => onClose(went)}>
+        <Head id={id} title={after.title} subtitle={after.subtitle} mark={after.done ? "done" : "failed"} onClose={close} />
+        <After
+          after={after}
+          prompt={prompt}
+          copied={outcome!.copied}
+          copiedAgain={copiedAgain ?? false}
+          onCopy={() => host.post({ type: "copyPrompt", prompt })}
+          onChooseAgain={() => setHandover(undefined)}
+          onDone={close}
+        />
+      </dialog>
+    );
+  }
 
   const { unavailable } = says;
   const wanted = picked ?? says.last ?? "claudeExt";
@@ -121,25 +147,16 @@ function HandoffDialog({ host, request, onClose }: { host: Host; request: Handof
     selected !== "copy" ? `As ${agent} will get it` : usesSkill ? `Written for ${agent}` : "Same for every agent";
 
   return (
-    <dialog ref={dialog} className="handoff" aria-labelledby={`${id}-title`} onClose={() => onClose(result.current)}>
+    <dialog ref={dialog} className="handoff" aria-labelledby={`${id}-title`} onClose={() => onClose(false)}>
+      <Head id={id} title={title} subtitle={subtitles[kind]} onClose={close} />
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (handing) return;
-          setHanding(true);
-          host.post({ type: "handOff", target: selected, kind, prompt });
+          if (handover) return;
+          setHandover({ target: selected, prompt });
+          host.post({ type: "handOff", target: selected, prompt });
         }}
       >
-        <div className="handoff-head">
-          <div className="handoff-heading">
-            <h2 id={`${id}-title`}>{title}</h2>
-            <p className="muted">{subtitles[kind]}</p>
-          </div>
-          <button type="button" aria-label="Close" className="handoff-close" onClick={() => dialog.current?.close()}>
-            <Cross />
-          </button>
-        </div>
-
         <div className="handoff-body">
           <div className="handoff-prompt">
             <div className="handoff-prompt-title">
@@ -220,14 +237,110 @@ function HandoffDialog({ host, request, onClose }: { host: Host; request: Handof
               ? "Nothing opens: you choose where to paste it."
               : "Revelio also copies the prompt, in case nothing opens."}
           </span>
-          <button type="button" className="secondary-button" onClick={() => dialog.current?.close()}>
+          <button type="button" className="secondary-button" onClick={close}>
             Cancel
           </button>
-          <button type="submit" className="primary-button" disabled={handing}>
+          <button type="submit" className="primary-button" disabled={handover !== undefined}>
             {targets[selected].go}
           </button>
         </div>
       </form>
     </dialog>
+  );
+}
+
+function Head({ id, title, subtitle, mark, onClose }: {
+  id: string;
+  title: string;
+  subtitle: string;
+  mark?: "done" | "failed";
+  onClose: () => void;
+}) {
+  return (
+    <div className="handoff-head">
+      {mark && <span className={`handoff-mark ${mark}`}>{mark === "done" ? <Check size={14} /> : <Attention size={14} />}</span>}
+      <div className="handoff-heading" aria-live="polite">
+        <h2 id={`${id}-title`}>{title}</h2>
+        <p className="muted">{subtitle}</p>
+      </div>
+      <button type="button" aria-label="Close" className="handoff-close" onClick={onClose}>
+        <Cross />
+      </button>
+    </div>
+  );
+}
+
+// What to do once the prompt is handed over, or when the agent did not open. The prompt shows
+// when the Builder may have to copy it.
+function After({ after, prompt, copied, copiedAgain, onCopy, onChooseAgain, onDone }: {
+  after: AfterHandoff;
+  prompt: string;
+  copied: boolean;
+  copiedAgain: boolean;
+  onCopy: () => void;
+  onChooseAgain: () => void;
+  onDone: () => void;
+}) {
+  const main = useRef<HTMLButtonElement>(null);
+  const { done } = after;
+  // The agent that opened keeps the focus.
+  useEffect(() => {
+    if (document.hasFocus()) main.current?.focus();
+  }, [done]);
+
+  const shownPrompt = (
+    <pre tabIndex={0} aria-label="The prompt">
+      {prompt}
+    </pre>
+  );
+  const copyLabel = copiedAgain ? "Copied" : "Copy again";
+  if (!done) {
+    return (
+      <>
+        <div className="handoff-body after">
+          <p role="status">{after.how}</p>
+          {shownPrompt}
+        </div>
+        <div className="handoff-foot after">
+          <button type="button" className="secondary-button" onClick={onChooseAgain}>
+            Choose another place
+          </button>
+          <button type="button" ref={main} className="primary-button" onClick={onCopy}>
+            {copyLabel}
+          </button>
+        </div>
+      </>
+    );
+  }
+  return (
+    <>
+      <div className="handoff-body after">
+        <ol className="handoff-steps">
+          {after.steps.map((step, i) => (
+            <li key={step}>
+              <span className="handoff-step-number" aria-hidden="true">
+                {i + 1}
+              </span>
+              <span>{step}</span>
+            </li>
+          ))}
+        </ol>
+        {after.fallback && (
+          <p role="status" className="handoff-fallback">
+            {after.fallback}
+          </p>
+        )}
+        {!copied && shownPrompt}
+      </div>
+      <div className="handoff-foot after">
+        <button type="button" className="secondary-button" onClick={onCopy}>
+          <Copy size={14} />
+          {copyLabel}
+        </button>
+        <button type="button" ref={main} className="primary-button" onClick={onDone}>
+          Done
+        </button>
+      </div>
+    </>
   );
 }

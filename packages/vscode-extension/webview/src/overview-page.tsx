@@ -262,7 +262,7 @@ function WhatToMapNext({ overview, live, actions }: { overview: Overview; live?:
           ) : handed ? (
             <p className="next-handed">
               <Check size={14} />
-              {handed === true ? "Handed to the agent: send it from the chat." : handedWords("map", handed)}
+              {handed === true ? "Handed to the agent: send it from the chat." : handedWords[handed]}
             </p>
           ) : (
             <button
