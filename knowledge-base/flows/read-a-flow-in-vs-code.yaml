@@ -12,8 +12,8 @@ steps:
   - id: open
     does: 'Runs "Revelio: Open" from the Command Palette, or clicks Revelio at the right of the status bar.'
     sees: 'A Revelio tab opens on the Overview: "<app> › Overview", the app''s name, and "N of M Flows are written. K more are waiting to be written." over a bar with one segment per Flow, blue for a Flow not committed yet. Below, "Live" and every Area, closed.'
-    system: Reads every file of knowledge-base/ in the folder open, then asks git which Flows have a file not committed yet.
-    parts: [revelio-view, vs-code-overview, new-flow-files]
+    system: Reads the Knowledge base in the folder open, then asks git which Flows have a file not committed yet.
+    parts: [revelio-view, knowledge-base-reading, vs-code-overview, new-flow-files]
   - id: area
     does: Clicks an Area.
     sees: 'It opens. Each written Flow shows its Actor, the Flows it "needs … first" and its Parts as small squares. A Flow whose file is not committed yet is blue, with "New · not committed". Each Flow to write says "Still to write.", and the one to start with has "Start here".'
@@ -59,7 +59,7 @@ variants:
     steps:
       - id: open
         does: 'Runs "Revelio: Open" from the Command Palette, or clicks Revelio at the right of the status bar.'
-        sees: 'A Revelio tab opens and says "Open your app''s folder in VS Code to see its knowledge base."'
+        sees: 'A Revelio tab opens and says "Open your app''s folder in VS Code to see its Knowledge base."'
         system: Finds no folder open.
         parts: [revelio-view]
     qa:
@@ -68,22 +68,38 @@ variants:
       steps:
         - id: open
           do: Click Revelio at the right of the status bar.
-          expect: 'The Revelio tab says "Open your app''s folder in VS Code to see its knowledge base."'
+          expect: 'The Revelio tab says "Open your app''s folder in VS Code to see its Knowledge base."'
   - id: unreadable-file
-    name: A file of the knowledge base cannot be read
+    name: A Knowledge base file cannot be read
     diverges_at: open
-    when: A file of knowledge-base/ is not valid YAML.
-    outcome: The Builder knows which file of the knowledge base to have fixed.
+    when: A Knowledge base file is unreadable or incomplete when the Builder opens Revelio.
+    outcome: The Builder can read the available Flows and find which file still needs attention.
     steps:
       - id: open
         does: 'Runs "Revelio: Open" from the Command Palette, or clicks Revelio at the right of the status bar.'
-        sees: The Revelio tab shows only the path of that file from the app's folder, and what is wrong in it.
-        system: Stops reading the knowledge base at the first file it cannot read, and names it.
-        parts: [revelio-view]
+        sees: The readable Flows are available with a quiet update notice. If the Builder returns straight to a Flow Revelio has never read, that page waits for its file and still offers search.
+        system: Reads the other files and keeps any last readable version of the affected file.
+        parts: [revelio-view, knowledge-base-reading]
+      - id: details
+        does: Opens Technical details after the agent stops with the file still unreadable.
+        sees: The notice names the file, offers Run the check in the terminal, and reveals what Revelio could not read.
+        system: Shows the file and its technical error when it still needs attention.
+        parts: [knowledge-base-reading]
+      - id: restored
+        does: Restores the file and saves it.
+        sees: The notice clears, and the Flow is available without reopening Revelio.
+        system: Reads the saved file again.
+        parts: [knowledge-base-reading, revelio-view]
     qa:
       setup:
-        - 'Open the app in VS Code, and add a line that is not YAML, such as "name: [", at the end of a Flow file.'
+        - Open a disposable app with two written Flows in VS Code. Before opening Revelio, introduce a YAML syntax error in one Flow file.
       steps:
         - id: open
           do: Click Revelio at the right of the status bar.
-          expect: The Revelio tab shows "knowledge-base/flows/<flow>.yaml:" and what is wrong in it, and nothing else.
+          expect: You can read the other Flow and see a quiet notice while Revelio waits for the affected file.
+        - id: details
+          do: With no agent working, wait for Revelio to name the file, then open Technical details.
+          expect: The notice names the file and offers Run the check in the terminal. The error appears under Technical details.
+        - id: restored
+          do: Correct the YAML and save with Revelio open.
+          expect: The notice clears and you can open the repaired Flow.

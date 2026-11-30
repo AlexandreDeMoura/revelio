@@ -1,0 +1,164 @@
+name: Check a Flow by hand in VS Code
+area: vs-code
+actor: builder
+goal: Follow a Manual QA Check and keep a record of what happened at each QA Step.
+trigger: The Builder clicks Check by hand or presses C on a Flow page in VS Code.
+outcome: The Builder sees which QA Steps passed, failed or could not be performed, with their notes saved outside the repo.
+preconditions:
+  - flow: read-a-flow-in-vs-code
+    so_that: A Flow with a Manual QA Check is open in VS Code.
+  - Recording QA Results needs a git repo with at least one commit.
+steps:
+  - id: open-check
+    does: Clicks Check by hand or presses C when focus is outside a text box.
+    sees: Manual QA Check names the main path or Variant. A bar shows the QA Steps, and Prepare lists what to set up.
+    system: Shows the check and any QA Results already recorded for the chosen path.
+    parts: [check-by-hand, qa-result]
+  - id: prepare
+    does: Does what Prepare asks and marks each item as ready. If needed, clicks Open a terminal here.
+    sees: The setup items are marked ready. The first QA Step still to check shows Do and Expect.
+    system: Opens a terminal in the app’s folder when requested.
+    parts: [check-by-hand, revelio-view]
+  - id: record
+    does: Tries the QA Step, types a note if needed, and clicks Passed, Failed or Could not perform.
+    sees: The row shows the chosen result and note. The progress updates and Revelio opens the next QA Step still to check.
+    system: Records the result and note against this QA Step, in the same place as the browser view, with the current commit and time.
+    parts: [check-by-hand, qa-result]
+  - id: finish
+    does: Records the last QA Result for this path.
+    sees: The check says Main path checked or names the Variant that was checked, with counts for the results. If another path still has QA Steps left, it offers Check the next path.
+    system: Totals the results and finds the next path that still needs checking.
+    parts: [check-by-hand, qa-result]
+  - id: return
+    does: Presses R or clicks Read the Flow.
+    sees: The same main path or Variant opens on Read the Flow.
+    system: Keeps the chosen path when switching tabs.
+    parts: [vs-code-flow-page]
+qa:
+  setup:
+    - In VS Code, open a Flow in a disposable git repo with at least one commit. Choose a Manual QA Check with at least two QA Steps that have no results yet.
+  steps:
+    - id: open-check
+      do: Press C with focus outside a text box.
+      expect: Check by hand shows Manual QA Check, the progress bar and Prepare for the chosen path.
+    - id: record
+      do: For one QA Step, type a note and click Passed.
+      expect: Its row shows Passed and the note, the count updates, and the next QA Step to check opens.
+    - id: finish
+      do: Record the rest of the QA Results for this path.
+      expect: The path is marked checked and the counts reflect the results you picked.
+    - id: return
+      do: Press R, then press C again.
+      expect: Read the Flow opens first, then Check by hand shows the same saved results.
+variants:
+  - id: check-a-variant
+    name: Check a Variant
+    diverges_at: prepare
+    when: The Builder chooses a Variant to check, or follows Check the next path to a Variant.
+    outcome: The Builder has QA Results for the Variant, kept separately from the main path.
+    steps:
+      - id: choose-variant
+        does: Picks a Variant in the path picker, or clicks Check the next path when it offers that Variant.
+        sees: Check by hand names the Variant and shows its own setup, QA Steps and results.
+        system: Loads the Manual QA Check and QA Results for the Variant.
+        parts: [check-by-hand, qa-result]
+      - id: record-variant
+        does: Tries a QA Step of the Variant and picks its result.
+        sees: The result appears on the Variant’s QA Step.
+        system: Saves the result for the Variant separately from the main path.
+        parts: [qa-result, check-by-hand]
+    qa:
+      setup:
+        - Open Check by hand for a Flow that has a Variant with a Manual QA Check.
+      steps:
+        - id: choose-variant
+          do: Choose a Variant in the path picker.
+          expect: The title names the Variant and its QA Steps replace those of the main path.
+        - id: record-variant
+          do: Record a result, then switch back to Main path.
+          expect: The new result is on the Variant. The main path still shows its previous results.
+  - id: ask-to-fix
+    name: Ask an agent to fix a failed QA Step
+    diverges_at: record
+    when: The observed result differs from Expect and the Builder wants an agent to investigate.
+    outcome: The Builder has a draft with the action, expected result and their note about what happened.
+    steps:
+      - id: fail
+        does: Types what happened and clicks Failed.
+        sees: The result is Failed and the row offers Ask the agent to fix this.
+        system: Saves the failure and note.
+        parts: [qa-result, check-by-hand]
+      - id: ask
+        does: Clicks Ask the agent to fix this, or uses the button for the failed QA Steps once the path is checked.
+        sees: The pop-up shows the draft with what the Builder did, expected and saw, and where to hand it over.
+        system: Writes the draft from the failed QA Steps and their notes.
+        parts: [check-by-hand, hand-a-prompt-to-an-agent]
+      - id: hand-over
+        does: Chooses a destination and confirms.
+        sees: Revelio says where the draft went. The Builder can review and send it there.
+        system: Copies the draft and opens the chosen agent when requested.
+        parts: [hand-a-prompt-to-an-agent]
+    qa:
+      setup:
+        - Open an unchecked QA Step in a disposable Flow with another QA Step still to check.
+      steps:
+        - id: fail
+          do: Type a note and click Failed.
+          expect: The failed row shows the note and offers Ask the agent to fix this.
+        - id: ask
+          do: Click Ask the agent to fix this.
+          expect: The draft includes the QA Step’s action, expected result and note, with a choice of destinations.
+  - id: shared-results
+    name: Pick up a QA Result from the browser
+    diverges_at: record
+    when: The Builder records the QA Result in the browser view of the same checkout.
+    outcome: The Builder can continue in VS Code with the result they already recorded in the browser.
+    steps:
+      - id: record-in-browser
+        does: Picks a result and note for that QA Step in the browser view.
+        sees: The QA Result and note appear in VS Code without reloading Revelio.
+        system: Watches the shared QA Results and reads them again when the browser saves.
+        parts: [qa-result, check-by-hand]
+    qa:
+      setup:
+        - Open the same Flow and Manual QA Check in both views, using the same repo and Builder account on this machine.
+      steps:
+        - id: record-in-browser
+          do: In the browser, enter a note and record an unchecked QA Step as Could not perform.
+          expect: In VS Code, the same QA Step shows Could not perform with that note without reopening the view.
+  - id: start-over
+    name: Start the Manual QA Check over
+    diverges_at: return
+    when: The Builder wants to clear their results on the chosen path and check it again.
+    outcome: The chosen path is ready for fresh QA Results.
+    steps:
+      - id: reset
+        does: Clicks Start over.
+        sees: The progress goes back to the unchecked count, Prepare is shown again, and the first QA Step opens.
+        system: Clears the QA Results for the chosen path.
+        parts: [check-by-hand, qa-result]
+    qa:
+      setup:
+        - Use a disposable Flow with one or more QA Results on the main path and, if available, a result on a Variant.
+      steps:
+        - id: reset
+          do: On Main path, click Start over.
+          expect: The main path’s QA Steps are unchecked and the first opens. Results on the Variant remain available when you switch to it.
+  - id: no-commit
+    name: The app has no git commit
+    diverges_at: open-check
+    when: The app’s folder is outside a git repo or has no commit yet.
+    outcome: The Builder can read the Manual QA Check and knows why they cannot record a result.
+    steps:
+      - id: open-check
+        does: Clicks Check by hand.
+        sees: The QA Steps are readable, and Revelio says Results cannot be recorded yet because they need a git repo with at least one commit.
+        system: Shows the check without result buttons when there is nowhere to save QA Results for the app.
+        parts: [check-by-hand, qa-result]
+    qa:
+      setup:
+        - Open a copy of an app with a written Manual QA Check in a folder with no git repo.
+      steps:
+        - id: open-check
+          do: On a Flow, click Check by hand.
+          expect: You can read the QA Steps and see why results cannot be recorded yet.

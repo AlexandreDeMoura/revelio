@@ -1,0 +1,115 @@
+name: See where a Part lives in VS Code
+area: vs-code
+actor: builder
+goal: Find the code that carries out a Step while keeping the Flow beside it.
+trigger: The Builder opens a Part under a Step on a Flow page in VS Code.
+outcome: The chosen Anchor is open in the editor beside the Flow.
+preconditions:
+  - flow: read-a-flow-in-vs-code
+    so_that: A Flow with a Part is open on Read the Flow.
+steps:
+  - id: open-part
+    does: Clicks the name of a Part under a Step.
+    sees: The Part’s description and Where it lives in the code, with each Anchor’s label, file and side.
+    system: Shows the Part the Step names and its Anchors.
+    parts: [part-panel]
+  - id: open-anchor
+    does: Clicks an Anchor.
+    sees: The file opens beside Revelio, at the definition named by the Anchor when it names one. The Part stays open in the Flow.
+    system: Opens the file and finds the definition using VS Code’s symbols or the text of the file.
+    parts: [part-panel]
+qa:
+  setup:
+    - In VS Code, open Read the Flow on a Flow with a Part whose Anchor names a definition below the top of a file.
+  steps:
+    - id: open-part
+      do: Click that Part under its Step.
+      expect: Where it lives in the code lists each Anchor with a label, the file and the side of the app.
+    - id: open-anchor
+      do: Click the Anchor that names a definition.
+      expect: The file opens beside Revelio at that definition, with the Part still open in the Flow.
+variants:
+  - id: ask-the-agent
+    name: Ask the agent about the Part
+    diverges_at: open-anchor
+    when: The Builder wants to ask about the Part before reading its code.
+    outcome: The Builder has a draft with enough context to finish their question in the agent.
+    steps:
+      - id: ask
+        does: Clicks Ask the agent about this Part.
+        sees: The pop-up shows a draft naming the Flow, the Part and its Anchors, with a place to finish the question.
+        system: Builds a draft from the Flow and Part being read.
+        parts: [part-panel, hand-a-prompt-to-an-agent]
+      - id: hand-over
+        does: Chooses where the draft goes and confirms.
+        sees: The pop-up closes and Revelio says where the draft went. The Builder can finish the question and send it there.
+        system: Copies the draft and opens the destination if the Builder chose one.
+        parts: [hand-a-prompt-to-an-agent]
+    qa:
+      setup:
+        - Open a Part that has an Anchor in the Revelio view in VS Code.
+      steps:
+        - id: ask
+          do: Click Ask the agent about this Part.
+          expect: The draft names the Flow and Part, shows the Anchor and leaves the question to finish.
+        - id: copy
+          do: Choose Copy the prompt, then confirm and paste into a scratch document.
+          expect: The pasted draft contains the Part’s context and is ready for you to add your question.
+  - id: open-last-change
+    name: See the Flow’s last code change
+    diverges_at: open-part
+    when: The Builder wants to see what changed in the Flow’s code and the Flow has a last change in git.
+    outcome: The Builder sees the files that changed the Flow in that commit, beside the Flow.
+    steps:
+      - id: see-change
+        sees: The Flow heading shows Last changed in with the short commit id. Changes not committed appears if the code the Flow points to has local changes.
+        system: Reads git again as code at an Anchor is saved or committed.
+        parts: [flow-changes, vs-code-flow-page, revelio-view]
+      - id: open-commit
+        does: Clicks the short commit id next to Last changed in.
+        sees: VS Code’s changes editor opens beside Revelio. It shows the files in the commit whose changes affected the Flow.
+        system: Reads those files before and after the commit.
+        parts: [change-beside-the-view]
+    qa:
+      setup:
+        - Open a Flow whose header has Last changed in and a commit id.
+      steps:
+        - id: open-commit
+          do: Click the short commit id next to Last changed in.
+          expect: The changes editor opens beside Revelio with the commit and the files that changed the Flow.
+  - id: definition-missing
+    name: The named definition is missing
+    diverges_at: open-anchor
+    when: The file exists, but the definition the Anchor names has moved or been renamed.
+    outcome: The Builder can still read the file and knows why the Anchor opened at its top.
+    steps:
+      - id: open-anchor
+        does: Clicks the Anchor whose definition is missing.
+        sees: The file opens at the top and a VS Code warning says Revelio cannot find the named definition.
+        system: Falls back to the top of the file after it cannot find the definition.
+        parts: [part-panel]
+    qa:
+      setup:
+        - In a disposable app, rename a definition named by an Anchor while keeping its file in place. Open the Part that has the Anchor.
+      steps:
+        - id: open-anchor
+          do: Click the Anchor for the old definition name.
+          expect: The file opens at the top and a warning names the definition Revelio could not find.
+  - id: file-missing
+    name: The Anchor’s file is missing
+    diverges_at: open-anchor
+    when: The file the Anchor names is gone.
+    outcome: The Builder knows which file Revelio cannot open and can stay on the Flow.
+    steps:
+      - id: missing-file
+        does: Clicks the Anchor whose file is gone.
+        sees: A VS Code error says the file is not there. The Flow stays open.
+        system: Reports that it cannot open the file.
+        parts: [part-panel]
+    qa:
+      setup:
+        - In a disposable app, move the file named by one Anchor and open the Part that still names it.
+      steps:
+        - id: missing-file
+          do: Click the Anchor for the file you moved.
+          expect: A VS Code error names the missing file and the Flow stays visible.

@@ -1,12 +1,15 @@
 name: Knowledge base reading
-is: Keeps the view up to date with the saved Knowledge base and names the file when something cannot be read.
+is: Reads saved changes file by file, keeps the last readable version while a file is being written, and names files that still need attention.
 anchors:
-  - label: Reading the Actors, Areas, Flows and Parts, and naming a file that cannot be read
+  - label: Keeping the last readable version of each file for the view
+    at: src/read-knowledge-base.ts#knowledgeBaseReader
+    side: backend
+  - label: Reading the Actors, Areas, Flows and Parts and finding files that cannot be read
     at: src/read-knowledge-base.ts#readKnowledgeBase
     side: backend
   - label: Reading again while the view is visible and when the Builder returns
     at: packages/vscode-extension/webview/src/browser-host.ts#browserHost
     side: screen
-  - label: The error shown when the knowledge base cannot be read
-    at: packages/vscode-extension/webview/src/app.tsx#App
+  - label: The update notice and the details for files that still need attention
+    at: packages/vscode-extension/webview/src/app.tsx#KnowledgeBaseNotice
     side: screen

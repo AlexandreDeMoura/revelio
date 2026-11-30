@@ -1,0 +1,12 @@
+name: Hand a prompt to an agent
+is: Shows the draft and where it can go, then opens the chosen agent or copies the draft for the Builder to send.
+anchors:
+  - label: The draft, the destination choices and why one is unavailable
+    at: packages/vscode-extension/webview/src/handoff-dialog.tsx#HandoffDialog
+    side: screen
+  - label: Finding the agents available in this VS Code window
+    at: packages/vscode-extension/src/handoff.ts#handoffTargetsMessage
+    side: backend
+  - label: Copying the draft and opening the chosen agent
+    at: packages/vscode-extension/src/handoff.ts#handOff
+    side: backend

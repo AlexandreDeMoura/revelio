@@ -1,0 +1,16 @@
+name: QA Result
+entity: true
+is: The Builder’s latest result on one QA Step, with its note, the time and commit, and whether the Flow had changes not committed.
+anchors:
+  - label: The stored QA Result and the details it keeps
+    at: src/qa-results.ts#QaResult
+    side: backend
+  - label: Recording the latest QA Result on a QA Step
+    at: src/qa-results.ts#recordQaResult
+    side: backend
+  - label: Reading and writing the same QA Results in VS Code and the browser
+    at: src/view/qa-results-message.ts
+    side: backend
+  - label: Watching for a QA Result written by the browser
+    at: packages/vscode-extension/src/qa-results-watch.ts#watchQaResults
+    side: backend

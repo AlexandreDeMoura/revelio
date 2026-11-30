@@ -1,0 +1,120 @@
+name: Follow the mapping in VS Code
+area: vs-code
+actor: builder
+goal: Give the agent something to map and follow its progress while the Knowledge base takes shape.
+trigger: The Builder reads What to map next on the Overview in VS Code.
+outcome: The Builder can see what the agent mapped and what remains to write.
+preconditions:
+  - flow: read-a-flow-in-vs-code
+    so_that: The Revelio view is open on the Overview.
+  - At least one Area has a Flow to write. For live progress, Revelio’s hooks are active for the agent in this checkout.
+steps:
+  - id: read-next
+    does: Reads What to map next.
+    sees: The card lists Flows other written Flows already need, with Start here on the first, and counts the Flows still to write in each other Area.
+    system: Orders the Flows to write by how many written Flows need them.
+    parts: [vs-code-overview]
+  - id: open-draft
+    does: Clicks Map it with the agent, or Write it with the agent for the Flow marked Start here.
+    sees: A pop-up shows the draft and the choices for Claude Code or Codex, in a terminal or their VS Code sidebar, and Copy the prompt. Unavailable choices say why.
+    system: Drafts the mapping prompt and checks which destinations are available.
+    parts: [vs-code-overview, hand-a-prompt-to-an-agent]
+  - id: hand-over
+    does: Chooses an available agent and confirms.
+    sees: The agent opens with the draft in Claude Code or copied for pasting into Codex. The pop-up closes and Revelio says where the prompt went.
+    system: Copies the draft and opens the chosen agent.
+    parts: [hand-a-prompt-to-an-agent]
+  - id: send
+    does: Reads the draft in the agent, pastes it if needed, and sends it.
+    sees: The Overview says Mapping now and What to map next says the agent is mapping in the chat. When the agent reports where it is working, the Area and the Flow to write are marked in blue.
+    system: Follows the agent’s activity and uses its progress to show where it is working.
+    parts: [revelio-view, vs-code-overview]
+  - id: saved
+    sees: When the agent saves a Flow, it appears as written. Happening now lists the save, and its brief toast leads to the card.
+    system: Reads saved changes and lists them with the agent’s activity.
+    parts: [knowledge-base-reading, vs-code-overview]
+  - id: stopped
+    sees: Happening now lists the check run when the agent stopped. The Overview shows Live again and What to map next shows what remains.
+    system: Runs the Deterministic Check on stop and records its result.
+    parts: [stop-hook, deterministic-check, vs-code-overview]
+qa:
+  setup:
+    - Open the Overview in VS Code on an app with a Flow to write. Use an agent with Revelio’s hooks active for that app.
+  steps:
+    - id: open-draft
+      do: Click Map it with the agent.
+      expect: The pop-up shows the mapping draft and the available destinations. Unavailable choices give a reason.
+    - id: hand-over
+      do: Choose an available agent and confirm.
+      expect: That agent opens. The draft is typed in for Claude Code or ready to paste for Codex, and Revelio says where it went.
+    - id: send
+      do: Send the mapping draft from the agent and watch the Overview.
+      expect: Mapping now appears. When the agent reports its progress, the Area and the Flow to write it is working on turn blue.
+    - id: saved
+      do: When the agent saves a Flow, click the Happening now toast if it is still visible.
+      expect: The saved Flow is listed as written, and the toast takes you to the save in Happening now.
+    - id: stopped
+      do: Look at the Overview after the agent finishes its turn.
+      expect: The status says Live and Happening now shows the check that ran when the agent stopped.
+variants:
+  - id: copy
+    name: Copy the draft for an agent
+    diverges_at: hand-over
+    when: The Builder chooses Copy the prompt to take the draft to an agent themselves.
+    outcome: The draft is on the clipboard in the form the Builder chose.
+    steps:
+      - id: copy-for
+        does: Chooses Copy the prompt, then selects Claude Code or Codex under Write it for.
+        sees: The draft uses the chosen agent’s form of the mapping skill name.
+        system: Writes the draft for the chosen agent.
+        parts: [hand-a-prompt-to-an-agent]
+      - id: copy
+        does: Clicks Copy the prompt.
+        sees: The pop-up closes and Revelio confirms that the prompt was copied.
+        system: Copies the draft to the clipboard.
+        parts: [hand-a-prompt-to-an-agent]
+    qa:
+      setup:
+        - Open the mapping pop-up from the Overview of an app with a Flow to write.
+      steps:
+        - id: copy-for
+          do: Choose Copy the prompt, then select Codex under Write it for.
+          expect: The displayed draft starts with $map-the-app.
+        - id: paste
+          do: Click Copy the prompt and paste into a scratch document.
+          expect: The pasted text matches the draft from the pop-up.
+  - id: check-in-terminal
+    name: Check the Knowledge base in the terminal
+    diverges_at: open-draft
+    when: The Builder wants to check the current files before asking an agent to map anything.
+    outcome: The Builder sees the Deterministic Check’s result in the terminal and on the Overview.
+    steps:
+      - id: check
+        does: Clicks Check it in the terminal.
+        sees: A terminal named Revelio opens and prints whether the Knowledge base check passed. Happening now also lists the result.
+        system: Runs the Deterministic Check from the folder with the Revelio package and records the result.
+        parts: [deterministic-check, vs-code-overview]
+    qa:
+      setup:
+        - Open the Overview of an app with Revelio installed and a written Flow.
+      steps:
+        - id: check
+          do: Click Check it in the terminal.
+          expect: The Revelio terminal prints whether the Knowledge base check passed, and Happening now lists the result.
+  - id: waits
+    name: The agent waits for the Builder
+    diverges_at: saved
+    when: The agent pauses for a response, such as permission to run a tool, before it saves the Flow.
+    outcome: The Builder knows where to answer the agent.
+    steps:
+      - id: waiting
+        sees: The Overview says Waiting for you and What to map next says the agent is waiting in the chat.
+        system: Displays the waiting state reported by the agent.
+        parts: [revelio-view, vs-code-overview]
+    qa:
+      setup:
+        - Start a mapping turn in Claude Code with Revelio’s hooks active and a tool that asks you for permission.
+      steps:
+        - id: waiting
+          do: Open the Overview while the permission prompt is waiting for your answer.
+          expect: The status says Waiting for you and What to map next points you to the chat.
