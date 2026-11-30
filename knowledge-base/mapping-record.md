@@ -27,8 +27,8 @@ An Entry point is a page, an endpoint, a scheduled job or an incoming event: a p
 | command | revelio view [--port] (npx revelio-ai view) | src/cli.ts | Web view | Flow: open-the-web-view |
 | command | Revelio: Open (also the Revelio button in the status bar) | packages/vscode-extension/src/extension.ts | VS Code | Flow: read-a-flow-in-vs-code |
 | skill | /map-the-app | skills/map-the-app/SKILL.md | Mapping | not looked at yet |
-| skill | write-a-flow | skills/write-a-flow/SKILL.md | Mapping | Flow to write: write-a-flow; the rest not looked at yet (also used by Keeping it true when a code change is a whole new Flow: settle when Mapping is gone into) |
-| skill | maintain-knowledge-base | skills/maintain-knowledge-base/SKILL.md | Keeping it true | not looked at yet |
+| skill | write-a-flow | skills/write-a-flow/SKILL.md | Mapping | Flow: write-a-flow; also used by Keeping it true for affected Flows without a file |
+| skill | maintain-knowledge-base | skills/maintain-knowledge-base/SKILL.md | Keeping it true | Flow: update-the-knowledge-base-after-a-code-change |
 | event | Codex or Claude Code Stop event, through revelio stop-hook | src/cli.ts | Keeping it true | not looked at yet |
 | page | / (the Overview) | packages/vscode-extension/webview/src/app.tsx | Web view | Flow: open-the-web-view, Flow to write: search-the-knowledge-base, Flow: open-a-flow-to-write, Flow: switch-the-theme |
 | page | /?page=changes (Changes) | packages/vscode-extension/webview/src/app.tsx | Web view | Flow: see-what-changed, Flow to write: search-the-knowledge-base |

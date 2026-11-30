@@ -2,7 +2,7 @@ name: Write a Flow
 area: mapping
 actor: builder
 goal: Have one Flow of the app written in the knowledge base, with its Variants, its Manual QA Checks and its Parts, to read it and check it by hand.
-trigger: The Builder asks the agent to write one Flow, by its name or as a Flow to write, or says yes when the agent offers to write one.
+trigger: The Builder asks the agent to write one Flow, by its name or as a Flow to write.
 outcome: The Flow's file is in knowledge-base/flows/ with its Parts in knowledge-base/parts/, the knowledge base passes its Deterministic Check, and the agent says what it wrote and what it left for later.
 preconditions:
   - flow: install-revelio

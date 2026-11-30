@@ -1,15 +1,8 @@
-// Changes: which Flows changed, the newest first. First the Flows the Builder's work not committed
-// yet changed, and why, then the last commits: each commit that changed a Flow with its Flows,
-// and each run of commits that changed none folded into one line.
-import { Fragment, useState } from "react";
 import type { Search } from "./go-to";
-import { AppIcon, ArrowRight, ChevronDown, ChevronRight } from "./icons";
+import { AppIcon, ArrowRight, ChevronRight } from "./icons";
 import { plural } from "./text";
-import type { ChangedFlow, Changes, CommitGroup, QuietGroup, UncommittedFlow } from "./to-changes";
+import type { ChangedFlow, Changes, CommitGroup } from "./to-changes";
 import { Toolbar } from "./toolbar";
-
-// Where the guide says what counts as a change.
-export const guideLink = "https://github.com/AlexandreDeMoura/revelio/blob/main/docs/words.md#not-committed";
 
 export type ChangesActions = {
   openOverview(): void;
@@ -18,8 +11,6 @@ export type ChangesActions = {
   checkByHand(id: string): void;
   // Shows what the commit changed in these files, from the app's root: in every file it changed when none is given.
   openCommit(sha: string, files: string[]): void;
-  // Shows what is not committed yet in the file, from the app's root.
-  openUncommitted(file: string): void;
 };
 
 export function ChangesPage({
@@ -56,109 +47,23 @@ export function ChangesPage({
         <header className="changes-header">
           <div className="changes-title">
             <h1>Changes</h1>
-            <p className="changes-lead">Which Flows changed, newest first.</p>
+            <p className="changes-lead">The latest 30 commits that changed a Flow file.</p>
           </div>
-          {changes && <span className="changes-read muted">{whatIsRead(changes.commits)}</span>}
         </header>
 
         {changes === undefined ? (
           <p className="changes-notice">Reading what git says…</p>
         ) : changes === null ? (
           <p className="changes-notice">Git could not be read, so no change can show here.</p>
+        ) : changes.length ? (
+          <ol className="timeline">
+            {changes.map(commit => <Commit key={commit.sha} commit={commit} actions={actions} />)}
+          </ol>
         ) : (
-          <>
-            <ol className="timeline">
-              <Uncommitted flows={changes.uncommitted} actions={actions} />
-              {changes.groups.map((group) =>
-                group.kind === "commit" ? (
-                  <Commit key={group.sha} commit={group} actions={actions} />
-                ) : (
-                  <Quiet key={group.commits[0]!.sha} quiet={group} actions={actions} />
-                ),
-              )}
-            </ol>
-            {changes.commits === 0 && <p className="changes-notice">This folder has no commit yet.</p>}
-          </>
+          <p className="changes-notice">No commit has changed a Flow file yet.</p>
         )}
-
-        <aside className="changes-foot">
-          <strong>What counts as a change.</strong> A Flow changed when the code its Parts point to changed. Rewording the
-          Flow doesn't count: nothing changed in the app.{" "}
-          <a className="changes-guide" href={guideLink}>
-            More in the guide
-          </a>
-        </aside>
       </main>
     </div>
-  );
-}
-
-// "Your work not committed, then the last 30 commits".
-function whatIsRead(commits: number): string {
-  if (commits === 0) return "Your work not committed";
-  return `Your work not committed, then the last ${commits === 1 ? "commit" : plural(commits, "commit")}`;
-}
-
-function Uncommitted({ flows, actions }: { flows: UncommittedFlow[]; actions: ChangesActions }) {
-  return (
-    <li className="timeline-entry" aria-labelledby="changes-work">
-      <span aria-hidden="true" className="timeline-dot work" />
-      <div className="timeline-head">
-        <h2 id="changes-work">Your work not committed yet</h2>
-        <span className="timeline-meta">{flows.length ? plural(flows.length, "Flow") : "no Flow"}</span>
-        <span className="timeline-live muted">
-          <span aria-hidden="true" className="timeline-live-dot" />
-          Updates each time you save
-        </span>
-      </div>
-      {flows.length ? (
-        <>
-          <ul className="changed-flows work">
-            {flows.map((flow) => (
-              <li key={flow.id} className="changed-flow">
-                <div className="changed-flow-text">
-                  <span className="changed-flow-name">{flow.name}</span>
-                  <span className="changed-flow-about">{flow.about}</span>
-                  {flow.because.map(({ file, parts }) => (
-                    <span key={file} className="changed-because">
-                      Because the code of its {parts.length === 1 ? "Part" : "Parts"}{" "}
-                      {parts.map((part) => (
-                        <Fragment key={part}>
-                          <span className="changed-part">{part}</span>{" "}
-                        </Fragment>
-                      ))}
-                      changed in{" "}
-                      <button
-                        type="button"
-                        className="changed-file"
-                        aria-label={`Show what changed in ${file}`}
-                        onClick={() => actions.openUncommitted(file)}
-                      >
-                        {file}
-                      </button>
-                    </span>
-                  ))}
-                </div>
-                <div className="changed-flow-actions">
-                  <button
-                    type="button"
-                    className="primary-button"
-                    aria-label={`Check it by hand: ${flow.name}`}
-                    onClick={() => actions.checkByHand(flow.id)}
-                  >
-                    Check it by hand
-                  </button>
-                  <OpenFlow flow={flow} actions={actions} />
-                </div>
-              </li>
-            ))}
-          </ul>
-          <p className="changes-hint muted">Check the Flows your work touches before you commit, while the change is still fresh.</p>
-        </>
-      ) : (
-        <p className="timeline-empty">Nothing you changed touches a Flow so far.</p>
-      )}
-    </li>
   );
 }
 
@@ -189,17 +94,19 @@ function Commit({ commit, actions }: { commit: CommitGroup; actions: ChangesActi
               <span className="changed-flow-name">{flow.name}</span>
               <span className="changed-flow-about">{flow.about}</span>
             </div>
-            <div className="changed-flow-actions">
-              <button
-                type="button"
-                className="changed-check"
-                aria-label={`Check by hand: ${flow.name}`}
-                onClick={() => actions.checkByHand(flow.id)}
-              >
-                Check by hand
-              </button>
-              <OpenFlow flow={flow} actions={actions} />
-            </div>
+            {flow.available && (
+              <div className="changed-flow-actions">
+                <button
+                  type="button"
+                  className="changed-check"
+                  aria-label={`Check by hand: ${flow.name}`}
+                  onClick={() => actions.checkByHand(flow.id)}
+                >
+                  Check by hand
+                </button>
+                <OpenFlow flow={flow} actions={actions} />
+              </div>
+            )}
           </li>
         ))}
       </ul>
@@ -213,45 +120,5 @@ function OpenFlow({ flow, actions }: { flow: ChangedFlow; actions: ChangesAction
       Open
       <ArrowRight size={14} />
     </button>
-  );
-}
-
-function Quiet({ quiet, actions }: { quiet: QuietGroup; actions: ChangesActions }) {
-  const [open, setOpen] = useState(false);
-  const title = `quiet-${quiet.commits[0]!.sha}`;
-  return (
-    <li className="timeline-entry" aria-labelledby={title}>
-      <span aria-hidden="true" className="timeline-dot quiet" />
-      <div className="timeline-head">
-        <h2 id={title} className="quiet-title">
-          {plural(quiet.commits.length, "commit")} changed no Flow
-        </h2>
-        <span className="timeline-meta muted">{quiet.when}</span>
-        <button type="button" className="quiet-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? "Hide" : "Show"}
-          <ChevronDown size={14} className="chevron" />
-        </button>
-      </div>
-      {open ? (
-        <ul className="quiet-commits">
-          {quiet.commits.map((commit) => (
-            <li key={commit.sha}>
-              <button
-                type="button"
-                className="timeline-sha"
-                aria-label={`Open commit ${commit.short}`}
-                title={commit.sha}
-                onClick={() => actions.openCommit(commit.sha, [])}
-              >
-                {commit.short}
-              </button>
-              <span>{commit.subject}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="quiet-subjects muted">{quiet.commits.map((commit) => commit.subject).join(" · ")}</p>
-      )}
-    </li>
   );
 }

@@ -17,3 +17,6 @@ mapping:
 vs-code:
   name: VS Code
   is: Reading the knowledge base in the Revelio view, a tab inside VS Code beside the app's code.
+keeping-it-true:
+  name: Keeping it true
+  is: Keeping the Knowledge base current as the app changes.

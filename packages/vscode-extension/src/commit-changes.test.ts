@@ -92,6 +92,15 @@ describe("commitChanges", () => {
     expect(changes.files).toEqual([{ path: "src/sync.ts", before: "src/sync.ts", after: "src/sync.ts" }]);
   });
 
+  it("opens only the Flow file in an app nested in a repository", () => {
+    const file = "knowledge-base/flows/open.yaml";
+    const root = hostRepo({ [`app/${file}`]: "name: Open\n", "other.txt": "Other" });
+    const first = commitAll(root, "first");
+    const app = path.join(root, "app");
+    expect(commitChanges(app, first, [file]).files).toEqual([{ path: file, after: file }]);
+    expect(fileAt(app, first, file)).toBe("name: Open\n");
+  });
+
   it("fails for a commit git does not have", () => {
     const { root } = app();
     expect(() => commitChanges(root, "0".repeat(40), [])).toThrow();

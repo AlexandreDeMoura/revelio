@@ -74,41 +74,29 @@ describe("changesMessage", () => {
 
     const message = await changesMessage(root, home());
 
-    expect(Object.keys(message).sort()).toEqual(["flows", "newFlows", "recent", "type", "uncommitted"]);
+    expect(Object.keys(message).sort()).toEqual(["flows", "newFlows", "recent", "type"]);
   });
 
-  it("sends the last commits, the newest first, each with the Flows it changed and the files that changed them", async () => {
+  it("lists only commits that change Flow files, including deleted Flows", async () => {
     const root = app();
+    const file = `knowledge-base/flows/${flowId}.yaml`;
     const first = commitAll(root, "first");
-    fs.writeFileSync(path.join(root, "README.md"), "Another file\n");
-    const readme = commitAll(root, "Write a README");
     changeTheCode(root);
-    fs.appendFileSync(path.join(root, "README.md"), "More\n");
-    const code = commitAll(root, "Make the tool step return one");
+    fs.writeFileSync(path.join(root, "knowledge-base/flows/notes.md"), "Notes");
+    commitAll(root, "Edit only code and notes");
+    fs.appendFileSync(path.join(root, file), "\n");
+    writeAFlow(root, "retry");
+    const updated = commitAll(root, "Edit two Flow files");
+    fs.unlinkSync(path.join(root, file));
+    const removed = commitAll(root, "Remove the Flow");
+    writeAFlow(root, "uncommitted");
 
     const { recent } = await changesMessage(root, home());
-
-    expect(recent.map((commit) => commit.sha)).toEqual([code, readme, first]);
-    expect(recent[0]).toMatchObject({ subject: "Make the tool step return one", flows: { [flowId]: [codeFile] } });
-    expect(Object.keys(recent[0]!).sort()).toEqual(["date", "flows", "sha", "subject"]);
-    expect(recent[1]!.flows).toEqual({});
-  });
-
-  it("sends, of each Flow with changes not committed, the files that changed it and its Parts that point into them", async () => {
-    const root = app();
-    commitAll(root, "first");
-    changeTheCode(root);
-
-    const { uncommitted } = await changesMessage(root, home());
-
-    expect(uncommitted).toEqual({ [flowId]: [{ file: codeFile, parts: ["tool-approval"] }] });
-  });
-
-  it("sends no Flow with changes not committed when the code is as committed", async () => {
-    const root = app();
-    commitAll(root, "first");
-
-    expect((await changesMessage(root, home())).uncommitted).toEqual({});
+    expect(recent?.map(({ sha, files }) => [sha, files])).toEqual([
+      [removed, [file]],
+      [updated, [file, "knowledge-base/flows/retry.yaml"]],
+      [first, [file]],
+    ]);
   });
 
   it("sends the Flows whose files git sees as new: not tracked yet, or added and not committed", async () => {
@@ -159,7 +147,15 @@ describe("changesMessage", () => {
     writeAFlow(root, "deny-a-tool-call");
     git(repo, "add", "--all");
 
-    expect((await changesMessage(root, home())).newFlows).toEqual(["deny-a-tool-call"]);
+    const file = `knowledge-base/flows/${flowId}.yaml`;
+    const before = await changesMessage(root, home());
+    expect(before.newFlows).toEqual(["deny-a-tool-call"]);
+    expect(before.recent?.[0]?.files).toEqual([file]);
+    git(repo, "mv", `apps/pantry/${file}`, "apps/pantry/knowledge-base/flows/renamed.yaml");
+    commitAll(repo, "Rename a Flow and add another");
+    expect((await changesMessage(root, home())).recent?.[0]?.files).toEqual([
+      "knowledge-base/flows/deny-a-tool-call.yaml", "knowledge-base/flows/renamed.yaml",
+    ]);
   });
 
   it("sends no change and no new Flow outside a git repo", async () => {
@@ -169,6 +165,6 @@ describe("changesMessage", () => {
   });
 
   it("sends no changes with no folder open", async () => {
-    expect(await changesMessage(undefined, home())).toEqual({ type: "changes", flows: null, newFlows: [], recent: [], uncommitted: {} });
+    expect(await changesMessage(undefined, home())).toEqual({ type: "changes", flows: null, newFlows: [], recent: null });
   });
 });

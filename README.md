@@ -9,7 +9,7 @@ Works with local Codex and Claude Code. Revelio was called Fledgy until 0.3.0: `
 ## What it does
 
 - **It explains your system through its user flows.** Each Flow is told from the side of the person using the app: what they do, what they see, what the system does. Each step names the parts of the system it runs through. You understand the app from how it is used, not from its file tree.
-- **It tells you what to test, and what to retest.** Every path has a manual QA script you tick in the web view. Your results are saved with the commit you checked. Changes shows which Flows each commit touched and opens their Manual QA Checks.
+- **It tells you what to test, and what to retest.** Every path has a manual QA script you tick in the web view. Your results are saved with the commit you checked. Changes lists commits that edited a Flow file and lets you open its Manual QA Check.
 - **It stays true.** The agent reads the implementation to describe your app and updates those descriptions as it changes the code. Revelio checks that the structure and code references hold together, shows changes since your last QA, and gives you a manual QA script for each described path.
 
 Can the agent misunderstand something? Yes. The automated checks don’t prove the prose correct. I trust today’s coding agents with this work because the process grounds their descriptions in code and puts concrete behavior in front of me to read, question, and try.
@@ -47,7 +47,7 @@ Open a fresh session at the repo root. **In Codex, trust the project, open `/hoo
 | Write a named Flow | `$write-a-flow Share the list` | `/write-a-flow Share the list` |
 | Update the Knowledge base after changing code | `$maintain-knowledge-base` | `/maintain-knowledge-base` |
 
-You can also ask either agent in plain words. The first mapping session proposes Areas for you to correct. Both agents use the same Mapping record, so either can continue where the other stopped. After code changes, the project instructions call for maintenance. At the end of a turn the Stop hook checks the Knowledge base, saves a Knowledge base version and requests one repair if the Deterministic Check fails.
+You can also ask either agent in plain words. The first mapping session proposes Areas for you to correct. Both agents use the same Mapping record, so either can continue where the other stopped. After changing the app, the agent updates or writes each affected Flow before finishing the same task. At the end of a turn the Stop hook checks the Knowledge base, saves a Knowledge base version and requests one repair if the Deterministic Check fails.
 
 To read what it writes, run:
 

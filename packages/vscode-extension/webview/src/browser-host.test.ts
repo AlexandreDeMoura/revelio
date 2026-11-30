@@ -30,7 +30,7 @@ it("sends a note after its pending QA Result and reads back the saved results", 
     calls.push(url);
     if (url === "/api/result") return result;
     if (url === "/api/view") return Response.json({ messages: [{ type: "qaResults", results: {} }], changesKey: "commit" });
-    if (url === "/api/changes") return Response.json({ type: "changes", flows: {}, recent: [], uncommitted: {}, newFlows: [] });
+    if (url === "/api/changes") return Response.json({ type: "changes", flows: {}, recent: [], newFlows: [] });
     return Response.json({});
   }));
   const host = browserHost(vi.fn());

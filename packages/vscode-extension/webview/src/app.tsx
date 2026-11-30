@@ -230,14 +230,13 @@ function PageContent({
     return (
       <ChangesPage
         app={kb.repo.name}
-        changes={git && (git.flows === null ? null : toChanges(kb, git.recent, git.uncommitted))}
+        changes={git && (git.recent === null ? null : toChanges(kb, git.recent))}
         search={search}
         actions={{
           openOverview,
           openFlow,
           checkByHand: (other) => show({ name: "flow", flow: other }, "check"),
           openCommit: (sha, files) => host.post({ type: "openCommit", sha, files }),
-          openUncommitted: (file) => host.post({ type: "openUncommitted", file }),
         }}
       />
     );

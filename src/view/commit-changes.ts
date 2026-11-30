@@ -19,8 +19,8 @@ export function commitChanges(root: string, sha: string, only: string[]): Commit
   const subject = readGit(root, "log", "-1", "--format=%s", `${sha}^{commit}`).trim();
   const parent = firstParent(root, sha);
   const status = parent
-    ? readGit(root, "diff-tree", "-r", "-M", "--name-status", "-z", parent, sha)
-    : readGit(root, "diff-tree", "-r", "--root", "--no-commit-id", "--name-status", "-z", sha);
+    ? readGit(root, "diff-tree", "--relative", "-r", "-M", "--name-status", "-z", parent, sha)
+    : readGit(root, "diff-tree", "--relative", "-r", "--root", "--no-commit-id", "--name-status", "-z", sha);
   const files = changedFiles(status);
   const wanted = new Set(only);
   const kept = files.filter((file) => wanted.has(file.before ?? "") || wanted.has(file.after ?? ""));
@@ -30,7 +30,7 @@ export function commitChanges(root: string, sha: string, only: string[]): Commit
 // The file as the commit `ref` has it, or nothing when it has no such file.
 export function fileAt(root: string, ref: string, file: string): string {
   try {
-    return readGit(root, "show", `${ref}:${file}`);
+    return readGit(root, "show", `${ref}:./${file}`);
   } catch {
     return "";
   }

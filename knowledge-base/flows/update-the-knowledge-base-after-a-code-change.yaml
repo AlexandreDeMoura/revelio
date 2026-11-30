@@ -1,0 +1,36 @@
+name: Update the Knowledge base after a code change
+area: keeping-it-true
+actor: builder
+goal: Finish an app change with its Flows ready to commit alongside the code.
+trigger: The Builder asks the agent to change behavior in an app with Revelio installed.
+outcome: The affected Flows describe the app as it now behaves and the Builder can commit the code and Knowledge base together.
+preconditions:
+  - flow: install-revelio
+    so_that: The app’s agent instructions point to the maintenance skill.
+steps:
+  - id: change
+    does: Asks the agent to change the app.
+    sees: After editing the code, the agent reads the affected Parts and Flows.
+    system: The maintenance skill traces each change to its Actor, trigger and outcome and checks which Flow descriptions need edits.
+    parts: [maintain-knowledge-base-skill]
+  - id: write
+    sees: In the same task the agent updates Steps, Variants and Manual QA Checks, writes affected Flows that still lack a file and removes obsolete Flows when their goal is gone.
+    system: The agent traces affected Flows through the code and writes the Flow files and their Parts.
+    parts: [maintain-knowledge-base-skill, write-a-flow-skill]
+  - id: finish
+    sees: The agent reports the affected Flows and what changed for the people using the app.
+    system: The agent runs the Deterministic Check and fixes the problems it reports before finishing.
+    parts: [maintain-knowledge-base-skill, deterministic-check]
+qa:
+  setup:
+    - Open an app with Revelio installed. Pick a Flow to write whose existing behavior you can change and verify on screen.
+  steps:
+    - id: change
+      do: Ask the agent to change one observable Step of that Flow.
+      expect: After changing the app, the agent starts updating its Knowledge base in the same task.
+    - id: write
+      do: Inspect the task’s changes.
+      expect: A full Flow file describes the changed Step and its Manual QA Check. The former Flow to write has left its Area’s list.
+    - id: finish
+      do: Read the agent’s final message and check the working tree.
+      expect: The agent reports what changed, the Deterministic Check has passed, and the Flow is ready to commit alongside the code.

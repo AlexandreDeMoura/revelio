@@ -1,6 +1,6 @@
 ---
 name: maintain-knowledge-base
-description: Update the knowledge base in `knowledge-base/` after a code change. Use whenever you have changed the app's code, before you stop.
+description: Write or update the Flows affected by your app code changes. Use before finishing the same task.
 ---
 
 # Maintain the knowledge base
@@ -11,19 +11,14 @@ description: Update the knowledge base in `knowledge-base/` after a code change.
 
 1. **List the code you changed**: every file outside `knowledge-base/` you added, edited, renamed or deleted in this session (`git status`, `git diff`).
 2. **Find the Parts it touches.** Search `knowledge-base/parts/` for the path of each changed file. Add any Part whose capability you changed through a file it has no Anchor in yet.
-3. **Sort every change no Part covers.** A change from step 1 that no Part from step 2 carries belongs to a Flow that has no file. Name that Flow, then take its case:
-   - **A whole new Flow**: the Actor can now pursue a goal the app did not offer before. Write the Flow now with the `write-a-flow` skill.
-   - **A change inside a Flow the app already had**: a fix, an adjustment, or behaviour that would be a Step or a Variant of it. Record it as a Flow to write, following "A Flow to write" below.
-   - **Nothing an Actor can observe**: a refactor, tests, tooling, CI. It needs no Flow.
-4. **Make each Part from step 2 true.** Point every Anchor at the code as it now is, add an Anchor for a new place that carries the capability, remove one whose code is gone, and reword `is` and the labels if the capability changed.
-5. **Find the Flows that name those Parts.** Search `knowledge-base/flows/` for each Part's id.
-6. **Make each of those Flows true.** Re-read every Step that names the Part, on the main path and in every Variant, against the new code, and rewrite what the Actor does, what they see and what the system does. A Variant repeats the Steps it shares with the main path, so the same edit is often needed in both. Then rewrite the Manual QA Check (`qa`) of every path whose Steps changed, so that following it by hand verifies the new behaviour.
-7. **Run the Deterministic Check** with the check command in your instructions, and fix what it reports until it passes.
-8. **Tell the Builder** which knowledge base files you changed and, in plain words, what is different for the people using the app. End the message with one line per Flow to write your change falls inside, whether you added it or found it on the list: name the Flow and ask whether to write it now. On a yes, write it as in the first case of step 3.
+3. **Trace the behavior changed by the task.** For each change, identify the Actor, trigger and outcome. Check the written Flows and the Areas’ lists of Flows to write, including when a changed Part is shared. An internal refactor can require an Anchor update while all Flow descriptions still hold.
+4. **Update the Parts** from step 2. Point their Anchors at the current code and describe the capability each now provides.
+5. **Update every written Flow whose behavior changed.** Re-read its main path and Variants against the code. Update the affected trigger, preconditions, Steps, outcomes and Manual QA Checks. Edit a shared Part’s other Flows only where the task changes what their descriptions or checks should say. If the task removed a Flow, remove its file and repair references to it.
+6. **Write every affected Flow that lacks a file**, including a new goal or a fix inside an existing Flow to write. Follow `write-a-flow` now, reusing the existing id when present. Finish these Flows in this task without asking the Builder to start or approve a separate mapping session. Leave unrelated Flows to write for mapping.
+7. **Run the Deterministic Check** with the check command in your instructions and fix what it reports.
+8. **Tell the Builder** which Flows you wrote, updated or removed and what changed for the people using the app.
 
-Done when every change from step 1 is carried by a Part or sorted into a case of step 3, every Part from step 2 and every Flow from step 5 has been re-read against the new code, and the Deterministic Check passes.
-
-`knowledge-base/` is committed with the code it describes. When you commit, or suggest a commit, put the knowledge base changes in the same commit as the code they describe, so that each commit's knowledge base is true of that commit's code.
+Finish the task with the app change and its Knowledge base edits ready for the same commit. Follow the Builder’s staging and commit instructions.
 
 ## The files
 
@@ -50,7 +45,7 @@ chat:
       is: A Member opens a thread with an agent and sends a first message.
 ```
 
-- Read every `flows_to_write` list first. When the Flow is already there under any Area, keep that entry, and extend its `is` when your change added behaviour to the Flow.
+- Read every `flows_to_write` list first. Reuse an existing entry and its id. For a Flow affected by the current app task, complete step 6 above.
 - Otherwise add the entry under the Area the Flow belongs to, adding the Area with its `name` and `is` when `areas.yaml` lacks it.
 - `is` is one sentence: who does what, to what end, including any behaviour your change added.
 - An id is used once across the whole app: by one entry under one Area, and never by a Flow that has a file.

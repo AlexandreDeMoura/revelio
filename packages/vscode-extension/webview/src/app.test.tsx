@@ -494,7 +494,6 @@ describe("App", () => {
       flows: { "add-an-item": { uncommitted: false, last: { sha: "7c2e9a4b5d", subject: "Parse", date: new Date().toISOString(), files: ["src/Box.tsx"] } } },
       newFlows: [],
       recent: [],
-      uncommitted: {},
     });
     expect(screen.getByTitle("Parse").textContent).toBe("7c2e9a4");
   });
@@ -507,11 +506,11 @@ describe("App", () => {
     const remove = () => screen.getByRole("button", { name: /^Remove an item/ });
     expect(remove().textContent).not.toContain("New · not committed");
 
-    send({ type: "changes", flows: null, newFlows: ["remove-an-item"], recent: [], uncommitted: {} });
+    send({ type: "changes", flows: null, newFlows: ["remove-an-item"], recent: [] });
     expect(remove().textContent).toContain("New · not committed");
     expect(screen.getByRole("button", { name: /^Add an item/ }).textContent).not.toContain("New · not committed");
 
-    send({ type: "changes", flows: null, newFlows: [], recent: [], uncommitted: {} });
+    send({ type: "changes", flows: null, newFlows: [], recent: [] });
     expect(remove().textContent).not.toContain("New · not committed");
   });
 
@@ -542,7 +541,6 @@ describe("App", () => {
       flows: { "add-an-item": { uncommitted: false, last: { sha: "7c2e9a4b5d", subject: "Parse", date: new Date().toISOString(), files: ["src/Box.tsx"] } } },
       newFlows: [],
       recent: [],
-      uncommitted: {},
     });
 
     fireEvent.click(screen.getByRole("button", { name: "7c2e9a4" }));
@@ -590,7 +588,8 @@ describe("App", () => {
     expect(heading()).toBe("Changes");
   });
 
-  it("shows in Changes what git says, and opens from it a commit, a file not committed, and a Flow on Check by hand", () => {
+  it("shows in Changes what git says, and opens from it a commit and a Flow on Check by hand", () => {
+    const files = ["knowledge-base/flows/remove-an-item.yaml", "knowledge-base/flows/add-an-item.yaml"];
     const { host, send, sent, kept } = fakeHost({ name: "changes" });
     render(<App host={host} />);
     send({ type: "knowledgeBase", knowledgeBase: twoFlows });
@@ -598,17 +597,14 @@ describe("App", () => {
       type: "changes",
       flows: { "add-an-item": { uncommitted: true }, "remove-an-item": { uncommitted: false } },
       newFlows: [],
-      recent: [{ sha: "7c2e9a4b5d", subject: "Parse", date: new Date().toISOString(), flows: { "remove-an-item": ["src/Box.tsx"] } }],
-      uncommitted: { "add-an-item": [{ file: "src/Box.tsx", parts: ["box"] }] },
+      recent: [{ sha: "7c2e9a4b5d", subject: "Parse", date: new Date().toISOString(), files }],
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Open commit 7c2e9a4" }));
-    fireEvent.click(screen.getByRole("button", { name: "Show what changed in src/Box.tsx" }));
-    expect(sent).toContainEqual({ type: "openCommit", sha: "7c2e9a4b5d", files: ["src/Box.tsx"] });
-    expect(sent).toContainEqual({ type: "openUncommitted", file: "src/Box.tsx" });
-    expect(screen.getByText("Add item box")).toBeTruthy();
+    expect(sent).toContainEqual({ type: "openCommit", sha: "7c2e9a4b5d", files });
+    expect(screen.queryByText("Your work not committed yet")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Check it by hand: Add an item" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check by hand: Add an item" }));
     expect(heading()).toBe("Add an item");
     expect(screen.getByRole("tab", { name: /Check by hand/ }).getAttribute("aria-selected")).toBe("true");
     expect(kept.page).toEqual({ name: "flow", flow: "add-an-item" });

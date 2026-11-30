@@ -2491,10 +2491,6 @@ button.list-flow.new:hover {
   color: var(--rv-fg-muted);
 }
 
-.changes-read {
-  font-size: 12px;
-}
-
 .changes-notice {
   margin-top: 28px;
   color: var(--rv-fg-muted);
@@ -2539,21 +2535,8 @@ button.list-flow.new:hover {
 }
 
 /* The work not committed: a blue ring. A commit that changed a Flow: a filled dot. Commits that changed none: a grey ring. */
-.timeline-dot.work {
-  left: 2px;
-  top: 5px;
-  width: 11px;
-  height: 11px;
-  border-radius: 6px;
-  border: 2px solid var(--rv-link);
-}
-
 .timeline-dot.commit {
   background: var(--rv-fg);
-}
-
-.timeline-dot.quiet {
-  border: 1.5px solid var(--rv-fg-muted);
 }
 
 .timeline-head {
@@ -2569,28 +2552,9 @@ button.list-flow.new:hover {
   color: var(--rv-fg-strong);
 }
 
-.timeline-head h2.quiet-title {
-  color: var(--rv-fg);
-}
-
 .timeline-meta {
   font-size: 12px;
   color: var(--rv-fg-muted);
-}
-
-.timeline-live {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-}
-
-.timeline-live-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--rv-passed);
 }
 
 .timeline-sha {
@@ -2600,15 +2564,9 @@ button.list-flow.new:hover {
 }
 
 .timeline-sha:hover,
-.changed-file:hover,
 .changed-open:hover,
 .changed-check:hover {
   text-decoration: underline;
-}
-
-.timeline-empty {
-  margin-top: 6px;
-  color: var(--rv-fg-muted);
 }
 
 /* The Flows a change changed, in one frame: blue for the work not committed. */
@@ -2622,22 +2580,12 @@ button.list-flow.new:hover {
   overflow: hidden;
 }
 
-.changed-flows.work {
-  border-color: color-mix(in srgb, var(--rv-link) 50%, transparent);
-  background: color-mix(in srgb, var(--rv-accent) 6%, transparent);
-}
-
 .changed-flow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 16px;
   padding: 11px 14px;
-}
-
-.changed-flows.work .changed-flow {
-  gap: 8px 16px;
-  padding: 12px 14px;
 }
 
 .changed-flow + .changed-flow {
@@ -2652,11 +2600,6 @@ button.list-flow.new:hover {
   min-width: 0;
 }
 
-.changed-flows.work .changed-flow-text {
-  flex-basis: 320px;
-  gap: 3px;
-}
-
 .changed-flow-name {
   font-size: 14px;
   color: var(--rv-fg-strong);
@@ -2667,40 +2610,10 @@ button.list-flow.new:hover {
   color: var(--rv-fg-muted);
 }
 
-.changed-because {
-  margin-top: 4px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-  font-size: 12px;
-  color: var(--rv-fg);
-}
-
-.changed-part {
-  padding: 0 6px;
-  border-radius: 3px;
-  background: var(--rv-control-bg);
-  border: 1px solid var(--rv-border-strong);
-  line-height: 18px;
-}
-
-.changed-file {
-  font-family: var(--rv-mono);
-  font-size: 12px;
-  color: var(--rv-link);
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-
 .changed-flow-actions {
   display: flex;
   align-items: center;
   gap: 14px;
-}
-
-.changed-flows.work .changed-flow-actions {
-  gap: 12px;
 }
 
 .changed-check {
@@ -2713,80 +2626,6 @@ button.list-flow.new:hover {
   gap: 4px;
   font-size: 12px;
   color: var(--rv-link);
-}
-
-.changes-hint {
-  margin-top: 8px;
-  font-size: 12px;
-}
-
-/* Commits that changed no Flow: their subjects on one line, or each commit once shown. */
-.quiet-toggle {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 12px;
-  color: var(--rv-fg-muted);
-}
-
-.quiet-toggle:hover {
-  color: var(--rv-fg);
-}
-
-.quiet-toggle[aria-expanded="true"] .chevron {
-  transform: rotate(180deg);
-}
-
-.quiet-subjects {
-  margin-top: 4px;
-  font-size: 12px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.quiet-commits {
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 12px;
-}
-
-.quiet-commits li {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-
-.quiet-commits .timeline-sha {
-  flex: none;
-  width: 60px;
-  text-align: left;
-  font-size: 12px;
-}
-
-.changes-foot {
-  margin-top: 28px;
-  padding: 14px 16px;
-  background: var(--rv-bg-sunken);
-  border: 1px solid var(--rv-border);
-  border-radius: 6px;
-  color: var(--rv-fg);
-}
-
-.changes-foot strong {
-  font-weight: 600;
-  color: var(--rv-fg-strong);
-}
-
-.changes-guide {
-  color: var(--rv-link);
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 /* ---------- the pop-up that hands a prompt to an agent ---------- */

@@ -1,6 +1,6 @@
 ---
 name: write-a-flow
-description: Write one Flow of the knowledge base in `knowledge-base/` from zero, with its Variants, Manual QA Checks and Parts. Use when the Builder asks to write or map a Flow, accepts an offer to write a Flow to write, or when a code change is a whole new Flow.
+description: Write one Flow of the knowledge base in `knowledge-base/` from zero, with its Variants, Manual QA Checks and Parts. Use when the Builder asks to write or map a Flow or a code change affects a Flow that has no file yet.
 ---
 
 # Write a Flow
@@ -24,7 +24,7 @@ The format of every file, and how to word them, is in "The files" and "The words
 7. **Write the files**: the Flow at `flows/<id>.yaml` with its Area in `area`, the main path, every Variant and one Manual QA Check per path, and its Parts under `parts/`. A Manual QA Check is followed by someone who knows the app only from its screen: `setup` brings them from the preconditions to the moment before the trigger, each `do` is one thing to do on screen, each `expect` is what they then see, matching the `sees` of the Step it checks.
 8. **Clear the Flow to write**, when the Flow was one: remove its entry from `flows_to_write`, then search `knowledge-base/flows/` for `flow_to_write: <id>` and turn each into `flow: <id>`.
 9. **Run the Deterministic Check** with the check command in your instructions, and fix what it reports until it passes.
-10. **Tell the Builder**, one line each: every Flow written, with its Variants; every Flow to write added, with why it was left unwritten; every possible bug from step 4, with what the Actor would do to meet it. Say "Variant", never "path", and name the Actor ("a Member") rather than saying "the Actor". When no Flow file existed before this session, these are the Builder's first Flows: say once what a Variant is, another way the Flow can end, like a refusal or a payment that fails. When the budget below ran out, ask the Builder to start a new session for the rest.
+10. **Tell the Builder**, one line each: every Flow written, with its Variants; every Flow to write added, with why it was left unwritten; every possible bug from step 4, with what the Actor would do to meet it. Say "Variant", never "path", and name the Actor ("a Member") rather than saying "the Actor". When no Flow file existed before this session, these are the Builder's first Flows: say once what a Variant is, another way the Flow can end, like a refusal or a payment that fails. During a mapping session, if the mapping budget ran out, ask the Builder to start a new session for the remaining mapping work.
 
 Done when every path the trace found is the main path, a Variant, a sentence in a Step, a possible bug told to the Builder, or unobservable; every Step with `system` names a Part whose Anchors point at the code you read for it; every precondition Flow is written or listed; no entry or `flow_to_write` names a Flow you wrote; and the Deterministic Check passes.
 
@@ -38,4 +38,4 @@ The Flow a precondition names is in one of three states:
   - Otherwise, or in doubt, leave it: write `flow_to_write: <id>` and add its entry to `flows_to_write`, following "A Flow to write" in the Maintain skill.
 - A Flow written on the way is the end of the line: when writing it shows that it needs an unwritten Flow after all, that one becomes a Flow to write, uninspected.
 
-**The budget is five Flows written in one session max**, counting every Flow this session wrote before. Past five, each remaining precondition Flow becomes a Flow to write.
+**When mapping, the budget is five Flows per session**, including precondition Flows. When maintaining the Knowledge base after an app change, finish all Flows affected by the task. Once five Flows have been written, record any additional, unaffected precondition as a Flow to write.

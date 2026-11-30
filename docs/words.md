@@ -42,7 +42,7 @@ A Flow listed now and written later: the app has it, but nobody has described it
 
 In Settings, *Export your data*: “Someone asks for an export of their chats, and gets an email with a link to download it.”
 
-Good to know: a Flow to write is only a name and one sentence. It has no Steps, no [Manual QA Check](#manual-qa-check), and nothing that points to the code. The web view lists them under “To write”. With nothing that points to the code, they never show on its Changes page. It stops being one the moment its Flow is written.
+Good to know: a Flow to write is only a name and one sentence. It has no Steps, no [Manual QA Check](#manual-qa-check), and nothing that points to the code. The web view lists them under “To write”. It appears in Changes once a commit adds its Flow file. It stops being one the moment its Flow is written.
 
 ### Actor
 
@@ -178,7 +178,12 @@ Changed on your computer since the last git commit.
 
 When the agent changes `upgrade_plan` in `api/billing/routes.py`, where *Plan change*’s upgrade request lives, *Upgrade to Pro* shows Not committed until the change is committed.
 
-Good to know: a Flow counts as changed when the code that one of its Parts’ [Anchors](#anchor) points to changes. A change to the knowledge base alone, such as the agent rewording a Flow, doesn’t count: nothing changed in the app, so there is nothing new to test. The web view shows the Flows that aren’t committed, and those changed in the recent commits, to tell you which Manual QA Checks to run again.
+The Flow page uses changes to the code its Parts’ [Anchors](#anchor) point to for its last change and uncommitted status.
+
+### Changes
+
+In the web view and VS Code, Changes lists the latest 30 commits that added, edited, renamed or removed a file directly under `knowledge-base/flows/` with the `.yaml` extension. Click a commit to inspect its Flow-file edits. Commit the Flow files with the app change so that the feature and its updated description appear together.
+
 
 ### Knowledge base check
 

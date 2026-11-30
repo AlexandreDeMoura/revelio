@@ -1,0 +1,6 @@
+name: Maintain the Knowledge base skill
+is: Guides the agent through updating the Knowledge base and writing every affected Flow during the app task.
+anchors:
+  - label: The instructions for maintaining affected Flows
+    at: skills/maintain-knowledge-base/SKILL.md
+    side: backend

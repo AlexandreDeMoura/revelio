@@ -1,9 +1,12 @@
 name: Flow changes
-is: Works out which Flows changed in work not committed and in each of the last 30 commits; a Flow changed when the code one of its Parts points to changed.
+is: Reads git history for the views, finding committed Flow files for Changes and edits to anchored code for the Flow page.
 anchors:
   - label: Which Flows each change touched
     at: src/flow-changes.ts#changeReader
     side: backend
   - label: What both views show of each Flow and commit
     at: src/view/changes-message.ts#changesMessage
+    side: backend
+  - label: Commits that edited a Flow file
+    at: src/view/changes-message.ts#recentFlowFileCommits
     side: backend
