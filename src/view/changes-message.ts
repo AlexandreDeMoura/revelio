@@ -4,8 +4,10 @@
 import path from "node:path";
 import { readGit } from "../change-git.js";
 import type { FileChange } from "../code-changes.js";
-import { flowAnchors, knowledgeBaseFiles, type FlowAnchors } from "../flow-anchors.js";
+import { knowledgeBaseAnchors, type FlowAnchors } from "../flow-anchors.js";
 import { changeReader } from "../flow-changes.js";
+import type { KnowledgeBase } from "../knowledge-base.js";
+import { readKnowledgeBase } from "../read-knowledge-base.js";
 import type { ExtensionMessage, FlowChange, RecentCommit, UncommittedFile } from "./messages.js";
 
 // `appRoot` is the folder open in VS Code, or undefined when none is. `home` is the Builder's
@@ -13,12 +15,14 @@ import type { ExtensionMessage, FlowChange, RecentCommit, UncommittedFile } from
 export async function changesMessage(
   appRoot: string | undefined,
   home: string,
+  kb?: KnowledgeBase,
 ): Promise<Extract<ExtensionMessage, { type: "changes" }>> {
   if (!appRoot) return { type: "changes", flows: null, newFlows: [], recent: [], uncommitted: {} };
   const newFlows = newFlowsOf(appRoot);
   let reader: Awaited<ReturnType<typeof changeReader>> | undefined;
   try {
-    reader = await changeReader(appRoot, home);
+    const anchors = knowledgeBaseAnchors(kb ?? readKnowledgeBase(appRoot).knowledgeBase);
+    reader = await changeReader(appRoot, home, anchors);
     const flows: Record<string, FlowChange> = {};
     for (const [flow, { uncommitted, last }] of Object.entries(reader.changes.flows)) {
       flows[flow] = last
@@ -39,7 +43,6 @@ export async function changesMessage(
       date: commit.date,
       flows: Object.fromEntries(commit.flows.map((flow) => [flow, filesThatChanged(commit.files, flow)])),
     }));
-    const anchors = flowAnchors(knowledgeBaseFiles(appRoot));
     const uncommitted: Record<string, UncommittedFile[]> = {};
     for (const flow of reader.changes.uncommitted.flows) {
       uncommitted[flow] = reader.changes.uncommitted.files

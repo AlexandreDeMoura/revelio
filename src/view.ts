@@ -6,6 +6,7 @@ import { browserSnapshots } from "./view/browser-data.js";
 import { browserDiff, browserSource, ViewError } from "./view/browser-files.js";
 import { openBrowserTerminal } from "./view/browser-terminal.js";
 import { changesMessage } from "./view/changes-message.js";
+import { knowledgeBaseAnchors } from "./flow-anchors.js";
 import { changeReader, type ChangedSince } from "./flow-changes.js";
 import type { KnowledgeBase } from "./knowledge-base.js";
 import {
@@ -18,7 +19,7 @@ import {
   type QaResult,
   type QaResults,
 } from "./qa-results.js";
-import { readKnowledgeBase } from "./read-knowledge-base.js";
+import { knowledgeBaseReader } from "./read-knowledge-base.js";
 
 // Serve only the browser shell and the two local assets built from the shared React view.
 const pages = new URL("../view/", import.meta.url);
@@ -38,7 +39,8 @@ export async function startView(
   repoRoot: string,
   { port, home = os.homedir() }: { port: number; home?: string },
 ): Promise<View> {
-  const snapshot = browserSnapshots(repoRoot, home);
+  const read = knowledgeBaseReader();
+  const snapshot = browserSnapshots(repoRoot, home, read);
   const server = http.createServer(async (req, res) => {
     const port = (server.address() as AddressInfo).port;
     const host = req.headers.host;
@@ -60,9 +62,9 @@ export async function startView(
         if (req.method === "GET") {
           switch (pathname) {
             case "/api/view": return sendJson(res, 200, await snapshot());
-            case "/api/changes": return sendJson(res, 200, await changesMessage(repoRoot, home));
-            case "/api/source": return sendJson(res, 200, await browserSource(repoRoot, url.searchParams));
-            case "/api/diff": return sendJson(res, 200, browserDiff(repoRoot, url.searchParams));
+            case "/api/changes": return sendJson(res, 200, await changesMessage(repoRoot, home, read(repoRoot).knowledgeBase));
+            case "/api/source": return sendJson(res, 200, await browserSource(repoRoot, url.searchParams, read(repoRoot).knowledgeBase));
+            case "/api/diff": return sendJson(res, 200, browserDiff(repoRoot, url.searchParams, read(repoRoot).knowledgeBase));
           }
         }
         if (pathname === "/api/terminal" && req.method === "POST") {
@@ -72,17 +74,18 @@ export async function startView(
           return sendJson(res, 200, {});
         }
         const file = qaResultsFile(repoRoot, home);
-        const reader = await changeReader(repoRoot, home);
+        const data = read(repoRoot);
+        const reader = await changeReader(repoRoot, home, knowledgeBaseAnchors(data.knowledgeBase));
         try {
           if (pathname !== "/api/data") {
-            await change(repoRoot, file, pathname, req, reader.changes);
+            await change(repoRoot, file, pathname, req, reader.changes, () => read(repoRoot).knowledgeBase);
             if (req.headers.prefer === "return=minimal") return sendJson(res, 200, {});
           }
-          const kb = readKnowledgeBase(repoRoot);
           sendJson(res, 200, {
-            ...kb,
+            ...data.knowledgeBase,
+            problems: data.problems,
             changes: reader.changes,
-            results: await shown(kb, reader, readQaResults(file)),
+            results: await shown(data.knowledgeBase, reader, readQaResults(file)),
             resultsFile: file ?? null,
           });
         } finally { reader.close(); }
@@ -118,14 +121,14 @@ const states = ["passed", "failed", "could-not-perform"] as const;
 
 // The one thing the web view writes: a Builder's QA Results. A result is
 // only taken for a QA Step the knowledge base has.
-async function change(repoRoot: string, file: string | undefined, pathname: string, req: http.IncomingMessage, changes: Awaited<ReturnType<typeof changeReader>>["changes"]) {
+async function change(repoRoot: string, file: string | undefined, pathname: string, req: http.IncomingMessage, changes: Awaited<ReturnType<typeof changeReader>>["changes"], read: () => KnowledgeBase) {
   if (!["/api/result", "/api/note", "/api/result-reset"].includes(pathname) || req.method !== "POST")
     throw new ViewError(404, "Not found.");
   if (!file) throw new ViewError(409, "QA Results need a git repo with at least one commit.");
   const { flow, path: pathId, step, state, note = "" } = await body(req);
   if (typeof note !== "string") throw new ViewError(400, "A note is text.");
 
-  const kb = readKnowledgeBase(repoRoot);
+  const kb = read();
   const onPath = Object.hasOwn(kb.flows, String(flow)) ? kb.flows[flow]?.paths.find((path) => path.id === pathId) : undefined;
   if (!onPath) throw new ViewError(400, `No path ${pathId} on the Flow ${flow}.`);
   if (pathname === "/api/result-reset") return removeQaResults(file, { flow, path: pathId });

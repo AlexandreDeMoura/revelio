@@ -70,20 +70,25 @@ describe("knowledgeBaseMessage", () => {
     expect(sent?.paths[1]?.steps.map((step) => step.id)).toEqual(["type", "warned"]);
   });
 
-  it("says which file it cannot read", () => {
-    const root = app({ "knowledge-base/flows/broken.yaml": "name: [unclosed\n" });
+  it.each([
+    ["invalid YAML", "name: [unclosed\n", /YAML/i],
+    ["an empty file", "", /empty/i],
+    ["a Flow without Steps", flow.split("variants:")[0]!.replace(/^steps:[\s\S]*?^qa:/m, "qa:"), /steps/i],
+  ])("reads other Flows alongside %s at startup", (_description, content, detail) => {
+    const file = "knowledge-base/flows/broken.yaml";
+    const root = app({ [file]: content, "knowledge-base/flows/add-an-item.yaml": flow });
 
     const message = knowledgeBaseMessage(root);
 
-    expect(message.type).toBe("error");
-    if (message.type !== "error") return;
-    expect(message.message).toContain(path.join("knowledge-base", "flows", "broken.yaml"));
+    expect(message).toMatchObject({
+      type: "knowledgeBase",
+      knowledgeBase: { flows: { "add-an-item": { name: "Add an item to the list" } } },
+      problems: [{ file, detail: expect.stringMatching(detail) }],
+    });
+    if (message.type === "knowledgeBase") expect(message.knowledgeBase.flows).not.toHaveProperty("broken");
   });
 
   it("asks for a folder when none is open", () => {
-    expect(knowledgeBaseMessage(undefined)).toEqual({
-      type: "error",
-      message: "Open your app's folder in VS Code to see its knowledge base.",
-    });
+    expect(knowledgeBaseMessage(undefined)).toEqual({ type: "noWorkspace" });
   });
 });

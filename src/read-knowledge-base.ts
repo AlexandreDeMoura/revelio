@@ -3,41 +3,137 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parse } from "yaml";
-import type { FlowFile, KnowledgeBase, Path } from "./knowledge-base.js";
+import type { Actor, Area, FlowFile, KnowledgeBase, KnowledgeBaseRead, Part, Path } from "./knowledge-base.js";
 
-// Reads every file again on each call, so what an agent just wrote shows.
-// Whatever goes wrong with a file, the error says which file.
-export function readKnowledgeBase(repoRoot: string): KnowledgeBase {
-  const kb = (...below: string[]) => path.join(repoRoot, "knowledge-base", ...below);
-  return {
-    repo: { name: path.basename(repoRoot), root: repoRoot },
-    actors: readYaml(kb("actors.yaml"), (actors) => actors) ?? {},
-    areas: readYaml(kb("areas.yaml"), (areas) => areas) ?? {},
-    flows: readById(kb("flows"), ({ outcome, steps, qa, variants, ...facts }: FlowFile) => ({
-      ...facts,
-      paths: paths({ outcome, steps, qa, variants }),
-    })),
-    parts: readById(kb("parts"), (part) => part),
+// One reader per view host. Keep the last readable version of each file in
+// that checkout, so it can still be shown while the agent writes it.
+export function knowledgeBaseReader() {
+  let last: KnowledgeBase | undefined;
+  return (repoRoot: string): KnowledgeBaseRead => {
+    const read = readKnowledgeBase(repoRoot, last?.repo.root === repoRoot ? last : undefined);
+    last = read.knowledgeBase;
+    return read;
   };
+}
 
-  function readYaml<Out>(file: string, shape: (content: any) => Out): Out | undefined {
-    if (!fs.existsSync(file)) return undefined;
+export function readKnowledgeBase(repoRoot: string, last?: KnowledgeBase): KnowledgeBaseRead {
+  const problems: KnowledgeBaseRead["problems"] = [];
+  const knowledgeBase: KnowledgeBase = {
+    repo: { name: path.basename(repoRoot), root: repoRoot },
+    actors: readYaml("actors.yaml", last?.actors, false, readActors) ?? {},
+    areas: readYaml("areas.yaml", last?.areas, false, readAreas) ?? {},
+    flows: readById("flows", last?.flows, readFlow),
+    parts: readById("parts", last?.parts, readPart),
+  };
+  return { knowledgeBase, problems };
+
+  function report(file: string, error: unknown) {
+    const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    problems.push({ file: `knowledge-base/${file}`, detail });
+  }
+
+  function readYaml<Out>(file: string, previous: Out | undefined, listed: boolean, shape: (content: unknown) => Out): Out | undefined {
     try {
-      return shape(parse(fs.readFileSync(file, "utf8")));
+      const content: unknown = parse(fs.readFileSync(path.join(repoRoot, "knowledge-base", file), "utf8"));
+      if (content === null) throw new Error("This file is empty.");
+      const value = shape(content);
+      // YAML aliases can describe cycles. A file still has to go over the wire on its own.
+      JSON.stringify(value);
+      return value;
     } catch (error) {
-      throw new Error(`${path.relative(repoRoot, file)}: ${(error as Error).message}`);
+      if (!listed && missing(error)) return undefined;
+      report(file, error);
+      return previous;
     }
   }
 
   // Every `.yaml` file under `dir`, keyed by its id: its path from `dir`
   // without the extension.
-  function readById<Out>(dir: string, shape: (content: any) => Out): Record<string, Out | undefined> {
-    if (!fs.existsSync(dir)) return {};
-    const files = fs.readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".yaml"));
-    return Object.fromEntries(
-      files.sort().map((file) => [file.slice(0, -5).split(path.sep).join("/"), readYaml(path.join(dir, file), shape)]),
-    );
+  function readById<Out>(
+    dir: string,
+    previous: Record<string, Out | undefined> | undefined,
+    shape: (content: unknown) => Out,
+  ): Record<string, Out | undefined> {
+    let files: string[];
+    try {
+      files = fs.readdirSync(path.join(repoRoot, "knowledge-base", dir), { recursive: true, encoding: "utf8" });
+    } catch (error) {
+      if (missing(error)) return {};
+      report(dir, error);
+      return previous ?? {};
+    }
+    const items: [string, Out][] = [];
+    for (const file of files.filter((file) => file.endsWith(".yaml")).sort()) {
+      const relative = file.split(path.sep).join("/");
+      const id = relative.slice(0, -5);
+      const value = readYaml(`${dir}/${relative}`, previous && Object.hasOwn(previous, id) ? previous[id] : undefined, true, shape);
+      if (value !== undefined) items.push([id, value]);
+    }
+    return Object.fromEntries(items);
   }
+}
+
+function missing(error: unknown): boolean {
+  return (error as NodeJS.ErrnoException)?.code === "ENOENT";
+}
+
+// Only check the shape the views consume. References and Anchors may point
+// to files that are still being written. The Deterministic Check checks those.
+const fields = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+const text = (value: unknown) => typeof value === "string";
+const hasText = (value: Record<string, unknown>, ...keys: string[]) => keys.every((key) => text(value[key]));
+const named = (value: unknown) => fields(value) && hasText(value, "name", "is");
+const optional = (value: unknown, test: (value: unknown) => boolean) => value == null || test(value);
+const list = (value: unknown, test: (item: unknown) => boolean) => Array.isArray(value) && value.every(test);
+const entries = (value: unknown, test: (item: unknown) => boolean) => fields(value) && Object.values(value).every(test);
+
+function readActors(value: unknown): Record<string, Actor> {
+  if (!entries(value, named)) throw new Error("Expected Actors with a name and description.");
+  return value as Record<string, Actor>;
+}
+
+function readAreas(value: unknown): Record<string, Area> {
+  if (!entries(value, (area) => fields(area) && named(area) && optional(area.flows_to_write, (flows) => entries(flows, named))))
+    throw new Error("Expected Areas and Flows to write with a name and description.");
+  return value as Record<string, Area>;
+}
+
+function readPart(value: unknown): Part {
+  if (!fields(value) || !named(value)) throw new Error("Expected a Part with a name and description.");
+  if (!list(value.anchors, (anchor) => fields(anchor) && hasText(anchor, "label", "at") &&
+      (anchor.side === "screen" || anchor.side === "backend"))) throw new Error("Expected a list of Anchors.");
+  return value as Part;
+}
+
+function readFlow(value: unknown) {
+  if (!fields(value) || !hasText(value, "name", "area", "actor", "goal", "trigger", "outcome"))
+    throw new Error("Expected a Flow with a name, Area, Actor, goal, trigger and outcome.");
+  if (!optional(value.preconditions, (preconditions) => list(preconditions, (pre) =>
+    text(pre) || (fields(pre) && text(pre.so_that) && (Object.hasOwn(pre, "flow") ? text(pre.flow) : text(pre.flow_to_write))))))
+    throw new Error("Expected a list of preconditions.");
+  readPath(value, "main path");
+  if (value.variants !== undefined) {
+    if (!Array.isArray(value.variants)) throw new Error("Expected a list of Variants.");
+    for (const variant of value.variants) {
+      if (!fields(variant) || !hasText(variant, "id", "name", "diverges_at", "when", "outcome"))
+        throw new Error("Expected a Variant with an id, name, Step it diverges at, condition and outcome.");
+      readPath(variant, `Variant "${variant.id}"`);
+    }
+  }
+  const { outcome, steps, qa, variants, ...facts } = value as FlowFile;
+  return { ...facts, paths: paths({ outcome, steps, qa, variants }) };
+}
+
+function readPath(value: Record<string, unknown>, name: string) {
+  if (!Array.isArray(value.steps) || !value.steps.length || !value.steps.every((step) =>
+    fields(step) && text(step.id) && ["does", "sees", "system"].every((key) => optional(step[key], text)) &&
+    (step.parts === undefined || list(step.parts, text))))
+    throw new Error(`Expected Steps on the ${name}.`);
+  const { qa } = value;
+  if (!fields(qa) || !list(qa.setup, text) ||
+      !list(qa.steps, (step) => fields(step) && hasText(step, "do", "expect") && (step.id === undefined || text(step.id))))
+    throw new Error(`Expected a Manual QA Check on the ${name}.`);
 }
 
 // A Variant file holds only the Steps from where it diverges; the Steps it

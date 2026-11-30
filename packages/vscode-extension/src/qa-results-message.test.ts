@@ -3,8 +3,10 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { qaResultsFile, readQaResults } from "../../../src/qa-results.js";
+import { knowledgeBaseReader } from "../../../src/read-knowledge-base.js";
 import { commitAll, hostRepo, knowledgeBase } from "../../../src/testing/host-repo.js";
 import { changeQaResults, qaResultsMessage } from "../../../src/view/qa-results-message.js";
+import { knowledgeBaseMessage } from "./knowledge-base-message";
 
 const flow = "approve-a-tool-call";
 const home = () => fs.mkdtempSync(path.join(os.tmpdir(), "revelio-home-"));
@@ -39,6 +41,22 @@ describe("qaResultsMessage", () => {
 });
 
 describe("changeQaResults", () => {
+  it("records a QA Result on the Flow the Builder is still reading while its file is unreadable", () => {
+    const root = app();
+    commitAll(root, "first");
+    const builder = home();
+    const read = knowledgeBaseReader();
+    knowledgeBaseMessage(root, read);
+    fs.writeFileSync(path.join(root, "knowledge-base", "flows", `${flow}.yaml`), "");
+
+    const refused = changeQaResults(root, builder, {
+      type: "recordQaResult", flow, path: "main", step: "approve", state: "passed", note: "",
+    }, false, read);
+
+    expect(refused).toBeUndefined();
+    expect(qaResultsMessage(root, builder).results?.[flow]?.main?.approve?.state).toBe("passed");
+  });
+
   it("records a result where the web view records it, with the commit and whether the Flow had changes not committed", () => {
     const root = app();
     const head = commitAll(root, "first");

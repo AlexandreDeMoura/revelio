@@ -15,7 +15,7 @@ The two talk through `webview.postMessage` and `acquireVsCodeApi().postMessage`.
 
 ## Code shared with the web view
 
-The extension reads the knowledge base and what git says of it with the same code as the web view that `npx revelio-ai view` serves: `readKnowledgeBase` in the repo root's `src/read-knowledge-base.ts` and `changeReader` in `src/flow-changes.ts`, which esbuild bundles into `dist/extension.js`. The shape it reads is in `src/knowledge-base.ts`, types only, which the webview may import too. A change to that code changes both views.
+The extension reads the knowledge base and what git says of it with the same code as the web view that `npx revelio-ai view` serves. Each host uses `knowledgeBaseReader` in `src/read-knowledge-base.ts` to keep the last readable version of each file for its pages, Changes and QA Results. `changeReader` in `src/flow-changes.ts` reads what git says. Esbuild bundles both into `dist/extension.js`. The shape the hosts send to the shared pages is in `src/knowledge-base.ts`.
 
 That code needs the repo root's packages (`yaml`, `web-tree-sitter`) and grammars, so run `npm install` and `npm run grammars` at the repo root as well as `npm install` here. It finds its tree-sitter files from where it runs, so `esbuild.mjs` gives the bundle its own `import.meta.url` and copies `web-tree-sitter.wasm` into `dist/` and the grammars into `grammars/`, both packaged with the extension.
 
@@ -71,7 +71,14 @@ One checklist per thing the view does. Run them in the installed extension (see 
 
 - [ ] In a window with no folder open, the view says "Open your app's folder in VS Code to see its knowledge base."
 - [ ] In a folder with no `knowledge-base/`, or one with no Flow written and no Flow to write, the view says "No Flow is written yet."
-- [ ] A Flow file that is not valid YAML makes the view name that file and what is wrong with it.
+
+### Reading while the Knowledge base changes
+
+- [ ] Expand an Area on the Overview and scroll down. With an agent working in the app, save invalid YAML in one of its Flow files. The Area stays open and the scroll position holds. A quiet notice says the Knowledge base is being updated.
+- [ ] Save a valid wording change in a different Flow and add an empty new Flow file. **Happening now** reports the wording change. The unreadable files produce no saved, changed or removed entries.
+- [ ] Find the affected Flow through **Go to a Flow or Part**. Its last readable Steps are still there. Open an Anchor, switch to **Check by hand**, and record a QA Result. In the local browser, repeat while the files are still unreadable.
+- [ ] Let the agent stop with a file still unreadable. The notice names the file, offers **Run the check in the terminal**, and keeps the error under **Technical details**. Close and reopen Revelio while the file is unreadable. The other Flows are still available through the Overview and search.
+- [ ] Restore the Flow and remove the empty new file. The notice disappears by itself. If Revelio was waiting to open the affected Flow, it opens there.
 
 ### The Overview
 

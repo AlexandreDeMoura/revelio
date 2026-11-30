@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { agentWork } from "../../../../src/view/agent-work.js";
 import type { Activity, ExtensionMessage, KnowledgeBase, QaResult, QaResults } from "../../src/messages";
 import { activityHappenings, activityWords, liveWork, merged, withSources } from "./activity";
@@ -10,18 +10,22 @@ import type { Host, Page } from "./host";
 import { happenings, type Happening } from "./happening-now";
 import { OverviewPage, useNow } from "./overview-page";
 import { toChanges } from "./to-changes";
+import { Toolbar } from "./toolbar";
 import { askPrompt, fixPrompt, flowOrder, toFlow } from "./to-flow";
 import { searchEntries, toNavigation } from "./to-navigation";
 import { checkCommand, toOverview, writePrompt } from "./to-overview";
 
-// The knowledge base, or why there is none.
-type Received = { knowledgeBase: KnowledgeBase } | { error: string } | undefined;
+type KnowledgeBaseMessage = Extract<ExtensionMessage, { type: "knowledgeBase" }>;
+type Problems = NonNullable<KnowledgeBaseMessage["problems"]>;
+const NO_PROBLEMS: Problems = [];
 
 // What git says of the Flows, as the extension sent it last.
 type GitSays = Omit<Extract<ExtensionMessage, { type: "changes" }>, "type">;
 
 // Happening now keeps this many, the newest first.
 const FEED_KEPT = 50;
+// Give short writes time to finish even when there are no agent activity events.
+const WRITE_GRACE_MS = 5_000;
 
 // The Revelio view: a page, and the pop-up that hands a prompt to an agent when one is asked for.
 export function App({ host }: { host: Host }) {
@@ -40,45 +44,45 @@ export function App({ host }: { host: Host }) {
 // knowledge base since the view opened is kept for the Overview's Happening now, with what the
 // agent and the terminal did since then.
 function Pages({ host, askAgent }: { host: Host; askAgent: AskAgent }) {
-  const [received, setReceived] = useState<Received>();
+  const [received, setReceived] = useState<KnowledgeBaseMessage | { type: "noWorkspace" }>();
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const [unreadableSince, setUnreadableSince] = useState<number>();
   // Undefined until the extension has sent it.
   const [git, setGit] = useState<GitSays>();
-  const changes = git?.flows;
-  // The Flows whose file git sees as new, not committed yet.
-  const newFlows = git?.newFlows ?? [];
   // The page chosen, the tab a Flow page opens on, and the Part it opens with when one was asked for.
   const [chosen, setChosen] = useState<Page>(() => host.savedPage());
   // Counts the times a page was chosen, so that choosing the page shown opens it again, as new.
   const [visit, setVisit] = useState(0);
   // Null when results cannot be recorded; undefined until the extension has sent them.
   const [qaResults, setQaResults] = useState<QaResults | null>();
-  const [feed, setFeed] = useState<Happening[]>([]);
   // The Areas open in the Overview's list: none at first, so Happening now shows without a scroll.
   const [openAreas, setOpenAreas] = useState<ReadonlySet<string>>(new Set());
-  // The knowledge base the extension sent last, to say what the next one changed.
-  const last = useRef<KnowledgeBase>(undefined);
   // What the agent, the Stop hook and the terminal did, as the extension sent it last.
   const [activity, setActivity] = useState<Activity>({ events: [], sessions: null, mapping: null });
   // Happening now lists only what happened once the view was open.
   const [openedAt] = useState(() => Date.now());
   // Whether the agent still works is read again every few seconds.
-  const now = useNow(activity.events.length > 0);
+  const now = useNow(activity.events.length > 0 || unreadableSince !== undefined);
+  const work = agentWork(activity.events, activity.sessions, now);
 
   useEffect(() => {
     const stop = host.onMessage((message) => {
       if (message.type === "knowledgeBase") {
-        const found = last.current ? happenings(last.current, message.knowledgeBase, Date.now()) : [];
-        last.current = message.knowledgeBase;
-        if (found.length) setFeed((was) => [...found.reverse(), ...was].slice(0, FEED_KEPT));
-        setReceived({ knowledgeBase: message.knowledgeBase });
-      }
-      else if (message.type === "changes") {
+        const seenAt = Date.now();
+        setUnreadableSince((was) => message.problems?.length ? was ?? seenAt : undefined);
+        setReceived(message);
+        setRefreshFailed(false);
+      } else if (message.type === "noWorkspace") {
+        setReceived(message);
+        setUnreadableSince(undefined);
+        setRefreshFailed(false);
+      } else if (message.type === "changes") {
         const { type: _, ...says } = message;
         setGit(says);
       }
       else if (message.type === "qaResults") setQaResults(message.results);
       else if (message.type === "activity") setActivity({ events: message.events, sessions: message.sessions, mapping: message.mapping });
-      else if (message.type === "error") setReceived({ error: message.message });
+      else if (message.type === "error") setRefreshFailed(true);
     });
     host.post({ type: "ready" });
     return stop;
@@ -89,32 +93,92 @@ function Pages({ host, askAgent }: { host: Host; askAgent: AskAgent }) {
     setVisit(was => was + 1);
   }), [host]);
 
-  const order = received && "knowledgeBase" in received ? flowOrder(received.knowledgeBase) : [];
-  // The page chosen, unless it is a Flow the knowledge base no longer has: the Overview then.
-  const page: Page = chosen.name === "flow" && !order.includes(chosen.flow) ? { name: "overview" } : chosen;
-  const pageKey = page.name === "flow" ? `flow:${page.flow}` : page.name;
-  // A page opens at its top.
-  useLayoutEffect(() => {
-    document.documentElement.scrollTop = 0;
-  }, [pageKey, visit]);
+  if (received?.type === "noWorkspace") return <Notice>Open your app's folder in VS Code to see its Knowledge base.</Notice>;
+  if (!received) return <Notice>{refreshFailed ? "Revelio could not read the Knowledge base. It will try again." : "Reading the knowledge base…"}</Notice>;
 
-  const kbShown = received && "knowledgeBase" in received ? received.knowledgeBase : undefined;
-  const words = useMemo(() => kbShown && activityWords(kbShown, activity.mapping), [kbShown, activity.mapping]);
-  const allFeed = useMemo(
-    () => (words ? merged(activityHappenings(activity.events, openedAt, words), withSources(feed, activity.events)) : feed),
-    [words, activity.events, openedAt, feed],
+  const problems = received.problems ?? NO_PROBLEMS;
+  const stopped = unreadableSince !== undefined && activity.events.some((event) =>
+    (event.event === "stopped" || event.event === "ended") && Date.parse(event.at) >= unreadableSince,
   );
-
-  if (!received) return <Notice>Reading the knowledge base…</Notice>;
-  if ("error" in received) return <Notice>{received.error}</Notice>;
-
-  const kb = received.knowledgeBase;
+  const updating = !!work || (!stopped && unreadableSince !== undefined && now - unreadableSince < WRITE_GRACE_MS);
   const show = (other: Page, tab: Tab = "read", part?: ShownPart) => {
     const target = other.name === "flow" ? { ...other, ...(tab === "check" && { tab }), ...part } : other;
     setChosen(target);
     setVisit((was) => was + 1);
     host.savePage(other);
   };
+  const checkInTerminal = () => host.post({ type: "openTerminal", command: checkCommand });
+
+  return (
+    <>
+      <KnowledgeBaseNotice problems={problems} updating={updating} refreshFailed={refreshFailed} checkInTerminal={checkInTerminal} />
+      <PageBoundary knowledgeBase={received.knowledgeBase} visit={visit} fallback={
+        <>
+          <Toolbar crumbs="Revelio" onOverview={() => show({ name: "overview" })} onChanges={() => show({ name: "changes" })} />
+          <Notice>Revelio could not show this page.</Notice>
+        </>
+      }>
+        <PageContent
+          kb={received.knowledgeBase} problems={problems} chosen={chosen} visit={visit} show={show}
+          git={git} activity={activity} work={work} openedAt={openedAt}
+          openAreas={openAreas} setOpenAreas={setOpenAreas} qaResults={qaResults} setQaResults={setQaResults}
+          host={host} askAgent={askAgent} checkInTerminal={checkInTerminal}
+        />
+      </PageBoundary>
+    </>
+  );
+}
+
+function PageContent({
+  kb, problems, chosen, visit, show, git, activity, work, openedAt,
+  openAreas, setOpenAreas, qaResults, setQaResults, host, askAgent, checkInTerminal,
+}: {
+  kb: KnowledgeBase;
+  problems: Problems;
+  chosen: Page;
+  visit: number;
+  show: (page: Page, tab?: Tab, part?: ShownPart) => void;
+  git: GitSays | undefined;
+  activity: Activity;
+  work: ReturnType<typeof agentWork>;
+  openedAt: number;
+  openAreas: ReadonlySet<string>;
+  setOpenAreas: Dispatch<SetStateAction<ReadonlySet<string>>>;
+  qaResults: QaResults | null | undefined;
+  setQaResults: Dispatch<SetStateAction<QaResults | null | undefined>>;
+  host: Host;
+  askAgent: AskAgent;
+  checkInTerminal: () => void;
+}) {
+  const [feed, setFeed] = useState<Happening[]>([]);
+  const last = useRef<KnowledgeBase>(undefined);
+  useEffect(() => {
+    const previous = last.current;
+    last.current = kb;
+    if (!previous) return;
+    if (previous.repo.root !== kb.repo.root) {
+      setFeed([]);
+      return;
+    }
+    const found = happenings(previous, kb, Date.now());
+    if (found.length) setFeed((was) => [...found.reverse(), ...was].slice(0, FEED_KEPT));
+  }, [kb]);
+  const words = useMemo(() => activityWords(kb, activity.mapping), [kb, activity.mapping]);
+  const allFeed = useMemo(
+    () => merged(activityHappenings(activity.events, openedAt, words), withSources(feed, activity.events)),
+    [words, activity.events, openedAt, feed],
+  );
+  const order = flowOrder(kb);
+  const unreadableFlow = chosen.name === "flow" && problems.some(({ file }) =>
+    file === `knowledge-base/flows/${chosen.flow}.yaml` || file === "knowledge-base/flows",
+  );
+  const page: Page = chosen.name === "flow" && !order.includes(chosen.flow) && !unreadableFlow ? { name: "overview" } : chosen;
+  const pageKey = page.name === "flow" ? `flow:${page.flow}` : page.name;
+  useLayoutEffect(() => {
+    document.documentElement.scrollTop = 0;
+  }, [pageKey, visit]);
+
+  const changes = git?.flows;
   const askToMap = () => askAgent({ kind: "map", title: "Map the app with an agent", prompt: writePrompt() });
   const askToWrite = (flowToWrite: string) =>
     askAgent({ kind: "write", title: `Write “${flowToWrite}” with an agent`, prompt: writePrompt(flowToWrite) });
@@ -129,6 +193,15 @@ function Pages({ host, askAgent }: { host: Host; askAgent: AskAgent }) {
         ? openFlow(entry.flow)
         : show({ name: "flow", flow: entry.flow }, "read", { path: entry.path, step: entry.step, part: entry.part }),
   };
+
+  if (page.name === "flow" && unreadableFlow && !order.includes(page.flow)) {
+    return (
+      <>
+        <Toolbar crumbs={kb.repo.name} onOverview={openOverview} onChanges={openChanges} search={search} />
+        <Notice>This Flow will open as soon as Revelio can read its file.</Notice>
+      </>
+    );
+  }
 
   if (page.name === "changes") {
     return (
@@ -149,9 +222,9 @@ function Pages({ host, askAgent }: { host: Host; askAgent: AskAgent }) {
 
   const flow = page.name === "flow" ? toFlow(kb, page.flow, changes) : undefined;
   if (!flow) {
-    const overview = toOverview(kb, newFlows);
-    if (overview.written === 0 && overview.toWrite === 0) return <Notice>No Flow is written yet.</Notice>;
-    const live = liveWork(agentWork(activity.events, activity.sessions, now), overview, words!, activity.mapping);
+    const overview = toOverview(kb, git?.newFlows);
+    if (overview.written === 0 && overview.toWrite === 0 && !problems.length) return <Notice>No Flow is written yet.</Notice>;
+    const live = liveWork(work, overview, words, activity.mapping);
     return (
       <OverviewPage
         overview={overview}
@@ -170,7 +243,7 @@ function Pages({ host, askAgent }: { host: Host; askAgent: AskAgent }) {
             }),
           askToMap,
           askToWrite,
-          checkInTerminal: () => host.post({ type: "openTerminal", command: checkCommand }),
+          checkInTerminal,
         }}
       />
     );
@@ -254,4 +327,52 @@ function Notice({ children }: { children: string }) {
       <p>{children}</p>
     </main>
   );
+}
+
+function KnowledgeBaseNotice({ problems, updating, refreshFailed, checkInTerminal }: {
+  problems: Problems;
+  updating: boolean;
+  refreshFailed: boolean;
+  checkInTerminal: () => void;
+}) {
+  if (!problems.length && !refreshFailed) return null;
+  if (!problems.length || updating) {
+    return (
+      <p className="knowledge-base-notice passive" role="status">
+        {problems.length ? "The Knowledge base is being updated." : "Revelio could not refresh the Knowledge base. It will try again."}
+      </p>
+    );
+  }
+  return (
+    <aside className="knowledge-base-notice" aria-label="Knowledge base files Revelio could not read">
+      <p role="status">Revelio still can’t read {problems.length === 1 ? "this file" : "these files"}.</p>
+      <ul>{problems.map(({ file }) => <li key={file}><code>{file}</code></li>)}</ul>
+      <button type="button" className="link" onClick={checkInTerminal}>Run the check in the terminal</button>
+      <details>
+        <summary>Technical details</summary>
+        {problems.map(({ file, detail }) => <pre key={file}>{file}{"\n"}{detail}</pre>)}
+      </details>
+    </aside>
+  );
+}
+
+type BoundaryProps = { knowledgeBase: KnowledgeBase; visit: number; children: ReactNode; fallback: ReactNode };
+type BoundaryState = Pick<BoundaryProps, "knowledgeBase" | "visit"> & { failed: boolean };
+
+// Keep the host connection and the Builder's page choice outside the boundary.
+// Retry the page when fresh data arrives or the Builder chooses another page.
+class PageBoundary extends Component<BoundaryProps, BoundaryState> {
+  state = { knowledgeBase: this.props.knowledgeBase, visit: this.props.visit, failed: false };
+
+  static getDerivedStateFromProps({ knowledgeBase, visit }: BoundaryProps, previous: BoundaryState): BoundaryState | null {
+    return knowledgeBase !== previous.knowledgeBase || visit !== previous.visit ? { knowledgeBase, visit, failed: false } : null;
+  }
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
 }

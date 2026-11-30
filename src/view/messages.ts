@@ -1,7 +1,7 @@
 // The messages between the extension and the webview, in both directions. Both halves import
 // this file, so it holds only types: the webview runs in a browser, with no Node.
 import type { ActivityEvent } from "../activity-event.js";
-import type { KnowledgeBase } from "../knowledge-base.js";
+import type { KnowledgeBase, KnowledgeBaseRead } from "../knowledge-base.js";
 import type { HandoffKind, HandoffTarget, UnavailableTargets } from "./handoff.js";
 
 export type { ActivityEvent, KnowledgeBase };
@@ -80,7 +80,7 @@ export type WebviewMessage =
 
 // From the extension to the webview.
 export type ExtensionMessage =
-  | { type: "knowledgeBase"; knowledgeBase: KnowledgeBase }
+  | { type: "knowledgeBase"; knowledgeBase: KnowledgeBase; problems?: KnowledgeBaseRead["problems"] }
   // Sent after the knowledge base, since git takes longer. `flows` is null when git cannot say,
   // outside a repo for one. `newFlows` holds the ids of the Flows whose file is not committed yet:
   // not tracked, or added only. None outside a git repo. `recent` holds the last 30 commits, the
@@ -103,5 +103,6 @@ export type ExtensionMessage =
   // Where the prompt went: the target chosen, "copy" when that did not open, or null when the
   // prompt is not copied either.
   | { type: "handedOff"; to: HandoffTarget | null }
-  // Why there is no knowledge base to show, in words for the Builder.
+  | { type: "noWorkspace" }
+  // An unexpected failure refreshing the view.
   | { type: "error"; message: string };

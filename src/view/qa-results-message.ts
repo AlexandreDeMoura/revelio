@@ -25,10 +25,10 @@ export function qaResultsFromFile(file: string | undefined): Extract<ExtensionMe
 // Writes the change, and returns undefined, or returns why it was refused, in words for the
 // Builder. A result is only taken for a QA Step the knowledge base has. `uncommitted` says
 // whether the Flow has changes not committed now.
-export function changeQaResults(appRoot: string, home: string, change: QaChange, uncommitted: boolean): string | undefined {
+export function changeQaResults(appRoot: string, home: string, change: QaChange, uncommitted: boolean, read = readKnowledgeBase): string | undefined {
   const file = qaResultsFile(appRoot, home);
   if (!file) return "QA Results need a git repo with at least one commit.";
-  const kb = readKnowledgeBase(appRoot);
+  const { knowledgeBase: kb } = read(appRoot);
   const { flow, path } = change;
   const onPath = Object.hasOwn(kb.flows, flow) ? kb.flows[flow]?.paths.find((candidate) => candidate.id === path) : undefined;
   if (!onPath) return `No path ${path} on the Flow ${flow}.`;

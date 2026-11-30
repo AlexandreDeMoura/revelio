@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { ExtensionMessage, KnowledgeBase, WebviewMessage } from "../../src/messages";
 import { App } from "./app";
 import type { Host, Page } from "./host";
@@ -79,6 +79,109 @@ const twoFlows = kb({ "add-an-item": flow("Add an item", "list"), "remove-an-ite
 const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
 
 describe("App", () => {
+  it("keeps the Overview in place and reports only readable changes while a Flow is being written", () => {
+    const { host, send, sent } = fakeHost();
+    render(<App host={host} />);
+    send({ type: "knowledgeBase", knowledgeBase: twoFlows });
+    const event = { v: 1 as const, checkout: "/apps/pantry", session: "s1", by: "agent" as const };
+    const prompt = { ...event, event: "prompt" as const, at: new Date().toISOString(), skill: "write-a-flow" };
+    send({ type: "activity", events: [prompt], sessions: { s1: "busy" }, mapping: null });
+    const area = screen.getByRole("button", { name: /^Grocery list/ });
+    fireEvent.click(area);
+    document.documentElement.scrollTop = 265;
+    const file = "knowledge-base/flows/add-an-item.yaml";
+    const problems = [{ file, detail: "YAMLParseError: bad indentation" }];
+    const updated = { ...twoFlows, flows: { ...twoFlows.flows, "remove-an-item": flow("Remove an item", "list", { goal: "Updated goal." }) } };
+    send({ type: "knowledgeBase", knowledgeBase: updated, problems });
+
+    expect(heading()).toBe("pantry");
+    expect(area.getAttribute("aria-expanded")).toBe("true");
+    expect(document.documentElement.scrollTop).toBe(265);
+    expect(screen.getByText("The Knowledge base is being updated.")).toBeTruthy();
+    expect(screen.queryByText(file)).toBeNull();
+    const feed = within(screen.getByRole("region", { name: /Happening now/ }));
+    expect(feed.getByText("Changed the Flow “Remove an item”")).toBeTruthy();
+    expect(feed.queryByText(/Changed the Flow “Add an item”|Removed the Flow/)).toBeNull();
+
+    send({ type: "activity", events: [prompt, { ...event, event: "stopped", at: new Date().toISOString() }], sessions: null, mapping: null });
+
+    const details = screen.getByText("Technical details").closest("details");
+    expect(screen.getByText(file)).toBeTruthy();
+    expect(details?.open).toBe(false);
+    expect(within(details!).getByText(/YAMLParseError/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Run the check in the terminal" }));
+    expect(sent).toContainEqual({ type: "openTerminal", command: "npx revelio-ai check" });
+    send({ type: "knowledgeBase", knowledgeBase: updated, problems: [] });
+    expect(screen.queryByText(file)).toBeNull();
+    expect(area.getAttribute("aria-expanded")).toBe("true");
+    expect(document.documentElement.scrollTop).toBe(265);
+  });
+
+  it("keeps a saved Flow selected when it cannot be read at startup and lets the Builder find other Flows", () => {
+    const { host, send, kept } = fakeHost("add-an-item");
+    render(<App host={host} />);
+    send({
+      type: "knowledgeBase",
+      knowledgeBase: kb({ "remove-an-item": flow("Remove an item", "list") }),
+      problems: [{ file: "knowledge-base/flows/add-an-item.yaml", detail: "This file is empty." }],
+    });
+
+    expect(screen.getByText("This Flow will open as soon as Revelio can read its file.")).toBeTruthy();
+    expect(kept.page).toEqual({ name: "flow", flow: "add-an-item" });
+    expect(screen.getByRole("button", { name: "Go to a Flow or Part" })).toBeTruthy();
+    send({ type: "knowledgeBase", knowledgeBase: twoFlows, problems: [] });
+    expect(heading()).toBe("Add an item");
+  });
+
+  it("names an unreadable file after a short grace period when there are no agent events", () => {
+    vi.useFakeTimers();
+    try {
+      const { host, send } = fakeHost();
+      render(<App host={host} />);
+      const file = "knowledge-base/flows/broken.yaml";
+      send({ type: "knowledgeBase", knowledgeBase: twoFlows, problems: [{ file, detail: "This file is empty." }] });
+      expect(screen.getByText("The Knowledge base is being updated.")).toBeTruthy();
+
+      act(() => vi.advanceTimersByTime(5_000));
+
+      expect(screen.getByText(file)).toBeTruthy();
+      expect(heading()).toBe("pantry");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the open Flow and its Manual QA Check when a refresh fails", () => {
+    const { host, send } = fakeHost({ name: "flow", flow: "add-an-item", tab: "check" });
+    render(<App host={host} />);
+    send({ type: "knowledgeBase", knowledgeBase: kb({ "add-an-item": flow("Add an item", "list", {
+      paths: [{ ...withQa, qa: twoQaSteps }],
+    }) }) });
+    expect(screen.getByText("Open the list.")).toBeTruthy();
+
+    send({ type: "error", message: "YAMLParseError: unexpected token" });
+
+    expect(heading()).toBe("Add an item");
+    expect(screen.getByText("Open the list.")).toBeTruthy();
+    expect(screen.queryByText(/YAMLParseError/)).toBeNull();
+  });
+
+  it("recovers the same page when a malformed update slips through to rendering", () => {
+    const { host, send } = fakeHost("add-an-item");
+    const readable = { type: "knowledgeBase", knowledgeBase: twoFlows } as const;
+    const malformed = structuredClone(readable);
+    delete (malformed.knowledgeBase.flows["add-an-item"]!.paths[0] as Partial<typeof withQa>).steps;
+    render(<App host={host} />, { onCaughtError: () => {} });
+    send(readable);
+
+    send(malformed);
+
+    expect(screen.getByText("Revelio could not show this page.")).toBeTruthy();
+    expect(screen.queryByText(/Cannot read properties/)).toBeNull();
+    send(readable);
+    expect(heading()).toBe("Add an item");
+  });
+
   it("asks the extension for the knowledge base once it listens", () => {
     const { host, sent } = fakeHost();
     render(<App host={host} />);
@@ -278,11 +381,11 @@ describe("App", () => {
     expect(screen.getByText("No Flow is written yet.")).toBeTruthy();
   });
 
-  it("shows why there is no knowledge base", () => {
+  it("asks for a folder when there is no workspace", () => {
     const { host, send } = fakeHost("add-an-item");
     render(<App host={host} />);
-    send({ type: "error", message: "knowledge-base/flows/broken.yaml: bad indentation" });
-    expect(screen.getByText("knowledge-base/flows/broken.yaml: bad indentation")).toBeTruthy();
+    send({ type: "noWorkspace" });
+    expect(screen.getByText("Open your app's folder in VS Code to see its Knowledge base.")).toBeTruthy();
   });
 
   it("shows what git says of the Flow once the extension sends it", () => {

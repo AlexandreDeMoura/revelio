@@ -5,7 +5,7 @@ import path from "node:path";
 import { readGit } from "../change-git.js";
 import { refsKey } from "../history.js";
 import { appDataDirectory } from "../qa-results.js";
-import { readKnowledgeBase } from "../read-knowledge-base.js";
+import type { readKnowledgeBase } from "../read-knowledge-base.js";
 import { checkoutActivity } from "./activity-message.js";
 import { findClaude, readAgentSessions } from "./agent-sessions.js";
 import { wantsPoll } from "./agent-work.js";
@@ -21,12 +21,13 @@ function stamp(file: string) {
 
 // Keep the personal data directory across polls. Finding it walks the commit history,
 // so do this once per HEAD (and again if a shallow clone is deepened).
-export function browserSnapshots(root: string, home: string) {
+export function browserSnapshots(root: string, home: string, read: typeof readKnowledgeBase) {
   const checkout = fs.realpathSync(root);
   let historyKey: string | undefined;
   let directory: string | undefined;
   return async function snapshot() {
-    const kb = readKnowledgeBase(root);
+    const data = read(root);
+    const kb = data.knowledgeBase;
     let gitState: unknown;
     try {
       const [head, index, shallow] = readGit(root, "rev-parse", "HEAD", "--git-path", "index", "--git-path", "shallow").trimEnd().split("\n");
@@ -46,7 +47,7 @@ export function browserSnapshots(root: string, home: string) {
       if (claude) activity.sessions = await readAgentSessions(claude, root) ?? null;
     }
     const messages: ExtensionMessage[] = [
-      { type: "knowledgeBase", knowledgeBase: kb },
+      { type: "knowledgeBase", ...data },
       qaResultsFromFile(directory && path.join(directory, "qa-results.json")),
       activity,
     ];

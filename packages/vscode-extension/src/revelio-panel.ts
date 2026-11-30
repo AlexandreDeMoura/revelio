@@ -3,6 +3,7 @@ import path from "node:path";
 import * as vscode from "vscode";
 import { activityFolder } from "../../../src/activity.js";
 import { qaResultsFile } from "../../../src/qa-results.js";
+import { knowledgeBaseReader } from "../../../src/read-knowledge-base.js";
 import { openAnchor, openCommit, openFlowFile, openTerminal, openUncommitted } from "./actions";
 import { activityMessage } from "../../../src/view/activity-message.js";
 import { watchActivity } from "./activity-watch";
@@ -48,6 +49,7 @@ export class RevelioPanel {
   }
 
   private readonly disposables: vscode.Disposable[] = [];
+  private readonly readKnowledgeBase = knowledgeBaseReader();
   private watcher: vscode.FileSystemWatcher | undefined;
   // Watches the Builder's QA Results file, so what the web view records shows here too.
   private qaWatch: { file: string; watcher: vscode.Disposable } | undefined;
@@ -130,7 +132,7 @@ export class RevelioPanel {
   private changeQaResults(root: string, change: QaChange): void {
     let refused: string | undefined;
     try {
-      refused = changeQaResults(root, os.homedir(), change, this.flowChanges?.[change.flow]?.uncommitted ?? false);
+      refused = changeQaResults(root, os.homedir(), change, this.flowChanges?.[change.flow]?.uncommitted ?? false, this.readKnowledgeBase);
     } catch (error) {
       refused = (error as Error).message;
     }
@@ -157,15 +159,15 @@ export class RevelioPanel {
     const root = appRoot();
     this.watchQaResults(root);
     this.watchActivity(root);
+    const message = knowledgeBaseMessage(root, this.readKnowledgeBase);
     if (what === "knowledgeBase") {
-      const message = knowledgeBaseMessage(root);
       this.anchored = message.type === "knowledgeBase" ? anchoredFiles(message.knowledgeBase) : new Set();
       this.post(message);
       this.postQaResults(root);
       // The Mapping record is in the knowledge base.
       this.postActivity();
     }
-    const changes = await changesMessage(root, os.homedir());
+    const changes = await changesMessage(root, os.homedir(), message.type === "knowledgeBase" ? message.knowledgeBase : undefined);
     if (send !== this.sends) return;
     this.flowChanges = changes.flows;
     this.post(changes);

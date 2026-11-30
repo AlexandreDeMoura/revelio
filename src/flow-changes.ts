@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { readGit, gitObjects } from "./change-git.js";
-import { flowAnchors, knowledgeBaseFiles, type FlowAnchors } from "./flow-anchors.js";
+import type { FlowAnchors } from "./flow-anchors.js";
 import { commitDiffs, committedChanges, diffsOf, workingChanges, type Changes, type Commit, type CommitDiff } from "./code-changes.js";
 import { knowledgeBaseVersions, anchorsByVersion } from "./history.js";
 import { appDataDirectory } from "./qa-results.js";
@@ -49,8 +49,7 @@ function appHistory(root: string, home: string) {
 const empty = (): Changes => ({ flows: [], near: [], files: [] });
 
 // Shared by the recent columns and every QA Result in one /api/data request.
-export async function changeReader(repoRoot: string, home: string) {
-  const anchors = flowAnchors(knowledgeBaseFiles(repoRoot));
+export async function changeReader(repoRoot: string, home: string, anchors: FlowAnchors) {
   const app = appHistory(repoRoot, home);
   const store = app && path.join(app.directory, "history.git");
   const objects = app

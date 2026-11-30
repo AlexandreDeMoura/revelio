@@ -161,18 +161,49 @@ test("a Mapping record beside the knowledge base files is left out of what is se
   expect(JSON.stringify(sent)).not.toContain("Mapping record");
 });
 
-test("a file that is not valid YAML is reported by name, and read again once it is mended", async () => {
+test("the browser keeps a Flow and Part readable while their files are being updated", async () => {
   const file = "knowledge-base/flows/approve-a-tool-call.yaml";
-  const { root, get, data } = await view({ [file]: "name: [Approve a tool call\n" });
+  const part = "knowledge-base/parts/tool-approval.yaml";
+  const other = "knowledge-base/flows/other.yaml";
+  const pending = "knowledge-base/flows/new.yaml";
+  const { root, get, url, data } = await view({ ...knowledgeBase("tool.ts", "screen"), "tool.ts": "export const tool = true;\n", [other]: flow });
+  commitAll(root, "First");
+  const snapshot = async () => {
+    const response = await get("/api/view");
+    expect(response.status).toBe(200);
+    return (await response.json()).messages.find((message: { type: string }) => message.type === "knowledgeBase");
+  };
+  await snapshot();
+  fs.writeFileSync(path.join(root, file), "name: [unclosed\n");
+  fs.writeFileSync(path.join(root, part), "");
+  fs.writeFileSync(path.join(root, pending), "name: Still writing\n");
+  fs.writeFileSync(path.join(root, other), flow.replace("Approve a tool call", "Another Flow"));
+  fs.appendFileSync(path.join(root, "tool.ts"), "// Changed while the agent is writing\n");
 
-  const broken = await get("/api/data");
+  const during = await snapshot();
+  expect(during.knowledgeBase.flows["approve-a-tool-call"].name).toBe("Approve a tool call");
+  expect(during.knowledgeBase.parts["tool-approval"].anchors[0].at).toBe("tool.ts");
+  expect(during.knowledgeBase.flows.other.name).toBe("Another Flow");
+  expect(during.knowledgeBase.flows).not.toHaveProperty("new");
+  expect(during.problems.map(({ file }: { file: string }) => file)).toEqual([file, pending, part]);
+  expect((await get("/api/source?at=tool.ts")).status).toBe(200);
+  expect((await (await get("/api/changes")).json()).flows["approve-a-tool-call"]).toMatchObject({ uncommitted: true });
 
-  expect(broken.status).toBe(500);
-  expect((await broken.json()).error).toContain(file);
+  const recorded = await fetch(new URL("/api/result", url), {
+    method: "POST",
+    headers: { "content-type": "application/json", prefer: "return=minimal" },
+    body: JSON.stringify({ flow: "approve-a-tool-call", path: "main", step: "approve", state: "passed" }),
+  });
+  expect(recorded.status).toBe(200);
+  expect((await data()).results["approve-a-tool-call"].main.approve.state).toBe("passed");
 
-  fs.writeFileSync(path.join(root, file), flow);
-
-  expect((await data()).flows["approve-a-tool-call"].name).toBe("Approve a tool call");
+  fs.writeFileSync(path.join(root, file), flow.replace("Approve a tool call", "Approve the tool call"));
+  fs.rmSync(path.join(root, pending));
+  fs.rmSync(path.join(root, part));
+  const after = await snapshot();
+  expect(after.knowledgeBase.flows["approve-a-tool-call"].name).toBe("Approve the tool call");
+  expect(after.knowledgeBase.parts).not.toHaveProperty("tool-approval");
+  expect(after.problems).toEqual([]);
 });
 
 test("the page is served with its script, its stylesheet and its themes, and nothing else", async () => {

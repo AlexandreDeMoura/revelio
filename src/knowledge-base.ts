@@ -1,7 +1,6 @@
 // The knowledge base as the web view and the VS Code extension's view receive it, read from
 // `knowledge-base/` by `readKnowledgeBase`. Only types: the extension's webview, which runs in a
-// browser, imports this file too. The shapes are those the Deterministic Check verifies; reading
-// does not verify them.
+// browser, imports this file too.
 
 export type Actor = { name: string; is: string };
 
@@ -65,11 +64,16 @@ export type Path = {
 // A Flow as it is sent: its file, with the main path and the Variants made into `paths`.
 export type Flow = Omit<FlowFile, "outcome" | "steps" | "qa" | "variants"> & { paths: Path[] };
 
-// Flows and Parts are keyed by id, their file name without `.yaml`. A file that is empty reads as undefined.
+// Flows and Parts are keyed by id, their file name without `.yaml`.
 export type KnowledgeBase = {
   repo: { name: string; root: string };
   actors: Record<string, Actor>;
   areas: Record<string, Area>;
   flows: Record<string, Flow | undefined>;
   parts: Record<string, Part | undefined>;
+};
+
+export type KnowledgeBaseRead = {
+  knowledgeBase: KnowledgeBase;
+  problems: { file: string; detail: string }[];
 };
