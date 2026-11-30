@@ -193,12 +193,14 @@ export function FlowPage({
   );
 }
 
-// R reads the Flow and C checks it by hand, unless a note is being typed or a modifier is held.
+// R reads the Flow and C checks it by hand, unless a note is being typed, a pop-up is open or a
+// modifier is held.
 function useTabKeys(setTab: (tab: Tab) => void) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
       if ((event.target as Element | null)?.closest?.("input, textarea, select, [contenteditable]")) return;
+      if (document.querySelector("dialog[open]")) return;
       const key = event.key.toLowerCase();
       if (key === "r") setTab("read");
       else if (key === "c") setTab("check");

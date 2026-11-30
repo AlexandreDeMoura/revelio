@@ -48,6 +48,7 @@ function page({ shown = overview, feed = [] as Happening[], open = [] as string[
     openChanges: vi.fn(),
     toggleArea: vi.fn(),
     askToMap: vi.fn(),
+    askToWrite: vi.fn(),
     checkInTerminal: vi.fn(),
   };
   const shownWith = (later: Happening[]) => (
@@ -158,7 +159,7 @@ describe("OverviewPage", () => {
     page();
     const next = screen.getByRole("region", { name: "What to map next" });
     expect(within(next).getAllByRole("listitem").map(text)).toEqual([
-      "Plan the week’s meals · Meal plan Start here: a written Flow already depends on it.",
+      "Plan the week’s meals · Meal plan Start here: a written Flow already depends on it. Write it with the agent",
       "4 Flows · Grocery list Still to write.",
     ]);
     expect(text(next)).toContain("The agent uses the map-the-app skill. The terminal runs npx revelio-ai check .");
@@ -172,7 +173,7 @@ describe("OverviewPage", () => {
     page({ shown: { ...overview, next: { flowsToWrite, areasLeft: [] } } });
     const next = screen.getByRole("region", { name: "What to map next" });
     expect(within(next).getAllByRole("listitem").map(text)).toEqual([
-      "Share the list · Grocery list Start here: 3 written Flows already depend on it.",
+      "Share the list · Grocery list Start here: 3 written Flows already depend on it. Write it with the agent",
       "Plan the week’s meals · Meal plan A written Flow already depends on it.",
     ]);
   });
@@ -183,6 +184,13 @@ describe("OverviewPage", () => {
     expect(actions.askToMap).toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Map it with the agent" })).toBeNull();
     expect(screen.getByText("Handed to the agent: send it from the chat.")).toBeTruthy();
+  });
+
+  it("hands the Flow to write to start with to the agent, on its own", () => {
+    const { actions } = page({ shown: { ...overview, next: { flowsToWrite: [{ ...toWrite("share", "Share the list", 3, true), area: "Grocery list" }, { ...toWrite("plan-meals", "Plan the week’s meals", 1), area: "Meal plan" }], areasLeft: [] } } });
+    fireEvent.click(screen.getByRole("button", { name: "Write it with the agent" }));
+    expect(actions.askToWrite).toHaveBeenCalledWith("Share the list");
+    expect(screen.queryByRole("button", { name: "Write it with the agent" })).toBeNull();
   });
 
   it("checks the knowledge base in the terminal", () => {

@@ -1,11 +1,10 @@
 // What the buttons of the Revelio view do in VS Code: open a place in the code or a Flow file
-// beside the view, show what a commit changed or what is not committed yet in a file, open a
-// terminal, and hand the agent a question.
+// beside the view, show what a commit changed or what is not committed yet in a file, and open a
+// terminal. `handoff.ts` hands a prompt to an agent.
 import nodePath from "node:path";
 import * as vscode from "vscode";
 import { anchorTarget, definitionOffset } from "./anchor-target";
 import { commitChanges, fileAt } from "../../../src/view/commit-changes.js";
-import { codexPrompt } from "../../../src/view/agent-prompt.js";
 import { packageFolder } from "./package-folder";
 
 // Opens beside the view the place `at` names, at its symbol when it names one.
@@ -102,44 +101,6 @@ export function openTerminal(appRoot: string | undefined, command?: string): voi
   const terminal = vscode.window.createTerminal({ name: "Revelio", ...(cwd && { cwd }) });
   terminal.show();
   if (command) terminal.sendText(command);
-}
-
-export const claudeCode = "anthropic.claude-code";
-
-// Claude Code accepts a draft in its URI. Codex opens its sidebar and the Builder
-// pastes the draft. Copy before offering a choice so dismissing it keeps the draft.
-export async function askAgent(prompt: string): Promise<void> {
-  const claude = vscode.extensions.getExtension(claudeCode);
-  const codex = vscode.extensions.getExtension("openai.chatgpt");
-  if (codex) {
-    await vscode.env.clipboard.writeText(codexPrompt(prompt));
-    const choice = claude ? await vscode.window.showInformationMessage(
-      "Revelio copied the prompt. Where would you like to open it?", "Codex", "Claude Code",
-    ) : "Codex";
-    if (!choice) return;
-    if (choice === "Codex") {
-      try {
-        await vscode.commands.executeCommand("chatgpt.openSidebar");
-      } catch {
-        // The clipboard also works with the Codex CLI or desktop app.
-      }
-      void vscode.window.showInformationMessage("Paste the Revelio prompt into Codex and send it.");
-      return;
-    }
-  }
-  if (claude) {
-    const opened = await vscode.env.openExternal(
-      vscode.Uri.from({
-        scheme: vscode.env.uriScheme,
-        authority: claudeCode,
-        path: "/open",
-        query: new URLSearchParams({ prompt }).toString(),
-      }),
-    );
-    if (opened) return;
-  }
-  await vscode.env.clipboard.writeText(codexPrompt(prompt));
-  void vscode.window.showInformationMessage("Revelio copied the question. Paste it to your agent, finish it and send it.");
 }
 
 // Where the document defines `symbol` (`name` or `Class.member`): from the editor's symbols for

@@ -92,6 +92,24 @@ export const Terminal = icon(
     <path d="M4.5 6.5l2 1.5-2 1.5M8.5 10h3" />
   </>,
 );
+export const Sidebar = icon(
+  <>
+    <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+    <path d="M10 2.5v11" />
+  </>,
+);
+export const Copy = icon(
+  <>
+    <rect x="5" y="5" width="9" height="9" rx="1.5" />
+    <path d="M11 5V3.5A1.5 1.5 0 009.5 2h-6A1.5 1.5 0 002 3.5v6A1.5 1.5 0 003.5 11H5" />
+  </>,
+);
+export const Unavailable = icon(
+  <>
+    <circle cx="8" cy="8" r="6" />
+    <path d="M4 12L12 4" />
+  </>,
+);
 export const Checklist = icon(
   <>
     <rect x="2.5" y="2" width="11" height="12.5" rx="1.5" />

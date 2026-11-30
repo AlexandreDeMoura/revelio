@@ -2,8 +2,8 @@
 // is Claude Code's documented way to read it from outside, and it knows what no hook says: that
 // the Builder pressed Esc, or closed the window.
 import { execFile } from "node:child_process";
-import fs from "node:fs";
 import path from "node:path";
+import { firstExecutable, onPath } from "./find-command.js";
 import type { SessionStatus } from "./messages.js";
 
 // How long one answer may take, in ms. It takes about a tenth of a second.
@@ -40,14 +40,7 @@ export function agentSessions(json: string): Record<string, SessionStatus> | und
 
 // The first `claude` found, or undefined.
 export function findClaude(env: NodeJS.ProcessEnv, home: string, claudeCodeExtension: string | undefined): string | undefined {
-  return claudeCandidates(env, home, claudeCodeExtension).find((file) => {
-    try {
-      fs.accessSync(file, fs.constants.X_OK);
-      return fs.statSync(file).isFile();
-    } catch {
-      return false;
-    }
-  });
+  return firstExecutable(claudeCandidates(env, home, claudeCodeExtension));
 }
 
 // Where `claude` can be, in order: on the PATH, which VS Code started from the Dock may lack;
@@ -55,7 +48,7 @@ export function findClaude(env: NodeJS.ProcessEnv, home: string, claudeCodeExten
 export function claudeCandidates(env: NodeJS.ProcessEnv, home: string, claudeCodeExtension: string | undefined): string[] {
   const name = process.platform === "win32" ? "claude.exe" : "claude";
   return [
-    ...(env.PATH ?? "").split(path.delimiter).filter(Boolean).map((folder) => path.join(folder, name)),
+    ...onPath(name, env),
     path.join(home, ".local", "bin", name),
     path.join(home, ".claude", "local", name),
     `/opt/homebrew/bin/${name}`,

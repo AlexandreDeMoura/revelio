@@ -124,9 +124,6 @@ export function browserHost(detail: (view: BrowserDetail) => void): Host {
         detail({ ...diff, text: diff.text || "Git shows no changes." });
         break;
       }
-      case "askAgent":
-        await askAgent(message.prompt);
-        break;
       case "openTerminal":
         try {
           await request("/api/terminal", { check: message.command !== undefined });

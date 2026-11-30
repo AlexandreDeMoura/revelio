@@ -2,7 +2,8 @@
 // open, to record its QA Result and a note; picking a result moves on to the next QA Step
 // not checked. Once every QA Step has a result, the page says so and offers the next path.
 import { useState, type ReactNode } from "react";
-import { whenHanded, type Handoff } from "./host";
+import { handedWords } from "../../../../src/view/handoff.js";
+import { whenHanded, type Handed, type Handoff } from "./host";
 import type { QaResult, QaState } from "../../src/messages";
 import type { Path, QaStep } from "./flow";
 import { ArrowRight, Chat, Check, Checklist, Cross, Dash, StartOver, Terminal } from "./icons";
@@ -40,6 +41,11 @@ export function tally(path: Path, results: Record<string, QaResult>) {
   return { passed, failed, couldNot, left: path.qa.steps.length - passed - failed - couldNot };
 }
 
+// What a failed QA Step handed to an agent says.
+function askedWords(to: Handed | undefined): string {
+  return typeof to === "string" ? handedWords("qa", to) : "Handed to the agent, with what you expected and your note";
+}
+
 export function CheckByHand({
   path,
   results,
@@ -73,8 +79,8 @@ export function CheckByHand({
   const [prepared, setPrepared] = useState(() => setup.map(() => checked > 0));
   // Notes typed and not saved yet, by the QA Step's index.
   const [drafts, setDrafts] = useState<Record<number, string>>({});
-  // The failed QA Steps handed to the agent, by index.
-  const [asked, setAsked] = useState<Set<number>>(() => new Set());
+  // Where each failed QA Step handed to an agent went, by index.
+  const [asked, setAsked] = useState<ReadonlyMap<number, Handed>>(() => new Map());
 
   const result = (i: number) => resultOf(results, steps[i]!);
   // The QA Step open: the one clicked or moved to, else the first not checked. -1 is none.
@@ -99,7 +105,9 @@ export function CheckByHand({
   const failedSteps = (indexes: number[]) =>
     indexes.map((i) => ({ do: steps[i]!.do, expect: steps[i]!.expect, note: result(i)?.note ?? "" }));
   const askToFix = (indexes: number[]) => {
-    whenHanded(actions.askToFix(failedSteps(indexes)), () => setAsked((was) => new Set([...was, ...indexes])));
+    whenHanded(actions.askToFix(failedSteps(indexes)), (to) =>
+      setAsked((was) => new Map([...was, ...indexes.map((i) => [i, to] as const)])),
+    );
   };
 
   const startOver = () => {
@@ -107,7 +115,7 @@ export function CheckByHand({
     setChosen(undefined);
     setPrepared(setup.map(() => false));
     setDrafts({});
-    setAsked(new Set());
+    setAsked(new Map());
   };
 
   const counts = [
@@ -267,7 +275,7 @@ export function CheckByHand({
                     (asked.has(i) ? (
                       <span className="qa-asked">
                         <Check size={14} />
-                        Handed to the agent, with what you expected and your note
+                        {askedWords(asked.get(i))}
                       </span>
                     ) : (
                       <button type="button" className="link ask-fix" onClick={() => askToFix([i])}>

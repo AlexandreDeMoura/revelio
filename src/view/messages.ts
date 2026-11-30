@@ -2,6 +2,7 @@
 // this file, so it holds only types: the webview runs in a browser, with no Node.
 import type { ActivityEvent } from "../activity-event.js";
 import type { KnowledgeBase } from "../knowledge-base.js";
+import type { HandoffKind, HandoffTarget, UnavailableTargets } from "./handoff.js";
 
 export type { ActivityEvent, KnowledgeBase };
 
@@ -57,8 +58,11 @@ export type WebviewMessage =
   | { type: "openAnchor"; at: string }
   // Opens beside the view the file of the Flow with this id.
   | { type: "openFlowFile"; flow: string }
-  // Hands the agent a question to finish and send.
-  | { type: "askAgent"; prompt: string }
+  // Asks where a prompt can go: the extension answers with `handoffTargets`.
+  | { type: "readHandoffTargets" }
+  // Puts a prompt in front of an agent, for the Builder to send: the extension answers with
+  // `handedOff`.
+  | { type: "handOff"; target: HandoffTarget; kind: HandoffKind; prompt: string }
   // Shows beside the view what the commit `sha` changed in these files, from the app's root:
   // in every file it changed when it changed none of them.
   | { type: "openCommit"; sha: string; files: string[] }
@@ -93,5 +97,11 @@ export type ExtensionMessage =
   // What the agent, the Stop hook and the terminal did. Sent again when they do more, and when
   // Claude Code says a session changed.
   | ({ type: "activity" } & Activity)
+  // Where a prompt cannot go and why, and where the last one went. Sent again when a VS Code
+  // extension is installed or removed.
+  | { type: "handoffTargets"; unavailable: UnavailableTargets; last: HandoffTarget | null }
+  // Where the prompt went: the target chosen, "copy" when that did not open, or null when the
+  // prompt is not copied either.
+  | { type: "handedOff"; to: HandoffTarget | null }
   // Why there is no knowledge base to show, in words for the Builder.
   | { type: "error"; message: string };

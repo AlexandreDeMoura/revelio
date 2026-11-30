@@ -1,4 +1,5 @@
 // The extension, as the webview talks to it. The page receives a Host, so tests can stand in for VS Code.
+import type { HandoffTarget } from "../../../../src/view/handoff.js";
 import type { ExtensionMessage, WebviewMessage } from "../../src/messages";
 
 // The position in a browser link to a Flow.
@@ -14,7 +15,8 @@ export type Page = { name: "overview" } | { name: "changes" } | ({ name: "flow";
 
 export type Host = {
   post(message: WebviewMessage): void;
-  // A browser can wait for the Builder to choose where the prepared prompt goes.
+  // The browser has its own dialog to choose where the prepared prompt goes. Without it, the page
+  // opens the pop-up of `handoff-dialog.tsx`.
   askAgent?(prompt: string): Promise<boolean>;
   // Calls `listener` with every message from the extension, until the returned function is called.
   onMessage(listener: (message: ExtensionMessage) => void): () => void;
@@ -55,10 +57,11 @@ export function vscodeHost(): Host {
   };
 }
 
-
-// The extension hands off a prompt immediately. The browser offers a choice the Builder can cancel.
-export type Handoff = void | Promise<boolean>;
-export function whenHanded(result: Handoff, done: () => void) {
-  if (result) void result.then(handed => { if (handed) done(); });
-  else done();
+// Where a prompt went: the target the Builder chose, or true when the view cannot tell which.
+// False when they cancelled.
+export type Handed = HandoffTarget | boolean;
+export type Handoff = void | Promise<Handed>;
+export function whenHanded(result: Handoff, done: (to: Exclude<Handed, false>) => void) {
+  if (result) void result.then((to) => { if (to !== false) done(to); });
+  else done(true);
 }

@@ -10,7 +10,7 @@ web-view:
       is: The Builder uses the toolbar search to open a Flow by name or go straight to a Part under the Step that names it.
     open-a-flow-to-write:
       name: Choose what to map next
-      is: The Builder reads What to map next and opens or copies a prompt for the agent to write the remaining Flows.
+      is: The Builder reads What to map next and opens or copies a prompt for the agent to write the remaining Flows, or only the one to start with.
     check-a-flow-by-hand:
       name: Check a Flow by hand
       is: The Builder follows the Manual QA Check for a path, records each QA Result with a note and gives failed QA Steps to the agent.
@@ -26,10 +26,10 @@ vs-code:
   flows_to_write:
     follow-the-mapping-in-vs-code:
       name: Follow the mapping in VS Code
-      is: The Builder reads on the Overview of the Revelio view what to map next, hands /map-the-app to the agent or runs the Deterministic Check in a terminal, sees while the agent maps what it does, the Area it works in and the Flow to write it writes, in blue, and sees in Happening now, and in a toast at the bottom of the view that leads there, what changed in knowledge-base/, what the agent did and each run of the check since the view opened.
+      is: The Builder reads on the Overview of the Revelio view what to map next, hands the mapping, or only the Flow to write to start with, to an agent in a pop-up that shows the prompt and where it can go (Claude Code or Codex, in a terminal or in their VS Code extensions, or copied, with why a place is unavailable), sends it there, or runs the Deterministic Check in a terminal, sees while the agent maps what it does, the Area it works in and the Flow to write it writes, in blue, and sees in Happening now, and in a toast at the bottom of the view that leads there, what changed in knowledge-base/, what the agent did and each run of the check since the view opened.
     see-where-a-part-lives-in-vs-code:
       name: See where a Part lives in VS Code
-      is: The Builder opens a Part under a Step of a Flow page in the Revelio view, opens where it lives in the code beside the view or asks the agent about it, sees the Flow's last commit and its changes not committed kept up to date as code is changed and committed, and clicks that commit to see beside the view what it changed in the Flow's code.
+      is: The Builder opens a Part under a Step of a Flow page in the Revelio view, opens where it lives in the code beside the view or, in a pop-up that shows the start of the question, chooses the agent to finish it in, sees the Flow's last commit and its changes not committed kept up to date as code is changed and committed, and clicks that commit to see beside the view what it changed in the Flow's code.
     check-a-flow-by-hand-in-vs-code:
       name: Check a Flow by hand in VS Code
-      is: The Builder presses C, or clicks Check by hand, on a Flow page in the Revelio view to follow the Manual QA Check of the main path or a Variant, records each QA Step as passed, failed or could not perform with a note, kept in the same QA Results as the web view's, sees a QA Result recorded in the web view show at once without a reload, asks the agent to fix the QA Steps that failed, starts the path over or goes on to the next path, and presses R to read the Flow again.
+      is: The Builder presses C, or clicks Check by hand, on a Flow page in the Revelio view to follow the Manual QA Check of the main path or a Variant, records each QA Step as passed, failed or could not perform with a note, kept in the same QA Results as the web view's, sees a QA Result recorded in the web view show at once without a reload, asks an agent, chosen in a pop-up that shows the prompt, to fix the QA Steps that failed, starts the path over or goes on to the next path, and presses R to read the Flow again.

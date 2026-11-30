@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { ExtensionMessage, KnowledgeBase, WebviewMessage } from "../../src/messages";
 import { App } from "./app";
 import type { Host, Page } from "./host";
+import { installDialog } from "./testing/dialog";
 
+beforeAll(installDialog);
 afterEach(cleanup);
 
 // Stands in for the extension: records what the page sends, and sends it messages.
@@ -26,6 +28,19 @@ function fakeHost(saved?: string | Page) {
   };
   const send = (message: ExtensionMessage) => act(() => listeners.forEach((listener) => listener(message)));
   return { host, sent, send, kept };
+}
+
+// The pop-up that hands a prompt to an agent, once the extension says where it can go: its title
+// and the prompt. Cancelled after, so the test can go on.
+function handoff(send: ReturnType<typeof fakeHost>["send"]) {
+  send({ type: "handoffTargets", unavailable: {}, last: null });
+  const dialog = screen.getByRole("dialog");
+  const shown = {
+    title: within(dialog).getByRole("heading").textContent,
+    prompt: within(dialog).getByLabelText("The prompt Revelio will hand over").textContent,
+  };
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  return shown;
 }
 
 const qa = { setup: [], steps: [] };
@@ -117,10 +132,42 @@ describe("App", () => {
     send({ type: "knowledgeBase", knowledgeBase: toWrite });
 
     fireEvent.click(screen.getByRole("button", { name: "Map it with the agent" }));
+    expect(handoff(send)).toEqual({ title: "Map the app with an agent", prompt: "/map-the-app" });
+    // Cancelled, so it can still be handed over.
+    expect(screen.getByRole("button", { name: "Map it with the agent" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Check it in the terminal" }));
 
-    expect(sent).toContainEqual({ type: "askAgent", prompt: "/map-the-app" });
     expect(sent).toContainEqual({ type: "openTerminal", command: "npx revelio-ai check" });
+  });
+
+  it("says where the mapping was handed to", async () => {
+    const { host, send } = fakeHost();
+    const toWrite = kb({ "add-an-item": flow("Add an item", "list") });
+    toWrite.areas.list!.flows_to_write = { share: { name: "Share the list", is: "Gives it to the household." } };
+    render(<App host={host} />);
+    send({ type: "knowledgeBase", knowledgeBase: toWrite });
+
+    fireEvent.click(screen.getByRole("button", { name: "Map it with the agent" }));
+    send({ type: "handoffTargets", unavailable: {}, last: "codexTerm" });
+    fireEvent.click(screen.getByRole("button", { name: "Open Codex and copy" }));
+    send({ type: "handedOff", to: "codexTerm" });
+
+    expect(await screen.findByText("Copied for Codex in the terminal: paste it there and press Enter.")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps the Flow page's keys out of the pop-up", () => {
+    const { host, send } = fakeHost("add-an-item");
+    render(<App host={host} />);
+    send({ type: "knowledgeBase", knowledgeBase: twoFlows });
+    fireEvent.click(screen.getByRole("button", { name: "Add item box" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask the agent about this Part" }));
+    send({ type: "handoffTargets", unavailable: {}, last: null });
+    fireEvent.keyDown(screen.getByRole("button", { name: "Cancel" }), { key: "c" });
+    expect(screen.queryByText(/^Manual QA Check/)).toBeNull();
+    handoff(send);
+    fireEvent.keyDown(document.body, { key: "c" });
+    expect(screen.getByText(/^Manual QA Check/)).toBeTruthy();
   });
 
   it("shows every Area closed at first, and keeps those the Builder opened while a Flow page shows", () => {
@@ -282,7 +329,10 @@ describe("App", () => {
 
     expect(sent).toContainEqual({ type: "openFlowFile", flow: "add-an-item" });
     expect(sent).toContainEqual({ type: "openAnchor", at: "src/Box.tsx#Box" });
-    expect(sent).toContainEqual({ type: "askAgent", prompt: expect.stringContaining('the Part "Add item box"') });
+    expect(handoff(send)).toEqual({
+      title: "Ask an agent about “Add item box”",
+      prompt: expect.stringContaining('the Part "Add item box"'),
+    });
   });
 
   it("asks the extension to show what the commit that last changed the Flow changed in its files", () => {
@@ -408,6 +458,10 @@ describe("App", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Open a terminal here" }));
     fireEvent.click(screen.getByRole("button", { name: "Ask the agent to fix this" }));
+    expect(handoff(send)).toEqual({
+      title: "Ask an agent to fix a failed QA Step",
+      prompt: expect.stringContaining("I did: Open the list."),
+    });
     fireEvent.click(screen.getByRole("button", { name: "Open the list." }));
     const note = screen.getByRole("textbox", { name: "Note about what you saw" });
     fireEvent.change(note, { target: { value: "Empty." } });
@@ -415,7 +469,6 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start over" }));
 
     expect(sent).toContainEqual({ type: "openTerminal" });
-    expect(sent).toContainEqual({ type: "askAgent", prompt: expect.stringContaining("I did: Open the list.") });
     expect(sent).toContainEqual({ type: "noteQaResult", flow: "add-an-item", path: "main", step: "open", note: "Empty." });
     expect(sent).toContainEqual({ type: "resetQaResults", flow: "add-an-item", path: "main" });
     expect(screen.getByText("2 QA Steps to check")).toBeTruthy();
@@ -471,7 +524,7 @@ describe("App", () => {
   });
 
   it("opens the other Flows of the app from the breadcrumb, and asks the agent to map what is still to write", () => {
-    const { host, send, sent } = fakeHost("add-an-item");
+    const { host, send } = fakeHost("add-an-item");
     const withToWrite = { ...twoFlows, areas: { list: { name: "Grocery list", is: "The list.", flows_to_write: { share: { name: "Share the list", is: "Shares it." } } } } };
     render(<App host={host} />);
     send({ type: "knowledgeBase", knowledgeBase: withToWrite });
@@ -483,6 +536,9 @@ describe("App", () => {
 
     fireEvent.click(within(where()).getByRole("button", { name: "Remove an item" }));
     fireEvent.click(within(screen.getByRole("group", { name: "Flows in Grocery list" })).getByRole("button", { name: "Write it with the agent" }));
-    expect(sent).toContainEqual({ type: "askAgent", prompt: "/map-the-app Write the Flow to write “Share the list”." });
+    expect(handoff(send)).toEqual({
+      title: "Write “Share the list” with an agent",
+      prompt: "/map-the-app Write the Flow to write “Share the list”.",
+    });
   });
 });

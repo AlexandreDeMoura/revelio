@@ -9,7 +9,8 @@ import { AppIcon, Chat, Check, ChevronRight, File, Terminal } from "./icons";
 import { newSegments, OverviewList } from "./overview-list";
 import { notCommitted, plural } from "./text";
 import { checkCommand, type Overview } from "./to-overview";
-import { whenHanded, type Handoff } from "./host";
+import { handedWords } from "../../../../src/view/handoff.js";
+import { whenHanded, type Handed, type Handoff } from "./host";
 import { Toolbar } from "./toolbar";
 
 export type OverviewActions = {
@@ -17,8 +18,10 @@ export type OverviewActions = {
   openChanges(): void;
   // Opens the Area in the list, or closes it.
   toggleArea(id: string): void;
-  // Puts /map-the-app in the agent's chat, for the Builder to send.
+  // Hands an agent /map-the-app, for the Builder to send.
   askToMap(): Handoff;
+  // The same, for the Flow to write with this name.
+  askToWrite(flowToWrite: string): Handoff;
   // Opens a terminal that runs the Deterministic Check.
   checkInTerminal(): void;
 };
@@ -197,7 +200,7 @@ function Progress({ written, fresh, total }: { written: number; fresh: number; t
 }
 
 function WhatToMapNext({ overview, live, actions }: { overview: Overview; live?: LiveWork; actions: OverviewActions }) {
-  const [handed, setHanded] = useState(false);
+  const [handed, setHanded] = useState<Handed>(false);
   // Once the agent has started, what was handed to it is done: the button comes back when it stops.
   const working = live !== undefined;
   useEffect(() => {
@@ -221,6 +224,16 @@ function WhatToMapNext({ overview, live, actions }: { overview: Overview; live?:
                 <span className="muted">
                   {entry.startHere ? `Start here: ${depend(entry.dependents, "a")}` : depend(entry.dependents, "A")}
                 </span>
+                {entry.startHere && !live && !handed && (
+                  <button
+                    type="button"
+                    className="link ask-write"
+                    onClick={() => whenHanded(actions.askToWrite(entry.name), setHanded)}
+                  >
+                    <Chat size={14} />
+                    Write it with the agent
+                  </button>
+                )}
               </span>
             </li>
           ))}
@@ -249,13 +262,13 @@ function WhatToMapNext({ overview, live, actions }: { overview: Overview; live?:
           ) : handed ? (
             <p className="next-handed">
               <Check size={14} />
-              Handed to the agent: send it from the chat.
+              {handed === true ? "Handed to the agent: send it from the chat." : handedWords("map", handed)}
             </p>
           ) : (
             <button
               type="button"
               className="primary-button"
-              onClick={() => whenHanded(actions.askToMap(), () => setHanded(true))}
+              onClick={() => whenHanded(actions.askToMap(), setHanded)}
             >
               <Chat size={14} />
               Map it with the agent

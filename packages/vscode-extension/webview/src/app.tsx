@@ -5,6 +5,7 @@ import { activityHappenings, activityWords, liveWork, merged, withSources } from
 import { ChangesPage } from "./changes-page";
 import { FlowPage, type FlowActions, type FlowLink, type ShownPart, type Tab } from "./flow-page";
 import type { Search } from "./go-to";
+import { useHandoff, type AskAgent } from "./handoff-dialog";
 import type { Host, Page } from "./host";
 import { happenings, type Happening } from "./happening-now";
 import { OverviewPage, useNow } from "./overview-page";
@@ -22,12 +23,23 @@ type GitSays = Omit<Extract<ExtensionMessage, { type: "changes" }>, "type">;
 // Happening now keeps this many, the newest first.
 const FEED_KEPT = 50;
 
-// The Revelio view: the Overview of the knowledge base the extension sends, Changes, or the Flow
+// The Revelio view: a page, and the pop-up that hands a prompt to an agent when one is asked for.
+export function App({ host }: { host: Host }) {
+  const { askAgent, dialog } = useHandoff(host);
+  return (
+    <>
+      <Pages host={host} askAgent={askAgent} />
+      {dialog}
+    </>
+  );
+}
+
+// The pages: the Overview of the knowledge base the extension sends, Changes, or the Flow
 // page of one of its Flows, shown again each time the extension sends it. A QA Result the Builder
 // records shows at once, before the extension sends the QA Results again. What changed in the
 // knowledge base since the view opened is kept for the Overview's Happening now, with what the
 // agent and the terminal did since then.
-export function App({ host }: { host: Host }) {
+function Pages({ host, askAgent }: { host: Host; askAgent: AskAgent }) {
   const [received, setReceived] = useState<Received>();
   // Undefined until the extension has sent it.
   const [git, setGit] = useState<GitSays>();
@@ -66,7 +78,7 @@ export function App({ host }: { host: Host }) {
       }
       else if (message.type === "qaResults") setQaResults(message.results);
       else if (message.type === "activity") setActivity({ events: message.events, sessions: message.sessions, mapping: message.mapping });
-      else setReceived({ error: message.message });
+      else if (message.type === "error") setReceived({ error: message.message });
     });
     host.post({ type: "ready" });
     return stop;
@@ -103,10 +115,9 @@ export function App({ host }: { host: Host }) {
     setVisit((was) => was + 1);
     host.savePage(other);
   };
-  const askAgent = (prompt: string) => {
-    if (host.askAgent) return host.askAgent(prompt);
-    host.post({ type: "askAgent", prompt });
-  };
+  const askToMap = () => askAgent({ kind: "map", title: "Map the app with an agent", prompt: writePrompt() });
+  const askToWrite = (flowToWrite: string) =>
+    askAgent({ kind: "write", title: `Write “${flowToWrite}” with an agent`, prompt: writePrompt(flowToWrite) });
   const openFlow = (other: string) => show({ name: "flow", flow: other });
   const openOverview = () => show({ name: "overview" });
   const openChanges = () => show({ name: "changes" });
@@ -157,7 +168,8 @@ export function App({ host }: { host: Host }) {
               if (!now.delete(area)) now.add(area);
               return now;
             }),
-          askToMap: () => askAgent(writePrompt()),
+          askToMap,
+          askToWrite,
           checkInTerminal: () => host.post({ type: "openTerminal", command: checkCommand }),
         }}
       />
@@ -173,7 +185,7 @@ export function App({ host }: { host: Host }) {
     openChanges,
     openFlowFile: () => host.post({ type: "openFlowFile", flow: id }),
     openAnchor: (anchor) => host.post({ type: "openAnchor", at: anchor }),
-    askAbout: (part) => askAgent(askPrompt(flow, part)),
+    askAbout: (part) => askAgent({ kind: "part", title: `Ask an agent about “${part.name}”`, prompt: askPrompt(flow, part) }),
     openLastChange: () => {
       const last = changes?.[id]?.last;
       if (last) host.post({ type: "openCommit", sha: last.sha, files: last.files });
@@ -192,9 +204,14 @@ export function App({ host }: { host: Host }) {
       host.post({ type: "resetQaResults", flow: id, path });
       setQaResults((was) => onPath(was, id, path, () => ({})));
     },
-    askToFix: (path, failed) => askAgent(fixPrompt(flow, path, failed)),
+    askToFix: (path, failed) =>
+      askAgent({
+        kind: "qa",
+        title: `Ask an agent to fix ${failed.length === 1 ? "a failed QA Step" : `${failed.length} failed QA Steps`}`,
+        prompt: fixPrompt(flow, path, failed),
+      }),
     openTerminal: () => host.post({ type: "openTerminal" }),
-    askToWrite: (flowToWrite) => askAgent(writePrompt(flowToWrite)),
+    askToWrite: (flowToWrite) => (flowToWrite === undefined ? askToMap() : askToWrite(flowToWrite)),
   };
 
   // Keyed by Flow and by visit, so a Part open on one Flow is not open on the next, and a Part

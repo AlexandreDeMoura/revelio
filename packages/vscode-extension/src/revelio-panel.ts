@@ -3,12 +3,13 @@ import path from "node:path";
 import * as vscode from "vscode";
 import { activityFolder } from "../../../src/activity.js";
 import { qaResultsFile } from "../../../src/qa-results.js";
-import { askAgent, claudeCode, openAnchor, openCommit, openFlowFile, openTerminal, openUncommitted } from "./actions";
+import { openAnchor, openCommit, openFlowFile, openTerminal, openUncommitted } from "./actions";
 import { activityMessage } from "../../../src/view/activity-message.js";
 import { watchActivity } from "./activity-watch";
 import { wantsPoll } from "../../../src/view/agent-work.js";
 import { findClaude, readAgentSessions } from "../../../src/view/agent-sessions.js";
 import { changesMessage } from "../../../src/view/changes-message.js";
+import { claudeCode, handOff, handoffTargetsMessage } from "./handoff";
 import { knowledgeBaseMessage } from "./knowledge-base-message";
 import type { ActivityEvent, ExtensionMessage, FlowChange, SessionStatus, WebviewMessage } from "./messages";
 import { changeQaResults, qaResultsMessage, type QaChange } from "../../../src/view/qa-results-message.js";
@@ -26,7 +27,7 @@ export class RevelioPanel {
   static readonly viewType = "revelio.view";
   private static current: RevelioPanel | undefined;
 
-  static show(extensionUri: vscode.Uri): void {
+  static show({ extensionUri, globalState }: vscode.ExtensionContext): void {
     if (RevelioPanel.current) {
       RevelioPanel.current.panel.reveal();
       return;
@@ -37,13 +38,13 @@ export class RevelioPanel {
       vscode.ViewColumn.Active,
       webviewOptions(extensionUri),
     );
-    RevelioPanel.current = new RevelioPanel(panel, extensionUri);
+    RevelioPanel.current = new RevelioPanel(panel, extensionUri, globalState);
   }
 
   // Takes over a Revelio view that VS Code restored after a reload or a restart.
-  static revive(panel: vscode.WebviewPanel, extensionUri: vscode.Uri): void {
+  static revive(panel: vscode.WebviewPanel, { extensionUri, globalState }: vscode.ExtensionContext): void {
     RevelioPanel.current?.panel.dispose();
-    RevelioPanel.current = new RevelioPanel(panel, extensionUri);
+    RevelioPanel.current = new RevelioPanel(panel, extensionUri, globalState);
   }
 
   private readonly disposables: vscode.Disposable[] = [];
@@ -69,6 +70,8 @@ export class RevelioPanel {
   private constructor(
     private readonly panel: vscode.WebviewPanel,
     extensionUri: vscode.Uri,
+    // What the extension remembers in every window: where the last prompt went.
+    private readonly memory: vscode.Memento,
   ) {
     // A restored panel comes back without its options, so they are set here every time.
     panel.webview.options = webviewOptions(extensionUri);
@@ -92,6 +95,8 @@ export class RevelioPanel {
       null,
       this.disposables,
     );
+    // The pop-up that hands a prompt to an agent may be open while the Builder installs one.
+    vscode.extensions.onDidChange(() => this.postHandoffTargets(), null, this.disposables);
     this.watch();
   }
 
@@ -104,8 +109,10 @@ export class RevelioPanel {
         return void (root && openAnchor(root, message.at));
       case "openFlowFile":
         return void (root && openFlowFile(root, message.flow));
-      case "askAgent":
-        return void askAgent(message.prompt);
+      case "readHandoffTargets":
+        return this.postHandoffTargets();
+      case "handOff":
+        return void (root && handOff(root, message, this.memory).then((to) => this.post({ type: "handedOff", to })));
       case "openCommit":
         return void (root && openCommit(root, message.sha, message.files));
       case "openUncommitted":
@@ -129,6 +136,10 @@ export class RevelioPanel {
     }
     if (refused) void vscode.window.showErrorMessage(`Revelio did not record the QA Result: ${refused}`);
     this.postQaResults(root);
+  }
+
+  private postHandoffTargets(): void {
+    this.post(handoffTargetsMessage(this.memory));
   }
 
   private postQaResults(root: string | undefined): void {
