@@ -70,7 +70,16 @@ One checklist per thing the view does. Run them in the installed extension (see 
 ### No knowledge base
 
 - [ ] In a window with no folder open, the view says "Open your app's folder in VS Code to see its knowledge base."
-- [ ] In a folder with no `knowledge-base/`, or one with no Flow written and no Flow to write, the view says "No Flow is written yet."
+
+### An app with nothing mapped yet
+
+- [ ] In a folder with no `knowledge-base/`, or one with no Flow written and no Flow to write, the Overview says "Nothing is mapped yet." over the card "Map <app> with an agent", then "How it goes" with three numbered steps, then "Areas" with "None yet" and three empty rows. The toolbar has **Changes** and no search.
+- [ ] **How mapping works** scrolls to "How it goes" in a short view. **Changes** opens Changes, and **Overview** comes back.
+- [ ] **Map it with the agent** opens the pop-up "Map the app with an agent". Cancelling leaves the button. Once handed over and the pop-up closed, the card says where the prompt is and how to start mapping, in place of the button.
+- [ ] Send the prompt (Revelio must be installed in the app, so that its hooks and skills are there). The header says "Mapping has started. Nothing is written yet.", and the card turns blue: a pulsing dot, **Mapping now** and what the agent does, then "Claude Code is reading your code, in its sidebar." (or the agent and place you chose). Step 1 says "Now: the agent". **Happening now** lists what the agent does.
+- [ ] When the agent asks you for a permission, the card says **Waiting for you** and step 1 says "Now: your turn". Press Esc before the agent saves the Mapping record: the card offers **Map it with the agent** again.
+- [ ] Once the agent has saved `knowledge-base/mapping-record.md` and stopped, the header says "N Areas found. No Flow is written yet.", and the card says **Your turn** and where to correct the Areas, over the Areas of the Mapping record. Step 1 says "Done", step 2 "Now: your turn". Happening now lists "Saved knowledge-base/mapping-record.md" and "Found N Areas: …". Reload the window: the Areas are still listed, and the card says to correct them in "your agent".
+- [ ] Correct the Areas and pick one: while the agent works, the card says **Mapping now**, and step 3 "Now: the agent" once the agent has said which Area it works on. When it lists that Area's Flows to write, the page becomes the Overview.
 
 ### Reading while the Knowledge base changes
 

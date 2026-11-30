@@ -60,22 +60,7 @@ export function OverviewPage({
 
   return (
     <div className="overview-page">
-      <Toolbar
-        onChanges={actions.openChanges}
-        search={search}
-        crumbs={
-          <>
-            <span className="crumb">
-              <AppIcon />
-              {app}
-            </span>
-            <ChevronRight size={14} className="crumb-sep" />
-            <span className="crumb" aria-current="page">
-              Overview
-            </span>
-          </>
-        }
-      />
+      <Toolbar onChanges={actions.openChanges} search={search} crumbs={<OverviewCrumbs app={app} />} />
       <main className="overview">
         <header className="overview-header">
           <div className="overview-title">
@@ -129,6 +114,21 @@ export function OverviewPage({
   );
 }
 
+export function OverviewCrumbs({ app }: { app: string }) {
+  return (
+    <>
+      <span className="crumb">
+        <AppIcon />
+        {app}
+      </span>
+      <ChevronRight size={14} className="crumb-sep" />
+      <span className="crumb" aria-current="page">
+        Overview
+      </span>
+    </>
+  );
+}
+
 // The newest of what happened since the page opened, with how many more happened at once, for a
 // few seconds. What happened before the page opened, as when it comes back from a Flow page, shows none.
 function useToast(feed: Happening[]): [{ happening: Happening; more: number } | undefined, () => void] {
@@ -150,7 +150,7 @@ function useToast(feed: Happening[]): [{ happening: Happening; more: number } | 
   return [toast, () => setToast(undefined)];
 }
 
-function reducedMotion(): boolean {
+export function reducedMotion(): boolean {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
@@ -296,7 +296,7 @@ function depend(dependents: number, a: "a" | "A"): string {
   return dependents === 1 ? `${a} written Flow already depends on it.` : `${dependents} written Flows already depend on it.`;
 }
 
-function HappeningNow({ feed, now, section }: { feed: Happening[]; now: number; section: RefObject<HTMLElement | null> }) {
+export function HappeningNow({ feed, now, section }: { feed: Happening[]; now: number; section?: RefObject<HTMLElement | null> }) {
   return (
     <section ref={section} tabIndex={-1} aria-labelledby="feed-title" className="overview-card">
       <h2 id="feed-title" className="feed-title">

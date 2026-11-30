@@ -48,20 +48,51 @@ variants:
     name: Nothing is mapped yet
     diverges_at: open
     when: The app has neither a written Flow nor a Flow to write.
-    outcome: The Builder sees that no Flow is written.
+    outcome: The Builder knows that nothing is mapped, how mapping goes and how to start it, and the page follows the first mapping.
     steps:
       - id: open-empty
         does: Opens the printed address.
-        sees: The page says "No Flow is written yet."
+        sees: The Overview says "Nothing is mapped yet." over a card that offers Map it with the agent. Below, How it goes lists three steps, and Areas says None yet.
         system: Reads the empty Knowledge base.
+        parts: [knowledge-base-reading, overview]
+      - id: hand-over
+        does: Clicks Map it with the agent, then Open in Codex, Open in Claude Code or Copy text.
+        sees: 'In place of the button, the card says "Handed to the agent: send it from the chat to start mapping."'
+        system: Prepares the draft to map the app.
+        parts: [overview, hand-a-prompt-to-an-agent]
+      - id: reading
+        does: Sends the draft from the agent.
+        sees: 'With Revelio’s hooks active for that agent, the card says Mapping now and what the agent does. How it goes marks its first step "Now: the agent".'
+        system: Follows the agent’s activity.
+        parts: [overview]
+      - id: areas-found
+        sees: 'Once the agent has found the Areas and stopped, the card says Your turn and lists them. How it goes marks its first step Done and its second "Now: your turn".'
+        system: Reads the Areas from the Mapping record.
+        parts: [overview]
+      - id: first-list
+        does: Corrects the Areas in the agent and picks the one to start with.
+        sees: When the agent has listed that Area’s Flows, the page shows the Area with its Flows to write.
+        system: Reads the Flows to write the agent saved.
         parts: [knowledge-base-reading, overview]
     qa:
       setup:
-        - Start the web view in a git repo with Revelio installed and an empty Knowledge base.
+        - Start the web view in a git repo with Revelio installed and an empty Knowledge base. Have an agent with Revelio’s hooks active for that repo.
       steps:
         - id: open
           do: Open the printed address.
-          expect: The page says "No Flow is written yet."
+          expect: The Overview says "Nothing is mapped yet.", offers Map it with the agent and shows How it goes and Areas.
+        - id: hand-over
+          do: Click Map it with the agent, then the action for your agent, and close the pop-up if it is still open.
+          expect: 'The card says "Handed to the agent: send it from the chat to start mapping."'
+        - id: reading
+          do: Send the draft from the agent and look at the web view.
+          expect: The card says Mapping now and what the agent does. Happening now lists it too.
+        - id: areas-found
+          do: Wait for the agent to come back with the Areas.
+          expect: The card says Your turn and lists the same Areas as the agent.
+        - id: first-list
+          do: Correct the Areas in the agent and pick one. Wait for its list of Flows.
+          expect: The page shows that Area with its Flows to write.
   - id: no-flow-written
     name: No Flow is written yet
     diverges_at: open

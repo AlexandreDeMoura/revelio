@@ -1,13 +1,15 @@
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { agentWork } from "../../../../src/view/agent-work.js";
+import { agentAt } from "../../../../src/view/handoff.js";
 import type { Activity, ExtensionMessage, KnowledgeBase, QaResult, QaResults } from "../../src/messages";
 import { activityHappenings, activityWords, liveWork, merged, withSources } from "./activity";
 import { ChangesPage } from "./changes-page";
 import { FlowPage, type FlowActions, type FlowLink, type ShownPart, type Tab } from "./flow-page";
 import type { Search } from "./go-to";
 import { useHandoff, type AskAgent } from "./handoff-dialog";
-import type { Host, Page } from "./host";
-import { happenings, type Happening } from "./happening-now";
+import type { Handed, Host, Page } from "./host";
+import { happenings, recordHappenings, type Happening } from "./happening-now";
+import { NothingMappedPage } from "./nothing-mapped-page";
 import { OverviewPage, useNow } from "./overview-page";
 import { toChanges } from "./to-changes";
 import { Toolbar } from "./toolbar";
@@ -21,6 +23,9 @@ const NO_PROBLEMS: Problems = [];
 
 // What git says of the Flows, as the extension sent it last.
 type GitSays = Omit<Extract<ExtensionMessage, { type: "changes" }>, "type">;
+
+// What the agent did, until the extension has sent it.
+const NO_ACTIVITY: Activity = { events: [], sessions: null, mapping: null };
 
 // Happening now keeps this many, the newest first.
 const FEED_KEPT = 50;
@@ -58,7 +63,7 @@ function Pages({ host, askAgent }: { host: Host; askAgent: AskAgent }) {
   // The Areas open in the Overview's list: none at first, so Happening now shows without a scroll.
   const [openAreas, setOpenAreas] = useState<ReadonlySet<string>>(new Set());
   // What the agent, the Stop hook and the terminal did, as the extension sent it last.
-  const [activity, setActivity] = useState<Activity>({ events: [], sessions: null, mapping: null });
+  const [activity, setActivity] = useState<Activity>(NO_ACTIVITY);
   // Happening now lists only what happened once the view was open.
   const [openedAt] = useState(() => Date.now());
   // Whether the agent still works is read again every few seconds.
@@ -151,6 +156,11 @@ function PageContent({
   checkInTerminal: () => void;
 }) {
   const [feed, setFeed] = useState<Happening[]>([]);
+  const addToFeed = (found: Happening[]) => {
+    if (found.length) setFeed((was) => [...found.reverse(), ...was].slice(0, FEED_KEPT));
+  };
+  // Where the Builder last handed the first mapping, kept while other pages show: it says where the agent is.
+  const [mappedBy, setMappedBy] = useState<Handed>(false);
   const last = useRef<KnowledgeBase>(undefined);
   useEffect(() => {
     const previous = last.current;
@@ -158,11 +168,24 @@ function PageContent({
     if (!previous) return;
     if (previous.repo.root !== kb.repo.root) {
       setFeed([]);
+      setMappedBy(false);
       return;
     }
-    const found = happenings(previous, kb, Date.now());
-    if (found.length) setFeed((was) => [...found.reverse(), ...was].slice(0, FEED_KEPT));
+    addToFeed(happenings(previous, kb, Date.now()));
   }, [kb]);
+  const { root } = kb.repo;
+  const lastRecord = useRef<{ root: string; mapping: Activity["mapping"] }>(undefined);
+  useEffect(() => {
+    if (activity === NO_ACTIVITY) return;
+    const previous = lastRecord.current;
+    lastRecord.current = { root, mapping: activity.mapping };
+    if (previous?.root === root) addToFeed(recordHappenings(previous.mapping, activity.mapping, Date.now()));
+  }, [activity, root]);
+  // The agent that maps is not the one the prompt went to: where it is can't be told.
+  const mappingAgent = work?.mapping ? (work.latest.agent === "codex" ? "Codex" : "Claude Code") : undefined;
+  useEffect(() => {
+    if (mappingAgent && typeof mappedBy === "string" && (agentAt[mappedBy]?.agent ?? mappingAgent) !== mappingAgent) setMappedBy(true);
+  }, [mappingAgent, mappedBy]);
   const words = useMemo(() => activityWords(kb, activity.mapping), [kb, activity.mapping]);
   const allFeed = useMemo(
     () => merged(activityHappenings(activity.events, openedAt, words), withSources(feed, activity.events)),
@@ -223,8 +246,26 @@ function PageContent({
   const flow = page.name === "flow" ? toFlow(kb, page.flow, changes) : undefined;
   if (!flow) {
     const overview = toOverview(kb, git?.newFlows);
-    if (overview.written === 0 && overview.toWrite === 0 && !problems.length) return <Notice>No Flow is written yet.</Notice>;
     const live = liveWork(work, overview, words, activity.mapping);
+    if (overview.written === 0 && overview.toWrite === 0 && !problems.length)
+      return (
+        <NothingMappedPage
+          app={overview.app}
+          areas={activity.mapping?.areas.map(({ name }) => name) ?? []}
+          live={live}
+          areaPicked={work?.area !== undefined}
+          handedTo={mappedBy}
+          feed={allFeed}
+          actions={{
+            openChanges,
+            askToMap: async () => {
+              const to = await askToMap();
+              if (to !== false) setMappedBy(to);
+              return to;
+            },
+          }}
+        />
+      );
     return (
       <OverviewPage
         overview={overview}

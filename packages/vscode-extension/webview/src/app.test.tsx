@@ -377,11 +377,103 @@ describe("App", () => {
     expect(heading()).toBe("pantry");
   });
 
-  it("says so when no Flow is written yet", () => {
-    const { host, send } = fakeHost("add-an-item");
-    render(<App host={host} />);
-    send({ type: "knowledgeBase", knowledgeBase: kb({}) });
-    expect(screen.getByText("No Flow is written yet.")).toBeTruthy();
+  describe("with nothing mapped yet", () => {
+    const at = (ms: number) => new Date(Date.now() + ms).toISOString();
+    const event = { v: 1 as const, checkout: "/apps/pantry", session: "s1", by: "agent" as const };
+    const started = () => ({ ...event, at: at(1), event: "prompt" as const, skill: "map-the-app" });
+    const areas = ["Grocery list", "Account"].map((name) => ({ name, state: "not gone into" }));
+    const mapping = { areas, files: {} };
+    const quiet = { type: "activity" as const, events: [], sessions: null, mapping: null };
+    // Hands the prompt to map the app to `target`, then closes the pop-up.
+    const handTo = async (send: ReturnType<typeof fakeHost>["send"], target: "claudeExt" | "codexTerm", go: string) => {
+      fireEvent.click(screen.getByRole("button", { name: "Map it with the agent" }));
+      send({ type: "handoffTargets", unavailable: {}, last: target });
+      fireEvent.click(screen.getByRole("button", { name: go }));
+      send({ type: "handedOff", outcome: { opened: true, copied: true, app: "~/code/pantry" } });
+      fireEvent.click(screen.getByRole("button", { name: "Done" }));
+      await screen.findByText(/to start mapping\.$/);
+    };
+    const feed = () =>
+      within(screen.getByRole("region", { name: /Happening now/ }))
+        .queryAllByRole("listitem")
+        .map((item) => item.querySelector(".feed-text")?.textContent);
+
+    it("says nothing is mapped, and hands the mapping to an agent", () => {
+      const { host, send } = fakeHost("add-an-item");
+      render(<App host={host} />);
+      send({ type: "knowledgeBase", knowledgeBase: kb({}) });
+      expect(heading()).toBe("pantry");
+      expect(screen.getByText("Nothing is mapped yet.")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Map it with the agent" }));
+      expect(handoff(send)).toEqual({ title: "Map the app with an agent", prompt: "/map-the-app" });
+      expect(screen.getByRole("button", { name: "Map it with the agent" })).toBeTruthy();
+    });
+
+    it("opens Changes and comes back", () => {
+      const { host, send } = fakeHost();
+      render(<App host={host} />);
+      send({ type: "knowledgeBase", knowledgeBase: kb({}) });
+      fireEvent.click(screen.getByRole("button", { name: "Changes" }));
+      fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+      expect(screen.getByText("Nothing is mapped yet.")).toBeTruthy();
+    });
+
+    it("follows the first mapping, from the handoff to the Areas found to the Overview", async () => {
+      const { host, send } = fakeHost();
+      render(<App host={host} />);
+      send({ type: "knowledgeBase", knowledgeBase: kb({}) });
+      send(quiet);
+      await handTo(send, "claudeExt", "Open Claude Code");
+
+      const events = [started(), { ...event, at: at(2), event: "read" as const, file: "src/app/page.tsx" }];
+      send({ type: "activity", events, sessions: { s1: "busy" }, mapping: null });
+      expect(screen.getByRole("status").textContent).toBe("Mapping nowReading src/app/page.tsx.");
+      expect(screen.getByText(/^Claude Code is reading your code, in its sidebar\./)).toBeTruthy();
+      expect(feed()).toEqual(["Reading src/app/page.tsx", "The agent started mapping with /map-the-app"]);
+
+      // Back from Changes, it still knows where the agent is.
+      fireEvent.click(screen.getByRole("button", { name: "Changes" }));
+      fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+      const stopped = { ...event, at: at(3), event: "stopped" as const };
+      send({ type: "activity", events: [...events, stopped], sessions: { s1: "idle" }, mapping });
+      expect(screen.getByText("2 Areas found. No Flow is written yet.")).toBeTruthy();
+      expect(screen.getByRole("status").textContent).toBe("Your turnCorrect the Areas in the Claude Code sidebar.");
+      expect(feed()).toContain("Found 2 Areas: Grocery list, Account");
+      expect(feed()).toContain("Saved knowledge-base/mapping-record.md");
+
+      const listed = kb({});
+      listed.areas.list!.flows_to_write = { share: { name: "Share the list", is: "Gives it to the household." } };
+      send({ type: "knowledgeBase", knowledgeBase: listed });
+      expect(screen.getByText(/1 is waiting to be written/)).toBeTruthy();
+    });
+
+    it("names no place when another agent than the one handed the prompt maps the app", async () => {
+      const { host, send } = fakeHost();
+      render(<App host={host} />);
+      send({ type: "knowledgeBase", knowledgeBase: kb({}) });
+      await handTo(send, "codexTerm", "Open Codex and copy");
+      send({ type: "activity", events: [started()], sessions: { s1: "busy" }, mapping: null });
+      expect(screen.getByText(/^The agent is reading your code\./)).toBeTruthy();
+    });
+
+    it("shows the step of one Area once the agent says which Area it works on", () => {
+      const { host, send } = fakeHost();
+      render(<App host={host} />);
+      send({ type: "knowledgeBase", knowledgeBase: kb({}) });
+      const events = [started(), { ...event, at: at(2), event: "progress" as const, area: "Account" }];
+      send({ type: "activity", events, sessions: { s1: "busy" }, mapping });
+      expect(screen.getByRole("status").textContent).toBe("Mapping nowWorking on the Area “Account”.");
+      expect(screen.getByText("Now: the agent").closest("li")?.textContent).toContain("Then one Area at a time");
+    });
+
+    it("does not list as happening now the Areas found before the view opened", () => {
+      const { host, send } = fakeHost();
+      render(<App host={host} />);
+      send({ type: "knowledgeBase", knowledgeBase: kb({}) });
+      send({ ...quiet, mapping });
+      expect(screen.getByText("2 Areas found. No Flow is written yet.")).toBeTruthy();
+      expect(feed()).toEqual([]);
+    });
   });
 
   it("asks for a folder when there is no workspace", () => {

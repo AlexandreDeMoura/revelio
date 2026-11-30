@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { KnowledgeBase } from "../../src/messages";
-import { happenings, since } from "./happening-now";
+import { happenings, recordHappenings, since } from "./happening-now";
 
 type Flow = NonNullable<KnowledgeBase["flows"][string]>;
 
@@ -82,5 +82,29 @@ describe("since", () => {
     expect(since(at, at + 12_000)).toBe("12s ago");
     expect(since(at, at + 3 * 60_000)).toBe("3 min ago");
     expect(since(at, at + 2 * 3_600_000)).toBe("2 h ago");
+  });
+});
+
+describe("recordHappenings", () => {
+  const record = (...names: string[]) => ({ areas: names.map((name) => ({ name, state: "not gone into" })), files: {} });
+  const said = (...[before, after]: [Parameters<typeof recordHappenings>[0], Parameters<typeof recordHappenings>[1]]) =>
+    recordHappenings(before, after, at);
+  const file = "knowledge-base/mapping-record.md";
+
+  it("says the Mapping record was saved and which Areas it found, in the toast too", () => {
+    expect(said(null, record("Grocery list", "Account"))).toEqual([
+      { text: "Saved knowledge-base/mapping-record.md", source: "file", at, file, toast: true },
+      { text: "Found 2 Areas: Grocery list, Account", source: "file", at, file, toast: true },
+    ]);
+  });
+
+  it("says the Areas once they are in a record already there", () => {
+    expect(said(record(), record("Account")).map((each) => each.text)).toEqual(["Found 1 Area: Account"]);
+  });
+
+  it("says nothing of Areas already found, nor of a record removed", () => {
+    expect(said(record("Account"), record("Account", "Meal plan"))).toEqual([]);
+    expect(said(record("Account"), null)).toEqual([]);
+    expect(said(null, null)).toEqual([]);
   });
 });

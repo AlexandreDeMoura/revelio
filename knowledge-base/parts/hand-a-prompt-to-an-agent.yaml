@@ -10,6 +10,9 @@ anchors:
   - label: The words for each agent that opened or didn’t
     at: src/view/handoff.ts#afterHandoff
     side: screen
+  - label: Where the prompt is, once the first mapping is handed over
+    at: src/view/handoff.ts#handedToMapWords
+    side: screen
   - label: Finding the agents available in this VS Code window
     at: packages/vscode-extension/src/handoff.ts#handoffTargetsMessage
     side: backend

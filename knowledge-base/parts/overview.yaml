@@ -1,5 +1,5 @@
 name: Overview
-is: The view's home page, which says how many Flows are written and how many wait to be, what the agent is working on and which Flows to write to start with.
+is: The view's home page, which says how many Flows are written and how many wait to be, what the agent is working on and which Flows to write to start with. With nothing mapped yet, it offers to map the app and follows the first mapping.
 anchors:
   - label: The Overview page
     at: packages/vscode-extension/webview/src/overview-page.tsx#OverviewPage
@@ -9,4 +9,7 @@ anchors:
     side: screen
   - label: Using preconditions to choose where to start
     at: packages/vscode-extension/webview/src/to-overview.ts#toOverview
+    side: screen
+  - label: The page while nothing is mapped yet
+    at: packages/vscode-extension/webview/src/nothing-mapped-page.tsx#NothingMappedPage
     side: screen

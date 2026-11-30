@@ -28,6 +28,23 @@ export const handedWords: Record<HandoffTarget, string> = {
   copy: "Copied: paste it into your agent and send it.",
 };
 
+// The same, when the prompt maps an app with nothing mapped yet.
+export const handedToMapWords: Record<HandoffTarget, string> = {
+  claudeTerm: "Typed into Claude Code in the terminal: press Enter there to start mapping.",
+  claudeExt: "Typed into the Claude Code sidebar: send it from there to start mapping.",
+  codexTerm: "Copied for Codex in the terminal: paste it there and press Enter to start mapping.",
+  codexExt: "Copied for the Codex sidebar: paste it there and send it to start mapping.",
+  copy: "Copied: paste it into your agent and send it to start mapping.",
+};
+
+// The agent at each target and where the Builder talks with it. None for a prompt they paste themselves.
+export const agentAt: Partial<Record<HandoffTarget, { agent: "Claude Code" | "Codex"; where: string; inIt: string }>> = {
+  claudeTerm: { agent: "Claude Code", where: "Claude Code, in the terminal", inIt: "in the terminal" },
+  claudeExt: { agent: "Claude Code", where: "the Claude Code sidebar", inIt: "in its sidebar" },
+  codexTerm: { agent: "Codex", where: "Codex, in the terminal", inIt: "in the terminal" },
+  codexExt: { agent: "Codex", where: "the Codex sidebar", inIt: "in its sidebar" },
+};
+
 // What the pop-up says after the handoff. Done: what the Builder does next, in order, and what to
 // do if nothing opened. Failed: why, and what to do with the prompt.
 export type AfterHandoff =

@@ -65,6 +65,62 @@ qa:
       do: Look at the Overview after the agent finishes its turn.
       expect: The status says Live and Happening now shows the check that ran when the agent stopped.
 variants:
+  - id: nothing-mapped
+    name: Nothing is mapped yet
+    diverges_at: read-next
+    when: The app has neither a written Flow nor a Flow to write.
+    outcome: The Areas are found and corrected, and the Overview lists the Flows to write of the first one.
+    steps:
+      - id: read-empty
+        does: Opens the Overview.
+        sees: It says "Nothing is mapped yet." over a card that offers Map it with the agent. Below, How it goes lists three steps, and Areas says None yet.
+        system: Finds no Flow, no Flow to write and no Area in the Mapping record.
+        parts: [knowledge-base-reading, vs-code-overview]
+      - id: hand-over-first
+        does: Clicks Map it with the agent, chooses an available agent, confirms and clicks Done.
+        sees: In place of the button, the card says where the prompt is and how to start mapping.
+        system: Copies the draft, opens the chosen agent and keeps where the prompt went.
+        parts: [hand-a-prompt-to-an-agent, vs-code-overview]
+      - id: reading
+        does: Reads the draft in the agent, pastes it if needed, and sends it.
+        sees: 'The card says Mapping now and what the agent does, and names the agent when Revelio can tell. How it goes marks its first step "Now: the agent", and Happening now lists what the agent does.'
+        system: Follows the agent’s activity.
+        parts: [revelio-view, vs-code-overview]
+      - id: areas-found
+        sees: 'When the agent has found the Areas and stopped, the card says Your turn, where to correct them, and lists them. How it goes marks its first step Done and its second "Now: your turn".'
+        system: Reads the Areas from the Mapping record and lists in Happening now that they were found.
+        parts: [revelio-view, vs-code-overview]
+      - id: correct-areas
+        does: Corrects the Areas in the agent and picks the one to start with.
+        sees: 'The card says Mapping now. Once the agent reports the Area it works on, How it goes marks its third step "Now: the agent".'
+        system: Follows the agent’s activity and its progress.
+        parts: [revelio-view, vs-code-overview]
+      - id: first-list
+        sees: The page becomes the list of Areas, with that Area and its Flows to write.
+        system: Reads the Flows to write the agent saved.
+        parts: [knowledge-base-reading, vs-code-overview]
+    qa:
+      setup:
+        - In VS Code, open a git repo with Revelio installed and no Flow or Flow to write. Use an agent with Revelio’s hooks active for that repo.
+      steps:
+        - id: read-empty
+          do: Open Revelio.
+          expect: The Overview says "Nothing is mapped yet.", offers Map it with the agent and shows How it goes and Areas.
+        - id: hand-over
+          do: Click Map it with the agent, choose an agent, confirm and click Done.
+          expect: In place of the button, the card says where the prompt is and how to start mapping.
+        - id: reading
+          do: Send the draft from the agent.
+          expect: 'The card says Mapping now and what the agent does. The first step of How it goes says "Now: the agent", and Happening now lists what the agent does.'
+        - id: areas-found
+          do: Wait for the agent to come back with the Areas.
+          expect: The card says Your turn, where to correct the Areas, and lists the same Areas as the agent.
+        - id: correct-areas
+          do: Correct the Areas in the agent and pick one.
+          expect: 'The card says Mapping now, and once the agent reports the Area, the third step of How it goes says "Now: the agent".'
+        - id: first-list
+          do: Wait for the agent’s list of Flows.
+          expect: The page shows that Area with its Flows to write.
   - id: copy
     name: Copy the draft for an agent
     diverges_at: hand-over

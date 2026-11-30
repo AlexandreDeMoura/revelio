@@ -2169,6 +2169,352 @@ button.list-flow.new:hover {
   }
 }
 
+/* ---------- an app with nothing mapped yet ---------- */
+
+.start-card {
+  margin-top: 24px;
+  border: 1px solid var(--rv-border);
+  border-radius: 8px;
+  background: var(--rv-bg-sunken);
+  overflow: hidden;
+  transition: border-color 0.6s ease;
+}
+
+.start-card.started {
+  border-color: color-mix(in srgb, var(--rv-link) 55%, transparent);
+}
+
+.start {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 24px 24px;
+  font-size: 14px;
+}
+
+.start h2 {
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--rv-fg-strong);
+}
+
+.start > p {
+  max-width: 600px;
+}
+
+.start code {
+  white-space: nowrap;
+}
+
+.start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  font-size: 13px;
+}
+
+.start-actions .primary-button {
+  height: 32px;
+  padding: 0 16px;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.start .start-foot,
+.start-under-way .start-foot {
+  font-size: 12px;
+}
+
+.start > .start-handed {
+  max-width: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--rv-link) 55%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--rv-accent) 10%, transparent);
+  font-size: 13px;
+  color: var(--rv-fg-strong);
+}
+
+.start-handed svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--rv-passed);
+}
+
+.start-card .overview-status {
+  padding: 10px 18px;
+  background: color-mix(in srgb, var(--rv-accent) 8%, transparent);
+}
+
+.start-card .overview-status.waiting {
+  background: color-mix(in srgb, var(--rv-accent) 12%, transparent);
+}
+
+.start-card .overview-status h2 {
+  font-size: 13px;
+  color: var(--rv-fg-strong);
+}
+
+.start-card .overview-status .muted {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.start-under-way {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 18px 20px;
+  font-size: 14px;
+}
+
+.start-areas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--rv-border);
+  border-radius: 6px;
+}
+
+.start-areas li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 14px;
+}
+
+.start-areas li + li {
+  border-top: 1px solid var(--rv-border);
+}
+
+.start-area-name {
+  color: var(--rv-fg-strong);
+}
+
+.start-areas .muted {
+  font-size: 12px;
+}
+
+.how {
+  margin-top: 28px;
+  scroll-margin-top: 52px;
+}
+
+/* Reached from How mapping works: no ring on a section the Builder did not tab to. */
+.how:focus {
+  outline: none;
+}
+
+.how h2,
+.to-come h2 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rv-fg-strong);
+}
+
+.how ol {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.how li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 0 14px;
+}
+
+.how-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.how-number {
+  position: relative;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 1.5px solid color-mix(in srgb, var(--rv-fg-muted) 55%, transparent);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  transition:
+    background 0.6s ease,
+    border-color 0.6s ease;
+}
+
+.how-number svg {
+  stroke-width: 2.2;
+}
+
+.how li.done .how-number {
+  color: var(--rv-bg);
+  background: var(--rv-passed);
+  border-color: var(--rv-passed);
+}
+
+.how li.now .how-number {
+  color: var(--rv-fg-strong);
+  background: color-mix(in srgb, var(--rv-accent) 18%, transparent);
+  border-color: var(--rv-link);
+}
+
+.how li.now .how-number::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border: 1px solid var(--rv-link);
+  border-radius: 50%;
+  animation: how-pulse 1.8s ease-out infinite;
+}
+
+@keyframes how-pulse {
+  from {
+    opacity: 0.8;
+  }
+  60%,
+  to {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+.how-line {
+  flex: 1;
+  width: 1px;
+  min-height: 16px;
+  margin: 4px 0;
+  background: var(--rv-border-strong);
+}
+
+.how li.done .how-line {
+  background: color-mix(in srgb, var(--rv-passed) 40%, transparent);
+}
+
+.how-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 0 18px;
+  min-width: 0;
+}
+
+.how-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.how-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rv-fg-strong);
+}
+
+.how.started li.next .how-title {
+  color: var(--rv-fg);
+}
+
+.how-tag {
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--rv-link) 55%, transparent);
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--rv-fg-strong);
+}
+
+.how li.done .how-tag {
+  border-color: color-mix(in srgb, var(--rv-passed) 40%, transparent);
+  color: var(--rv-passed);
+}
+
+.start-feed,
+.to-come {
+  margin-top: 8px;
+}
+
+.start-feed + .to-come {
+  margin-top: 24px;
+}
+
+.to-come-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rv-border);
+  font-size: 12px;
+}
+
+.to-come-rows > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 4px;
+  border-bottom: 1px dashed var(--rv-border);
+}
+
+.to-come-rows .mark {
+  border-color: color-mix(in srgb, var(--rv-fg-muted) 55%, transparent);
+}
+
+.to-come-name,
+.to-come-count {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--rv-fg) 8%, transparent);
+}
+
+.to-come-name {
+  width: 120px;
+  height: 8px;
+}
+
+.to-come-rows > :nth-child(2) .to-come-name {
+  width: 90px;
+}
+
+.to-come-rows > :nth-child(3) .to-come-name {
+  width: 150px;
+}
+
+.to-come-count {
+  margin-left: auto;
+  width: 60px;
+  height: 6px;
+}
+
+.to-come > p {
+  margin: 10px 2px 0;
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .how li.now .how-number::after {
+    animation: none;
+    opacity: 0;
+  }
+
+  .start-card,
+  .how-number {
+    transition: none;
+  }
+}
+
 /* ---------- Changes ---------- */
 
 .changes {

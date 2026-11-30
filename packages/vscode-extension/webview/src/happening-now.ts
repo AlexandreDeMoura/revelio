@@ -1,7 +1,8 @@
 // What the Overview's Happening now lists: what changed in the knowledge base between two that the
 // extension sent, as files under knowledge-base/ were saved. What the agent and the terminal did
 // is added by `activity.ts`.
-import type { KnowledgeBase } from "../../src/messages";
+import type { KnowledgeBase, MappingRecord } from "../../src/messages";
+import { plural } from "./text";
 
 export type Happening = {
   text: string;
@@ -45,6 +46,16 @@ export function happenings(before: KnowledgeBase, after: KnowledgeBase, at: numb
   return found.map(({ text, file }) => ({ text, source: "file", at, file, toast: true }));
 }
 
+// What the Mapping record says that it did not before, seen at `at`: that it was saved, and the Areas it names first.
+export function recordHappenings(before: MappingRecord | null, after: MappingRecord | null, at: number): Happening[] {
+  if (!after) return [];
+  const found: string[] = [];
+  if (!before) found.push(`Saved ${recordFile}`);
+  if (!before?.areas.length && after.areas.length)
+    found.push(`Found ${plural(after.areas.length, "Area")}: ${after.areas.map(({ name }) => name).join(", ")}`);
+  return found.map((text) => ({ text, source: "file", at, file: recordFile, toast: true }));
+}
+
 // How long ago `at` was, at `now`, both in ms: "now", "12s ago", "3 min ago", "2 h ago".
 export function since(at: number, now: number): string {
   const seconds = Math.round((now - at) / 1000);
@@ -54,6 +65,7 @@ export function since(at: number, now: number): string {
   return `${Math.round(seconds / 3600)} h ago`;
 }
 
+const recordFile = "knowledge-base/mapping-record.md";
 const flowFile = (id: string) => `knowledge-base/flows/${id}.yaml`;
 
 const linked = (parts: number, flow: string) => `Linked ${parts} Part${parts === 1 ? "" : "s"} to “${flow}”`;
