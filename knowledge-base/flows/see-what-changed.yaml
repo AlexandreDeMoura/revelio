@@ -1,0 +1,105 @@
+name: See what changed
+area: web-view
+actor: builder
+goal: See which Flows the latest code changes affect and inspect the code that changed.
+trigger: The Builder clicks Changes in the toolbar of the web view.
+outcome: The Builder knows which Flows their work affects and has read the diff for a changed file.
+preconditions:
+  - flow: open-the-web-view
+    so_that: The web view is open in the browser.
+  - To inspect a code change, the app needs at least one git commit and a written Flow with a Part whose Anchor points to the changed code.
+steps:
+  - id: open-changes
+    does: Clicks Changes in the toolbar.
+    sees: Changes shows Your work not committed yet, followed by recent commits, newest first. The work section names the Flows, Parts and files affected by code changes that aren’t committed.
+    system: Uses the code each Flow’s Parts point to to work out which Flows each change affects.
+    parts: [vs-code-changes, flow-changes]
+  - id: save
+    does: Saves another change to the code a Part points to.
+    sees: The work section updates without a reload. The affected Flow has a file button and Check it by hand.
+    system: Reads changes again while the browser tab is visible.
+    parts: [knowledge-base-reading, flow-changes, vs-code-changes]
+  - id: open-file
+    does: Clicks the changed file under the Flow.
+    sees: A pop-up titled with the file and “not committed” shows the code that was added or removed.
+    system: Reads the difference between the file on disk and the last commit.
+    parts: [change-beside-the-view]
+  - id: close
+    does: Clicks Close.
+    sees: Changes is still open with the affected Flows.
+qa:
+  setup:
+    - Open the web view on a disposable git repo with a written Flow whose Part has an Anchor in a committed code file.
+  steps:
+    - id: open-changes
+      do: Click Changes in the toolbar.
+      expect: Your work not committed yet is above the recent commits.
+    - id: save
+      do: Save an edit inside the code the Anchor names.
+      expect: The affected Flow appears under Your work not committed yet, with its Part, file and Check it by hand.
+    - id: open-file
+      do: Click the changed file under the Flow.
+      expect: The diff pop-up shows the edit just saved and names the file.
+    - id: close
+      do: Click Close.
+      expect: Changes remains open with the affected Flow listed.
+variants:
+  - id: committed-change
+    name: Inspect a recent commit
+    diverges_at: save
+    when: The Builder picks a commit already listed in Changes.
+    outcome: The Builder sees the changes from that commit.
+    steps:
+      - id: find-commit
+        does: Finds the commit in the timeline. If it is grouped under commits that changed no Flow, clicks Show.
+        sees: The commit has a short id and subject. When it changed Flows, those Flows are listed below it.
+        system: Groups consecutive commits that changed no Flow.
+        parts: [vs-code-changes]
+      - id: open-commit
+        does: Clicks the short id.
+        sees: The diff pop-up names the commit and shows the edits that changed its Flows. For a commit that changed no Flow, it shows the full diff.
+        system: Reads the commit against its parent, or shows what the first commit added.
+        parts: [change-beside-the-view]
+    qa:
+      setup:
+        - Open Changes on a git repo with a recent commit that edited the code named by a Part’s Anchor.
+      steps:
+        - id: open-commit
+          do: Click the short id of that commit.
+          expect: The pop-up names the commit and shows the edit to the code the Part points to.
+  - id: check-a-changed-flow
+    name: Open the Manual QA Check for a changed Flow
+    diverges_at: open-file
+    when: The Builder wants to verify the effect of a change by hand.
+    outcome: Check by hand is open on the changed Flow.
+    steps:
+      - id: check
+        does: Clicks Check it by hand under the changed Flow, or Check by hand below a recent commit.
+        sees: The Flow opens on its Manual QA Check with Main path selected.
+        system: Opens the chosen Flow directly on Check by hand.
+        parts: [vs-code-changes, check-by-hand]
+    qa:
+      setup:
+        - Open Changes on a git repo with a Flow listed under Your work not committed yet or a recent commit.
+      steps:
+        - id: check
+          do: Click the button to check that Flow by hand.
+          expect: The browser opens the right Flow on Check by hand with its main Manual QA Check.
+  - id: no-commit
+    name: The app has no commit yet
+    diverges_at: open-changes
+    when: The app folder has no git history.
+    outcome: The Builder knows why there are no changes to inspect here.
+    steps:
+      - id: no-commit
+        does: Clicks Changes.
+        sees: The work section says Nothing you changed touches a Flow so far. Below it, the page says This folder has no commit yet.
+        system: Finds no history against which to compare the current code.
+        parts: [flow-changes, vs-code-changes]
+    qa:
+      setup:
+        - Open the web view on a copy of an app folder with a written Flow and no git repo.
+      steps:
+        - id: no-commit
+          do: Click Changes.
+          expect: The page says This folder has no commit yet.

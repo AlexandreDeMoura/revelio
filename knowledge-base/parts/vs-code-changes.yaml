@@ -1,5 +1,5 @@
-name: Changes in VS Code
-is: Shows in the Revelio view which Flows changed, the newest first, the work not committed yet with the Parts and files that changed each Flow, then each of the last commits with the Flows it changed, the commits that changed none folded into one line.
+name: Changes
+is: Shows which Flows the work not committed and recent commits changed, with the Parts and files involved and groups of commits that changed no Flow.
 anchors:
   - label: The Changes page, its work not committed and its commits
     at: packages/vscode-extension/webview/src/changes-page.tsx#ChangesPage

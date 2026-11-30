@@ -4,3 +4,9 @@ anchors:
   - label: The Overview page
     at: packages/vscode-extension/webview/src/overview-page.tsx#OverviewPage
     side: screen
+  - label: Choosing what to map next and making the mapping draft available
+    at: packages/vscode-extension/webview/src/overview-page.tsx#WhatToMapNext
+    side: screen
+  - label: Using preconditions to choose where to start
+    at: packages/vscode-extension/webview/src/to-overview.ts#toOverview
+    side: screen

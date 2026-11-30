@@ -1,5 +1,5 @@
-name: A change beside the view
-is: Opens beside the Revelio view what a commit changed in the files that changed its Flows, or what is not committed yet in one file, each file before and after.
+name: Code diff
+is: Shows what changed in a file or commit in a pop-up in the browser or an editor beside Revelio in VS Code.
 anchors:
   - label: Opening a commit in VS Code's changes editor
     at: packages/vscode-extension/src/actions.ts#openCommit
@@ -9,4 +9,10 @@ anchors:
     side: backend
   - label: Opening a file not committed yet in VS Code's diff editor
     at: packages/vscode-extension/src/actions.ts#openUncommitted
+    side: screen
+  - label: Reading a file or commit diff for the browser
+    at: src/view/browser-files.ts#browserDiff
+    side: backend
+  - label: The pop-up that shows the diff in the browser
+    at: packages/vscode-extension/webview/src/browser.tsx#Detail
     side: screen

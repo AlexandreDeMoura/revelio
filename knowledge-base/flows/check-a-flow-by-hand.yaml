@@ -1,0 +1,172 @@
+name: Check a Flow by hand
+area: web-view
+actor: builder
+goal: Follow the Manual QA Check in the browser and keep a record of what happened at each QA Step.
+trigger: The Builder clicks Check by hand or presses C on a Flow in the browser.
+outcome: The QA Results and their notes are saved outside the repo and still appear when the Builder reloads the view.
+preconditions:
+  - flow: read-a-flow
+    so_that: A Flow with a Manual QA Check is open in the browser.
+  - Recording QA Results needs a git repo with at least one commit.
+steps:
+  - id: open-check
+    does: Clicks Check by hand or presses C when focus is outside a text box.
+    sees: Manual QA Check names the main path or Variant. A progress bar shows its QA Steps, and Prepare lists what to set up.
+    system: Shows the chosen Manual QA Check with any QA Results the Builder already recorded.
+    parts: [check-by-hand, qa-result]
+  - id: prepare
+    does: Follows Prepare and marks its items as ready. If needed, clicks Open a terminal here.
+    sees: The setup items are marked ready. The first unchecked QA Step shows Do and Expect.
+    system: Opens a terminal in the app’s folder when asked. If opening fails, shows the folder for the Builder to open themselves.
+    parts: [check-by-hand, app-terminal]
+  - id: record
+    does: Tries the QA Step, enters a note if needed, and picks Passed, Failed or Could not perform.
+    sees: The row shows the result and any note, the progress updates, and the next unchecked QA Step opens.
+    system: Saves the QA Result with the current commit and time, in the same place VS Code reads it.
+    parts: [check-by-hand, qa-result]
+  - id: finish
+    does: Records the final QA Result for this path.
+    sees: The check marks the path as checked and shows the result counts. If another path has QA Steps left, it offers Check the next path.
+    system: Totals the results and finds the next path that needs checking.
+    parts: [check-by-hand, qa-result]
+  - id: reload
+    does: Reloads the browser tab after saving.
+    sees: The same Flow opens in Check by hand on the chosen path, with the saved QA Results.
+    system: Restores the Flow and selected path from the address and reads the saved results again.
+    parts: [flow-page, qa-result]
+qa:
+  setup:
+    - In a disposable git repo with at least one commit, open the web view on a Flow with at least two unchecked QA Steps.
+  steps:
+    - id: open-check
+      do: Click Check by hand or press C with focus outside a text box.
+      expect: The Manual QA Check opens with a progress bar and Prepare for the chosen path.
+    - id: record
+      do: Type a note on the first QA Step and pick Passed.
+      expect: The row shows Passed and the note. The next QA Step opens.
+    - id: finish
+      do: Record the remaining QA Results.
+      expect: The path is marked checked with the result counts.
+    - id: reload
+      do: Reload the page after the results are saved.
+      expect: The browser opens the same Flow and path on Check by hand, with the saved results and note.
+variants:
+  - id: check-a-variant
+    name: Check a Variant
+    diverges_at: prepare
+    when: The Builder picks a Variant in the path picker or chooses it through Check the next path.
+    outcome: The Builder records a QA Result for the Variant separately from the main path.
+    steps:
+      - id: choose-variant
+        does: Picks the Variant while on Check by hand.
+        sees: The Manual QA Check names the Variant and shows its setup and QA Steps.
+        system: Loads the Variant’s Manual QA Check and saved QA Results.
+        parts: [check-by-hand, qa-result]
+      - id: record-variant
+        does: Tries a QA Step and records its result.
+        sees: The result appears for the Variant’s QA Step.
+        system: Saves the result on the Variant.
+        parts: [check-by-hand, qa-result]
+    qa:
+      setup:
+        - Open Check by hand on a Flow with a Variant and results you can change.
+      steps:
+        - id: choose-variant
+          do: Pick a Variant in the path picker.
+          expect: The check names the Variant and shows its own QA Steps.
+        - id: record-variant
+          do: Record a result on the Variant and switch back to Main path.
+          expect: The new result belongs to the Variant. The main path shows its previous results.
+  - id: ask-to-fix
+    name: Give a failed QA Step to an agent
+    diverges_at: record
+    when: A QA Step fails and the Builder wants an agent to investigate.
+    outcome: The Builder has a draft explaining what failed and what they saw.
+    steps:
+      - id: fail
+        does: Types what they saw and clicks Failed.
+        sees: The QA Step is marked Failed and offers Ask the agent to fix this.
+        system: Saves the failure and note.
+        parts: [check-by-hand, qa-result]
+      - id: ask-to-fix
+        does: Clicks Ask the agent to fix this, or uses the button for the failed QA Steps once the path is checked.
+        sees: Send to your agent shows what the Builder did, expected and saw, with actions to open an agent or copy the draft.
+        system: Builds the draft from the failed QA Steps and their notes.
+        parts: [check-by-hand, hand-a-prompt-to-an-agent]
+      - id: hand-over
+        does: Opens the chosen agent or clicks Copy text.
+        sees: The Builder can review the draft in the agent or paste it there and send it.
+        system: Passes the draft to the chosen agent or copies it.
+        parts: [hand-a-prompt-to-an-agent]
+    qa:
+      setup:
+        - Open a disposable Flow’s Manual QA Check with an unchecked QA Step and another still to check after it.
+      steps:
+        - id: fail
+          do: Type what happened and click Failed.
+          expect: The failed row shows the note and offers Ask the agent to fix this.
+        - id: ask-to-fix
+          do: Click Ask the agent to fix this.
+          expect: The draft includes the QA Step’s action, expected result and your note.
+        - id: copy
+          do: Click Copy text and paste the draft into a scratch document.
+          expect: The pasted draft includes the failure and is ready to hand to an agent.
+  - id: edit-note
+    name: Update the note on a QA Result
+    diverges_at: reload
+    when: The Builder wants to change the note on an already recorded QA Result.
+    outcome: The same QA Result has the updated note.
+    steps:
+      - id: edit-note
+        does: Opens a QA Step that has a result and edits its note.
+        sees: The prior result remains selected while the note is edited.
+        system: Leaves the result in place while the note is being typed.
+        parts: [check-by-hand, qa-result]
+      - id: save-note
+        does: Presses Enter or clicks away from the note.
+        sees: The updated note is saved and is shown when the row is closed.
+        system: Saves the note on the existing QA Result.
+        parts: [qa-result]
+    qa:
+      setup:
+        - Open Check by hand on a disposable Flow with a saved QA Result.
+      steps:
+        - id: save-note
+          do: Open the recorded QA Step, change its note and press Enter. Reload the page after it saves.
+          expect: The new note is shown and the previously recorded result remains selected.
+  - id: start-over
+    name: Start the Manual QA Check over
+    diverges_at: reload
+    when: The Builder wants to clear the QA Results for the chosen path and check it again.
+    outcome: The chosen path is ready for fresh QA Results.
+    steps:
+      - id: reset
+        does: Clicks Start over.
+        sees: The chosen path shows its unchecked count again, with Prepare and the first QA Step open.
+        system: Clears the saved QA Results for that path.
+        parts: [check-by-hand, qa-result]
+    qa:
+      setup:
+        - Open Check by hand on a disposable Flow with recorded results on the main path and on a Variant.
+      steps:
+        - id: reset
+          do: Click Start over on Main path, then switch to the Variant.
+          expect: Main path returns to unchecked. The Variant still has its recorded results.
+  - id: no-commit
+    name: The app has no git commit
+    diverges_at: open-check
+    when: The app is outside a git repo or has no commit yet.
+    outcome: The Builder can read the Manual QA Check and sees why they cannot record a QA Result.
+    steps:
+      - id: open-check
+        does: Clicks Check by hand.
+        sees: The check says Results cannot be recorded yet because they need a git repo with at least one commit. The QA Steps are readable.
+        system: Shows the Manual QA Check without result buttons.
+        parts: [check-by-hand, qa-result]
+    qa:
+      setup:
+        - Open the web view on a copy of an app folder with a written Manual QA Check and no git history.
+      steps:
+        - id: open-check
+          do: On a Flow, click Check by hand.
+          expect: The Manual QA Check says why it cannot record results and still shows its QA Steps.

@@ -88,24 +88,34 @@ variants:
   - id: unreadable
     name: A file cannot be read
     diverges_at: open
-    when: A Knowledge base file contains invalid YAML.
-    outcome: The browser names the file and recovers when it can read it again.
+    when: A Knowledge base file is unreadable or incomplete.
+    outcome: The Builder can read the available Flows and find which file still needs attention.
     steps:
       - id: open-broken
         does: Opens the printed address.
-        sees: An error names the file.
-        system: Reports the file that could not be read.
+        sees: Other Flows are available, with a quiet update notice.
+        system: Reads the other files and keeps any last readable version of the affected file.
         parts: [knowledge-base-reading]
+      - id: details
+        does: Opens Technical details after Revelio names the file.
+        sees: The notice names the file and offers Run the check in the terminal. Technical details shows what Revelio could not read.
+        system: Shows which file still needs attention once the agent stops or the wait ends.
+        parts: [knowledge-base-reading, app-terminal]
       - id: fixed
         does: Fixes the file and returns to the browser.
-        sees: The Overview returns.
+        sees: The notice clears and the repaired Flow is available without a reload.
+        system: Reads the repaired file.
+        parts: [knowledge-base-reading]
     qa:
       setup:
-        - Start the web view on an app with a written Flow. Introduce a YAML syntax error in that Flow.
+        - Start the web view on a disposable app with two written Flows, then introduce a YAML syntax error in one Flow.
       steps:
         - id: open
           do: Open the printed address.
-          expect: The error names the file you changed.
+          expect: The other Flow remains readable and a notice appears.
+        - id: details
+          do: With no agent working, wait for the notice to name the file and open Technical details.
+          expect: Revelio names the file, offers Run the check in the terminal, and shows the error under Technical details.
         - id: fixed
           do: Correct the YAML and leave the browser open.
-          expect: The Overview returns without a reload.
+          expect: The notice clears and the repaired Flow is available without a reload.

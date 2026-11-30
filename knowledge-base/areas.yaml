@@ -1,19 +1,6 @@
 web-view:
   name: Web view
-  is: Reading the knowledge base in the browser.
-  flows_to_write:
-    see-what-changed:
-      name: See what changed
-      is: The Builder opens the Changes to see, newest first, which Flows have changes not committed and which each of the last commits changed, and opens the diff for a file or commit.
-    search-the-knowledge-base:
-      name: Search the knowledge base
-      is: The Builder uses the toolbar search to open a Flow by name or go straight to a Part under the Step that names it.
-    open-a-flow-to-write:
-      name: Choose what to map next
-      is: The Builder reads What to map next and opens or copies a prompt for the agent to write the remaining Flows, or only the one to start with.
-    check-a-flow-by-hand:
-      name: Check a Flow by hand
-      is: The Builder follows the Manual QA Check for a path, records each QA Result with a note and gives failed QA Steps to the agent.
+  is: Reading the Knowledge base and checking Flows by hand in the browser.
 setup:
   name: Setup
   is: Installing Revelio in an app, upgrading it and removing it.

@@ -10,3 +10,9 @@ anchors:
   - label: Copying the draft and opening the chosen agent
     at: packages/vscode-extension/src/handoff.ts#handOff
     side: backend
+  - label: Preparing the browser draft and the actions to open an agent
+    at: packages/vscode-extension/webview/src/browser-host.ts#browserHost
+    side: screen
+  - label: The browser pop-up for opening or copying the draft
+    at: packages/vscode-extension/webview/src/browser.tsx#Detail
+    side: screen

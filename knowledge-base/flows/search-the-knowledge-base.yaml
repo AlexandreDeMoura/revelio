@@ -1,0 +1,95 @@
+name: Search the Knowledge base
+area: web-view
+actor: builder
+goal: Reach a Flow or Part by name from the page already open.
+trigger: The Builder clicks the search icon in the web view’s toolbar.
+outcome: The browser opens the Flow where the chosen Part first appears, with the Part open under its Step.
+preconditions:
+  - flow: open-the-web-view
+    so_that: The web view is open in the browser.
+  - At least one Flow is written. Finding a Part needs a Step that names it.
+steps:
+  - id: open-search
+    does: Clicks the search icon in the toolbar.
+    sees: Go to a Flow or Part opens with the search box focused. Flows appear with their Areas, and Parts with the Flows that use them.
+    system: Lists written Flows and the Parts their Steps name.
+    parts: [go-to-a-flow-or-part]
+  - id: type
+    does: Types part of the Part’s name.
+    sees: The list narrows to the matching names, with the typed text highlighted.
+    system: Matches names regardless of letter case.
+    parts: [go-to-a-flow-or-part]
+  - id: pick
+    does: Selects a Part and presses Enter, or clicks its row.
+    sees: The search closes. The browser opens the Flow named on the row, scrolls to the Step and opens the Part.
+    system: Finds the first Step that names the Part on the main path or, if needed, on the first Variant that names it.
+    parts: [go-to-a-flow-or-part, flow-page]
+  - id: reload
+    does: Reloads the browser tab.
+    sees: The same Flow, main path or Variant, and open Part are restored.
+    system: Restores the page and open Part from the browser address.
+    parts: [flow-page]
+qa:
+  setup:
+    - Open the web view over an app with a written Flow whose Steps name a Part. Note the Part’s name.
+  steps:
+    - id: open-search
+      do: Click the search icon in the toolbar.
+      expect: Go to a Flow or Part opens with its search box focused.
+    - id: type
+      do: Type part of the Part’s name, changing the case of some of the letters.
+      expect: Matching names stay in the list and the row for that Part includes the Flow that uses it.
+    - id: pick
+      do: Click the Part’s row.
+      expect: The Flow opens at the Step that names the Part, with its description and Anchors visible.
+    - id: reload
+      do: Reload the browser tab.
+      expect: It opens the same Flow with the same Part open.
+variants:
+  - id: pick-a-flow
+    name: Open a Flow by name
+    diverges_at: type
+    when: The Builder is looking for a Flow.
+    outcome: The chosen Flow is open at its top.
+    steps:
+      - id: type-flow
+        does: Types part of the Flow’s name.
+        sees: The matching Flow appears in the list with its Area.
+        system: Filters the available names.
+        parts: [go-to-a-flow-or-part]
+      - id: open-flow
+        does: Picks the Flow’s row.
+        sees: The Flow opens at its heading with Read the Flow selected.
+        system: Opens the Flow from the search result.
+        parts: [go-to-a-flow-or-part, flow-page]
+    qa:
+      setup:
+        - Open the web view on Changes or the Overview with a written Flow.
+      steps:
+        - id: open-flow
+          do: Open search, type part of the Flow’s name and select its row.
+          expect: That Flow opens at its heading with Read the Flow selected.
+  - id: no-match
+    name: No Flow or Part matches
+    diverges_at: type
+    when: The Builder types text that matches no written Flow or Part.
+    outcome: The Builder can close the search and carry on where they were.
+    steps:
+      - id: no-match
+        does: Types text that matches no name.
+        sees: The search says no Flow or Part is called that and that it may still be waiting to be written.
+        system: Finds no matching name.
+        parts: [go-to-a-flow-or-part]
+      - id: close
+        does: Presses Escape or clicks outside the search.
+        sees: The search closes and the same page is still open.
+    qa:
+      setup:
+        - Open a written Flow in the web view and note its name.
+      steps:
+        - id: no-match
+          do: Open search and type text that matches no Flow or Part.
+          expect: The search says no Flow or Part is called that.
+        - id: close
+          do: Press Escape.
+          expect: The search closes and the same Flow remains open.

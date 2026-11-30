@@ -1,0 +1,112 @@
+name: Choose what to map next
+area: web-view
+actor: builder
+goal: Choose what the agent should map next and get the draft ready to send.
+trigger: The Builder reads What to map next on the Overview in the browser.
+outcome: The Builder has the mapping draft in the agent, ready to review and send.
+preconditions:
+  - flow: open-the-web-view
+    so_that: The web view is open on the Overview.
+  - To hand over a mapping draft, at least one Flow is left to write and the agent is not already mapping the app.
+steps:
+  - id: read-next
+    does: Reads What to map next.
+    sees: Flows that written Flows need appear by name, with Start here on the one most needed. The card counts the remaining Flows to write by Area.
+    system: Uses the preconditions of the written Flows to choose where to start.
+    parts: [overview]
+  - id: open-draft
+    does: Clicks Map it with the agent.
+    sees: Send to your agent shows the mapping draft with Open in Codex, Open in Claude Code and Copy text.
+    system: Prepares the draft to map the app.
+    parts: [overview, hand-a-prompt-to-an-agent]
+  - id: open-agent
+    does: Clicks Open in Codex or Open in Claude Code and accepts the browser’s request to open the agent if it asks.
+    sees: With the chosen agent available, the Builder can review the draft there. On the Overview, the card says to send it from the chat.
+    system: Asks the chosen agent to open with the draft in its own form.
+    parts: [hand-a-prompt-to-an-agent]
+qa:
+  setup:
+    - Open the web view on an app with a Flow to write and no active mapping turn. Have Codex or Claude Code available to open from this browser.
+  steps:
+    - id: read-next
+      do: Read What to map next.
+      expect: The card lists Flows to write by name or counts them under their Areas, and offers Map it with the agent.
+    - id: open-draft
+      do: Click Map it with the agent.
+      expect: Send to your agent shows the mapping draft and offers both agents and Copy text.
+    - id: open-agent
+      do: Click the action for your agent and allow the browser to open it if asked.
+      expect: The draft is ready to review in the agent and the Overview tells you to send it from the chat.
+variants:
+  - id: one-flow
+    name: Prepare the draft for the first Flow to write
+    diverges_at: open-draft
+    when: A written Flow names a Flow to write it needs and the Builder wants to map only that Flow.
+    outcome: The Builder has a draft that names the one Flow to write.
+    steps:
+      - id: open-draft
+        does: Clicks Write it with the agent beside Start here.
+        sees: Send to your agent shows a draft with the chosen Flow to write by name.
+        system: Adds the chosen Flow to write to the draft.
+        parts: [overview, hand-a-prompt-to-an-agent]
+    qa:
+      setup:
+        - Open the Overview of an app where a written Flow’s preconditions name a Flow to write and no agent is mapping.
+      steps:
+        - id: open-draft
+          do: Click Write it with the agent beside Start here.
+          expect: The draft asks the agent to write that named Flow.
+  - id: copy-draft
+    name: Copy the mapping draft
+    diverges_at: open-agent
+    when: The Builder wants to take the displayed draft to the agent themselves.
+    outcome: The Builder can paste the draft into the agent they choose.
+    steps:
+      - id: copy
+        does: Clicks Copy text.
+        sees: The pop-up says Copied. If the browser refuses clipboard access, it says to select the text to copy it.
+        system: Tries to copy the displayed draft, which uses Codex’s form of the skill name.
+        parts: [hand-a-prompt-to-an-agent]
+    qa:
+      setup:
+        - Open Send to your agent for a mapping draft in the browser.
+      steps:
+        - id: copy
+          do: Click Copy text and paste the draft into a scratch document.
+          expect: The pasted draft matches the pop-up and starts with $map-the-app.
+  - id: check-in-terminal
+    name: Check it in the terminal
+    diverges_at: open-draft
+    when: The Builder wants to check the current Knowledge base before sending a mapping draft.
+    outcome: The Builder can read the Deterministic Check’s result in a terminal.
+    steps:
+      - id: check
+        does: Clicks Check it in the terminal.
+        sees: A terminal opens on the app and prints the Deterministic Check’s result. If a terminal cannot open, a pop-up names the folder and the command to run there.
+        system: Starts the Deterministic Check locally, or shows instructions to run it yourself.
+        parts: [app-terminal, deterministic-check]
+    qa:
+      setup:
+        - Open the Overview of an app with Revelio installed and a written Flow.
+      steps:
+        - id: check
+          do: Click Check it in the terminal.
+          expect: The terminal prints the result, or the pop-up shows how to run the Deterministic Check in the app’s folder.
+  - id: all-written
+    name: Every Flow is written
+    diverges_at: read-next
+    when: The Knowledge base has written Flows and none left to write.
+    outcome: The Builder sees the mapping is complete for the Flows listed in the Knowledge base.
+    steps:
+      - id: all-written
+        does: Reads What to map next.
+        sees: The card says Every Flow is written and offers Check it in the terminal.
+        system: Finds no Flow to write in any Area.
+        parts: [overview]
+    qa:
+      setup:
+        - Open the Overview of an app with a written Flow and no Flow to write listed in its Areas.
+      steps:
+        - id: all-written
+          do: Read What to map next.
+          expect: It says Every Flow is written and offers Check it in the terminal.

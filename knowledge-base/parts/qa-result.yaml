@@ -8,8 +8,11 @@ anchors:
   - label: Recording the latest QA Result on a QA Step
     at: src/qa-results.ts#recordQaResult
     side: backend
-  - label: Reading and writing the same QA Results in VS Code and the browser
+  - label: Reading QA Results for both views and saving them from VS Code
     at: src/view/qa-results-message.ts
+    side: backend
+  - label: Saving a result or note or clearing a path from the browser
+    at: src/view.ts#change
     side: backend
   - label: Watching for a QA Result written by the browser
     at: packages/vscode-extension/src/qa-results-watch.ts#watchQaResults
