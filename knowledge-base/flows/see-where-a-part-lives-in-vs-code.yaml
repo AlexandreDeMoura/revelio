@@ -42,7 +42,7 @@ variants:
         parts: [part-panel, hand-a-prompt-to-an-agent]
       - id: hand-over
         does: Chooses where the draft goes and confirms.
-        sees: The pop-up closes and Revelio says where the draft went. The Builder can finish the question and send it there.
+        sees: The pop-up says what opened or that the prompt is copied, and lists what to do next, with finishing the question before sending it.
         system: Copies the draft and opens the destination if the Builder chose one.
         parts: [hand-a-prompt-to-an-agent]
     qa:
@@ -54,7 +54,7 @@ variants:
           expect: The draft names the Flow and Part, shows the Anchor and leaves the question to finish.
         - id: copy
           do: Choose Copy the prompt, then confirm and paste into a scratch document.
-          expect: The pasted draft contains the Part’s context and is ready for you to add your question.
+          expect: The pop-up says “The prompt is copied” and that the question isn’t finished yet. The pasted draft contains the Part’s context and is ready for you to add your question.
   - id: open-last-change
     name: See the Flow’s last code change
     diverges_at: open-part

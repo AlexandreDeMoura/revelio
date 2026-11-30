@@ -21,9 +21,14 @@ steps:
     parts: [vs-code-overview, hand-a-prompt-to-an-agent]
   - id: hand-over
     does: Chooses an available agent and confirms.
-    sees: The agent opens with the draft in Claude Code or copied for pasting into Codex. The pop-up closes and Revelio says where the prompt went.
-    system: Copies the draft and opens the chosen agent.
+    sees: The agent opens, with the draft typed in for Claude Code or copied for pasting into Codex. The pop-up says what opened and lists what to do next.
+    system: Copies the draft, opens the chosen agent and tells the pop-up whether it opened.
     parts: [hand-a-prompt-to-an-agent]
+  - id: done
+    does: Clicks Done.
+    sees: The pop-up closes. What to map next says where the prompt is, in place of Map it with the agent.
+    system: Keeps where the prompt went on the card until the agent starts.
+    parts: [hand-a-prompt-to-an-agent, vs-code-overview]
   - id: send
     does: Reads the draft in the agent, pastes it if needed, and sends it.
     sees: The Overview says Mapping now and What to map next says the agent is mapping in the chat. When the agent reports where it is working, the Area and the Flow to write are marked in blue.
@@ -46,7 +51,10 @@ qa:
       expect: The pop-up shows the mapping draft and the available destinations. Unavailable choices give a reason.
     - id: hand-over
       do: Choose an available agent and confirm.
-      expect: That agent opens. The draft is typed in for Claude Code or ready to paste for Codex, and Revelio says where it went.
+      expect: That agent opens. The draft is typed in for Claude Code or ready to paste for Codex, and the pop-up names what opened and the steps to send it.
+    - id: done
+      do: Click Done.
+      expect: The pop-up closes and What to map next says where the prompt is.
     - id: send
       do: Send the mapping draft from the agent and watch the Overview.
       expect: Mapping now appears. When the agent reports its progress, the Area and the Flow to write it is working on turn blue.
@@ -70,7 +78,7 @@ variants:
         parts: [hand-a-prompt-to-an-agent]
       - id: copy
         does: Clicks Copy the prompt.
-        sees: The pop-up closes and Revelio confirms that the prompt was copied.
+        sees: The pop-up says “The prompt is copied” and lists what to do next.
         system: Copies the draft to the clipboard.
         parts: [hand-a-prompt-to-an-agent]
     qa:
@@ -82,7 +90,41 @@ variants:
           expect: The displayed draft starts with $map-the-app.
         - id: paste
           do: Click Copy the prompt and paste into a scratch document.
-          expect: The pasted text matches the draft from the pop-up.
+          expect: The pop-up says “The prompt is copied”, and the pasted text matches its draft.
+  - id: not-opened
+    name: The agent doesn’t open
+    diverges_at: hand-over
+    when: The chosen agent was available when the pop-up opened, but VS Code can’t open it.
+    outcome: The Builder knows why the agent didn’t open and has the draft to paste, or another place to send it.
+    steps:
+      - id: fail
+        does: Chooses an available agent and confirms.
+        sees: The pop-up says what didn’t open and why, says where to paste the copied prompt, and shows it. If it couldn’t be copied, it says to select and copy it.
+        system: Copies the draft, tries to open the agent and tells the pop-up that it didn’t open.
+        parts: [hand-a-prompt-to-an-agent]
+      - id: copy-again
+        does: Clicks Copy again.
+        sees: The button says Copied.
+        system: Copies the draft again.
+        parts: [hand-a-prompt-to-an-agent]
+      - id: choose-again
+        does: Clicks Choose another place.
+        sees: The pop-up shows the draft and the destinations again.
+        system: Forgets the handoff that failed.
+        parts: [hand-a-prompt-to-an-agent]
+    qa:
+      setup:
+        - Open the mapping pop-up with Claude Code in a terminal available. With the pop-up open, rename every claude command on this computer, and put the names back afterwards.
+      steps:
+        - id: fail
+          do: Choose Claude Code in a terminal and confirm.
+          expect: The pop-up says “Claude Code didn’t open”, says where to run claude and paste the prompt, and shows the prompt.
+        - id: copy-again
+          do: Click Copy again and paste into a scratch document.
+          expect: The button says Copied, and the pasted text matches the prompt shown.
+        - id: choose-again
+          do: Click Choose another place.
+          expect: The draft and the destinations show again.
   - id: check-in-terminal
     name: Check the Knowledge base in the terminal
     diverges_at: open-draft

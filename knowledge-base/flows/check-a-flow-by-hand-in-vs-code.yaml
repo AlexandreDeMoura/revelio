@@ -95,7 +95,7 @@ variants:
         parts: [check-by-hand, hand-a-prompt-to-an-agent]
       - id: hand-over
         does: Chooses a destination and confirms.
-        sees: Revelio says where the draft went. The Builder can review and send it there.
+        sees: The pop-up says what opened or that the prompt is copied, and lists what to do next. Once it is closed, the failed QA Step says where the draft went.
         system: Copies the draft and opens the chosen agent when requested.
         parts: [hand-a-prompt-to-an-agent]
     qa:
@@ -108,6 +108,9 @@ variants:
         - id: ask
           do: Click Ask the agent to fix this.
           expect: The draft includes the QA Step’s action, expected result and note, with a choice of destinations.
+        - id: hand-over
+          do: Choose Copy the prompt, confirm, then click Done.
+          expect: The pop-up says “The prompt is copied” and lists what to do next. Once it is closed, the failed row says the draft is copied.
   - id: shared-results
     name: Pick up a QA Result from the browser
     diverges_at: record

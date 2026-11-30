@@ -10,7 +10,7 @@ Pilot: waiting for the Builder
 | Setup | Installing Revelio in an app, upgrading it and removing it. | 5 | Install Revelio; Remove Revelio | not gone into |
 | Mapping | An agent writing the knowledge base from zero with you, one Area at a time. | 6 | Take the inventory; Write a Flow; Finish the mapping | not gone into |
 | Keeping it true | The knowledge base updated and checked after every code change. | 4 | Update the knowledge base after a code change; Check the knowledge base; Agent sent back by a failing check | not gone into |
-| Web view | Reading the Knowledge base and checking Flows by hand in the browser. | 8 | Open the web view; See what changed; Check a Flow by hand | done |
+| Web view | Reading the Knowledge base and checking Flows by hand in the browser. | 8 | Open the web view; See what changed; Check a Flow by hand | in progress |
 | VS Code | Reading the Knowledge base in the Revelio view beside the app's code. | 6 | Read a Flow in VS Code; Follow the mapping in VS Code; Check a Flow by hand in VS Code | done |
 | Maintainer tools | Publishing a new version of Revelio, and trying the web view on a made-up app. | 2 | Release a version; Try the web view on the demo app | not gone into |
 
@@ -30,9 +30,9 @@ An Entry point is a page, an endpoint, a scheduled job or an incoming event: a p
 | skill | write-a-flow | skills/write-a-flow/SKILL.md | Mapping | Flow to write: write-a-flow; the rest not looked at yet (also used by Keeping it true when a code change is a whole new Flow: settle when Mapping is gone into) |
 | skill | maintain-knowledge-base | skills/maintain-knowledge-base/SKILL.md | Keeping it true | not looked at yet |
 | event | Codex or Claude Code Stop event, through revelio stop-hook | src/cli.ts | Keeping it true | not looked at yet |
-| page | / (the Overview) | packages/vscode-extension/webview/src/app.tsx | Web view | Flow: open-the-web-view, Flow: search-the-knowledge-base, Flow: open-a-flow-to-write, Flow: switch-the-theme |
-| page | /?page=changes (Changes) | packages/vscode-extension/webview/src/app.tsx | Web view | Flow: see-what-changed, Flow: search-the-knowledge-base |
-| page | /?flow=<id> (a Flow's page) | packages/vscode-extension/webview/src/app.tsx | Web view | Flow: read-a-flow, Flow: see-where-a-part-lives-in-the-code, Flow: search-the-knowledge-base, Flow: check-a-flow-by-hand |
+| page | / (the Overview) | packages/vscode-extension/webview/src/app.tsx | Web view | Flow: open-the-web-view, Flow to write: search-the-knowledge-base, Flow: open-a-flow-to-write, Flow: switch-the-theme |
+| page | /?page=changes (Changes) | packages/vscode-extension/webview/src/app.tsx | Web view | Flow: see-what-changed, Flow to write: search-the-knowledge-base |
+| page | /?flow=<id> (a Flow's page) | packages/vscode-extension/webview/src/app.tsx | Web view | Flow: read-a-flow, Flow to write: see-where-a-part-lives-in-the-code, Flow to write: search-the-knowledge-base, Flow: check-a-flow-by-hand |
 | page | Overview in the Revelio tab | packages/vscode-extension/webview/src/overview-page.tsx | VS Code | Flow: read-a-flow-in-vs-code, Flow: follow-the-mapping-in-vs-code, Flow: go-to-a-flow-or-part-in-vs-code |
 | page | A Flow page in the Revelio tab | packages/vscode-extension/webview/src/flow-page.tsx | VS Code | Flow: read-a-flow-in-vs-code, Flow: go-to-a-flow-or-part-in-vs-code, Flow: see-where-a-part-lives-in-vs-code |
 | page | Check by hand in the Revelio tab | packages/vscode-extension/webview/src/check-by-hand.tsx | VS Code | Flow: check-a-flow-by-hand-in-vs-code |
@@ -41,7 +41,7 @@ An Entry point is a page, an endpoint, a scheduled job or an incoming event: a p
 | event | The browser saves a QA Result for the same checkout | packages/vscode-extension/src/qa-results-watch.ts | VS Code | Flow: check-a-flow-by-hand-in-vs-code, Variant shared-results |
 | endpoint | GET /api/view | src/view.ts | Web view | Flow: open-the-web-view, Flow: check-a-flow-by-hand |
 | endpoint | GET /api/changes | src/view.ts | Web view | Flow: see-what-changed |
-| endpoint | GET /api/source | src/view.ts | Web view | Flow: see-where-a-part-lives-in-the-code |
+| endpoint | GET /api/source | src/view.ts | Web view | Flow to write: see-where-a-part-lives-in-the-code |
 | endpoint | GET /api/diff | src/view.ts | Web view | Flow: see-what-changed |
 | endpoint | POST /api/terminal | src/view.ts | Web view | Flow: check-a-flow-by-hand, Flow: open-a-flow-to-write |
 | endpoint | GET /api/data | src/view.ts | Web view | no Flow: serves earlier clients that read the Knowledge base and QA Results together |
