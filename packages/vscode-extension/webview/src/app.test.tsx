@@ -437,7 +437,7 @@ describe("App", () => {
       const stopped = { ...event, at: at(3), event: "stopped" as const };
       send({ type: "activity", events: [...events, stopped], sessions: { s1: "idle" }, mapping });
       expect(screen.getByText("2 Areas found. No Flow is written yet.")).toBeTruthy();
-      expect(screen.getByRole("status").textContent).toBe("Your turnCorrect the Areas in the Claude Code sidebar.");
+      expect(screen.getByRole("status").textContent).toBe("Your turnPick the Area to start with in the Claude Code sidebar.");
       expect(feed()).toContain("Found 2 Areas: Grocery list, Account");
       expect(feed()).toContain("Saved knowledge-base/mapping-record.md");
 
@@ -463,7 +463,7 @@ describe("App", () => {
       const events = [started(), { ...event, at: at(2), event: "progress" as const, area: "Account" }];
       send({ type: "activity", events, sessions: { s1: "busy" }, mapping });
       expect(screen.getByRole("status").textContent).toBe("Mapping nowWorking on the Area “Account”.");
-      expect(screen.getByText("Now: the agent").closest("li")?.textContent).toContain("Then one Area at a time");
+      expect(screen.getByText("Now: the agent").closest("li")?.textContent).toContain("The agent writes its first Flows");
     });
 
     it("does not list as happening now the Areas found before the view opened", () => {

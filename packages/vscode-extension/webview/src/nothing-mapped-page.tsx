@@ -1,5 +1,5 @@
 // The Overview of an app with no Flow and no Flow to write. It offers to map the app, then follows
-// the first mapping: the agent reads the code, then the Builder corrects the Areas it found. Once
+// the first mapping: the agent reads the code, then the Builder picks one of the Areas it found. Once
 // the agent lists the Flows of an Area, the Overview takes its place.
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { agentAt, handedToMapWords } from "../../../../src/view/handoff.js";
@@ -114,8 +114,8 @@ function Start({ app, working, hidden, onShowHow, askToMap }: {
       <h2 id="start-title">Map {app} with an agent</h2>
       <p>
         An agent reads your code and writes down, in plain words, what people do in your app and where each step lives in the
-        code. You correct it as it goes. Everything lands in <code>knowledge-base/</code>, and this page fills in as soon as it’s
-        saved.
+        code. You pick where it starts, read here what it wrote, and ask it to change what reads wrong. Everything lands in{" "}
+        <code>knowledge-base/</code>, and this page fills in as soon as it’s saved.
       </p>
       {handed ? (
         <p role="status" className="start-handed">
@@ -151,7 +151,7 @@ function UnderWay({ areas, live, handedTo }: { areas: string[]; live?: LiveWork;
       <div role="status" className={`overview-status ${live && !live.waiting ? "mapping" : "waiting"}`}>
         <span className="overview-status-dot" aria-hidden="true" />
         <h2 id="start-title">{live ? (live.waiting ? "Waiting for you" : "Mapping now") : "Your turn"}</h2>
-        <span className="muted">{live ? live.text : `Correct the ${one ? "Area" : "Areas"} in ${where}.`}</span>
+        <span className="muted">{live ? live.text : one ? `Say yes to the Area in ${where}.` : `Pick the Area to start with in ${where}.`}</span>
       </div>
       <div className="start-under-way">
         {areas.length === 0 ? (
@@ -166,8 +166,8 @@ function UnderWay({ areas, live, handedTo }: { areas: string[]; live?: LiveWork;
               conversation.
               {!live &&
                 (one
-                  ? ` Correct it in ${where}, then ask the agent to start with it.`
-                  : ` Correct them in ${where}, then pick the one to start with.`)}
+                  ? ` Say yes to it in ${where}, or correct it there: the agent then writes the first Flows.`
+                  : ` Pick the one to start with in ${where}, and correct any that reads wrong: the agent then writes the first Flows.`)}
             </p>
             <ul aria-label="Areas found" className="start-areas">
               {areas.map((name, i) => (
@@ -195,12 +195,12 @@ const STEPS = [
     text: "Every page, endpoint, scheduled job and incoming event, to see what your app does.",
   },
   {
-    title: "You correct the Areas it finds",
-    text: "The regions of your app you’d name in conversation, like Checkout or Settings. Nothing is written before you’ve corrected them.",
+    title: "You pick an Area",
+    text: "The regions of your app you’d name in conversation, like Checkout or Settings. It’s the one thing the agent asks you.",
   },
   {
-    title: "Then one Area at a time",
-    text: "Over several sessions, the agent lists the Area’s Flows, you correct the list, and it writes them. A Flow is one thing someone does in your app, from what starts it to what they see at the end.",
+    title: "The agent writes its first Flows",
+    text: "Up to five, without stopping, and they show here as they are saved. Read them, try them by hand, then ask the agent to change what reads wrong. A Flow is one thing someone does in your app, from what starts it to what they see at the end. The rest comes over later sessions.",
   },
 ];
 

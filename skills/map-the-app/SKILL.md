@@ -5,9 +5,13 @@ description: Fill the knowledge base in `knowledge-base/` from zero, one Area at
 
 # Map the app
 
-Mapping fills the knowledge base of an app nobody has described yet. You make an inventory of the app's Entry points and come back with Areas; the Builder picks an Area; you list its Flows, the Builder corrects the list, and you write them one at a time with the `write-a-flow` skill. It takes many sessions, each started by the Builder. What carries the mapping from one session to the next is the Mapping record.
+Mapping fills the knowledge base of an app nobody has described yet. You make an inventory of the app's Entry points and come back with Areas; the Builder picks one; you list its Flows and write the first five, one at a time, with the `write-a-flow` skill. The rest takes more sessions, each started by the Builder. What carries the mapping from one session to the next is the Mapping record.
 
 An **Entry point** is a place where something outside the system starts something inside it: a page, an endpoint, a scheduled job, an incoming event. Every Flow starts at one; one Entry point may serve several Flows, and some serve none.
+
+## One question
+
+Which Area to start with is the one question of a session, and none is asked when the Builder already named the Area or one is in progress. Everything after it is yours to decide: the list of Flows, which are written first, how a goal splits into Flows. The Builder judges it in the web view or in VS Code, where they read the Flows and follow them by hand, then asks for changes; a decision put to them in the chat is one they take before they can see it.
 
 ## Say it short
 
@@ -22,7 +26,7 @@ The Builder decides on what they read in full. A recommendation too long to read
 
 ## Words the Builder reads
 
-The Builder is new to this vocabulary. A term is explained once, in plain words, where it first appears in what you say: the explanation below opens with knowledge base, Flow, Area and Mapping record, and the steps of `area.md` say where Flow to write, Variant, Manual QA Check and pilot are explained. Some terms are never said to the Builder:
+The Builder is new to this vocabulary. A term is explained once, in plain words, where it first appears in what you say: the explanation below opens with knowledge base, Flow, Area and Mapping record, and the steps of `area.md` say where Flow to write, Variant and Manual QA Check are explained. Some terms are never said to the Builder:
 
 - **Entry point**: say "pages, endpoints, scheduled jobs and incoming events", or whichever of them you mean.
 - **Actor**: name the Actor ("a Member"), or say "the people using the app".
@@ -44,6 +48,8 @@ Part, Anchor, Entity, QA Step and QA Result are left to the guide (`docs/words.m
 
    When the Builder names a Flow to write, the session writes that Flow, whatever the record says: the opening message is one line naming it. Write it with the `write-a-flow` skill; when the Mapping record exists, bring it in line as step 5 of `area.md` says. Then tell the Builder as step 8 of `area.md` says, and stop.
 
+   When the Builder says that something written reads wrong, follow "Correct the Knowledge base" in `../maintain-knowledge-base/SKILL.md` instead: the opening message is one line naming what you correct.
+
    Done when the message is written out in your reply.
 3. **Read the session's file and follow it.**
 
@@ -51,8 +57,10 @@ Part, Anchor, Entity, QA Step and QA Result are left to the guide (`docs/words.m
 
 > Mapping your app with Revelio. The result is a **knowledge base**: files in `knowledge-base/` that describe your app in plain words, so you can understand it without reading the code.
 > It's made of **Flows**: each is one thing someone does in your app, from what starts it to what they see at the end, like "Start a thread". Flows are grouped into **Areas**, the regions of your app you'd name in conversation, like Chat or Billing.
-> First I read the code for every page, endpoint, scheduled job and incoming event, and come back with the Areas I see, for you to correct. I keep track in a **Mapping record** (`knowledge-base/mapping-record.md`), a working file that's deleted when the mapping is done.
-> Then we go one Area at a time, over several sessions: I list its Flows, you correct the list, then I write them. Nothing is written before you've corrected it.
+> First I read the code for every page, endpoint, scheduled job and incoming event, and come back with the Areas I see. You pick one, and I write up to five of its Flows without stopping. You read them in the web view or in VS Code, then tell me what to change.
+> The rest comes over later sessions. I keep track in a **Mapping record** (`knowledge-base/mapping-record.md`), a working file that's deleted when the mapping is done.
+
+When the Builder already named the Area, say that you start with it instead of "You pick one".
 
 ## The Mapping record
 
@@ -62,7 +70,6 @@ Part, Anchor, Entity, QA Step and QA Result are left to the guide (`docs/words.m
 # Mapping record
 
 Inventory taken at commit `4f1c2ab9…` (full id): 22 pages, 129 endpoints, 3 scheduled jobs, 2 incoming events.
-Pilot: not run
 
 ## Areas
 
@@ -83,10 +90,9 @@ An Entry point is a page, an endpoint, a scheduled job or an incoming event: a p
 | endpoint | GET /health | backend/app/main.py | | no Flow: the host's uptime probe, no Actor observes it |
 ```
 
-- **Pilot** is `not run`, `waiting for the Builder` or `passed`.
-- An Area's **State** is `not gone into`, `list to correct` (its Flows are listed and the Builder has not corrected the list yet), `in progress` or `done`.
+- An Area's **State** is `not gone into`, `in progress` (its Flows are listed) or `done`.
 - **Entry point** names it as someone outside the system meets it: the address of a page, the method and path of an endpoint, the name and rhythm of a job, the event and where it comes from. **In** is the file that declares it. This is the one file of `knowledge-base/` where a code path is written outside an Anchor.
 - **Belongs to** is one of four things: `Flow: <id>` for a Flow that has a file, `Flow to write: <id>` for an entry of `flows_to_write`, `not looked at yet`, or `no Flow: <reason>`. An Entry point that serves several Flows lists each.
 - An Area is a row here, and only here, until its first Flow or Flow to write: only then does it enter `areas.yaml`. Until then, renaming it, changing what it covers or dropping it changes this file and nothing else.
 
-Bring the record back in line with the knowledge base whenever you read it: a row that says `Flow to write: <id>` for a Flow that now has a file becomes `Flow: <id>`, and an Area's State follows its rows.
+Bring the record back in line with the knowledge base whenever you read it: a row that says `Flow to write: <id>` for a Flow that now has a file becomes `Flow: <id>`, and an Area's State follows its rows. A record from an earlier version of this skill may have a `Pilot:` line, which you remove, and an Area that is `list to correct`, which becomes `in progress`.

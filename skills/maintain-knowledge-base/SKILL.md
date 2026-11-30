@@ -1,6 +1,6 @@
 ---
 name: maintain-knowledge-base
-description: Write or update the Flows affected by your app code changes. Use before finishing the same task.
+description: Write or update the Flows affected by your app code changes, before finishing the same task. Also use when the Builder says the knowledge base reads wrong, or asks to change one of its Flows, Parts or Areas.
 ---
 
 # Maintain the knowledge base
@@ -19,6 +19,24 @@ description: Write or update the Flows affected by your app code changes. Use be
 8. **Tell the Builder** which Flows you wrote, updated or removed and what changed for the people using the app.
 
 Finish the task with the app change and its Knowledge base edits ready for the same commit. Follow the Builder’s staging and commit instructions.
+
+## Correct the Knowledge base
+
+The Builder read the knowledge base, or followed a Manual QA Check, and says that something in it is wrong or asks to change it. The steps above follow a code change; these follow what the Builder said.
+
+1. **Find what they mean**: the Flow, Variant, Step, Manual QA Check, Part or Area. Ask, in one line, only when two readings of their words lead to different edits.
+2. **Read the code it describes again**, from the Anchors of its Parts, before you edit a word.
+3. **Sort each remark**, and act on it:
+   - **The code does something else than the words say**: correct every field that says it. A Variant repeats the Steps it shares with the main path, so the same edit is often needed in both, and in the Manual QA Check of every path whose Steps changed.
+   - **The code does what the words say, and the Builder expected something else**: this is a possible bug of the app. The words stay true to the code. Tell the Builder what the app does, where on screen, and ask whether to change the app.
+   - **It is true and reads badly**, too long, too vague or badly named: reword it.
+   - **The Flows or Areas are cut wrong**: do what the Builder asks. A Flow renamed changes its `name` and keeps its id. A Flow split keeps its id for the goal it opened with, and the rest is written with `write-a-flow`. Two Flows merged keep one id. A Flow removed, or merged into another, loses its file: point every precondition that named it at the Flow that now brings it about, or turn it into a plain sentence, and remove each Part no Step names any more.
+4. **Look for the same mistake elsewhere.** When it comes from how the knowledge base was written (a habit of wording, a kind of Variant left out, Flows cut too fine), read every Flow for it and correct each one.
+5. **Bring the Mapping record in line**, when there is one: its Entry points' rows and its Areas.
+6. **Run the Deterministic Check** with the check command in your instructions, and fix what it reports until it passes.
+7. **Tell the Builder**, one line each: every change, the other Flows you corrected for the same mistake, and every possible bug.
+
+Done when each remark is an edit or a possible bug told to the Builder, every Flow was read for a mistake of step 4, nothing names a Flow or Part that is gone, and the Deterministic Check passes.
 
 ## The files
 

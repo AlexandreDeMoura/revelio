@@ -47,7 +47,7 @@ Open a fresh session at the repo root. **In Codex, trust the project, open `/hoo
 | Write a named Flow | `$write-a-flow Share the list` | `/write-a-flow Share the list` |
 | Update the Knowledge base after changing code | `$maintain-knowledge-base` | `/maintain-knowledge-base` |
 
-You can also ask either agent in plain words. The first mapping session proposes Areas for you to correct. Both agents use the same Mapping record, so either can continue where the other stopped. After changing the app, the agent updates or writes each affected Flow before finishing the same task. At the end of a turn the Stop hook checks the Knowledge base, saves a Knowledge base version and requests one repair if the Deterministic Check fails.
+You can also ask either agent in plain words. The first mapping session proposes Areas, asks which one to start with, and writes up to five of its Flows. Read them in the web view or in VS Code, then tell the agent what reads wrong. Both agents use the same Mapping record, so either can continue where the other stopped. After changing the app, the agent updates or writes each affected Flow before finishing the same task. At the end of a turn the Stop hook checks the Knowledge base, saves a Knowledge base version and requests one repair if the Deterministic Check fails.
 
 To read what it writes, run:
 

@@ -1,0 +1,92 @@
+name: Correct the Knowledge base
+area: keeping-it-true
+actor: builder
+goal: Have what reads wrong in the knowledge base changed, after reading it or trying it by hand.
+trigger: The Builder tells the agent that something in the knowledge base is wrong, or asks to change it.
+outcome: The knowledge base says what the app does, everywhere the same mistake was, and passes its Deterministic Check.
+preconditions:
+  - flow: install-revelio
+    so_that: The agent has the maintenance skill.
+  - At least one Flow is written.
+steps:
+  - id: say
+    does: Tells the agent what reads wrong, naming the Flow.
+    sees: The agent opens that Flow and the code it describes before it edits anything.
+    system: The agent finds what the Builder means and reads the code again from its Parts. It asks only when the words could lead to different edits.
+    parts: [maintain-knowledge-base-skill]
+  - id: correct
+    sees: The Flow changes in the web view and in VS Code, with its Variants and Manual QA Checks.
+    system: The agent corrects every place that says what the code does not do, or rewords what is true and reads badly.
+    parts: [maintain-knowledge-base-skill]
+  - id: elsewhere
+    sees: Other Flows with the same mistake change too.
+    system: When the mistake comes from how the knowledge base was written, the agent reads every Flow for it. It then brings the Mapping record in line and runs the Deterministic Check.
+    parts: [maintain-knowledge-base-skill, deterministic-check]
+  - id: told
+    sees: The agent’s last message gives one line per change, and names the other Flows it corrected.
+qa:
+  setup:
+    - In an app with at least two written Flows, change one sentence of a Flow’s Step under knowledge-base/flows/ so that it says something the app does not do, and save.
+  steps:
+    - id: say
+      do: Tell the agent that this Flow reads wrong, and what the app does instead.
+      expect: The agent opens the Flow and the code it describes before it edits.
+    - id: correct
+      do: Wait for the agent to stop and open the Flow in the view.
+      expect: The Step and the Manual QA Check that tests it say what the app does.
+    - id: elsewhere
+      do: Run npx revelio-ai check.
+      expect: The terminal prints "Knowledge base check passed.".
+    - id: told
+      do: Read the agent’s last message.
+      expect: It gives one line per change.
+variants:
+  - id: possible-bug
+    name: The Flow is right and the app is not what the Builder expected
+    diverges_at: say
+    when: The code does what the Flow says, and the Builder expected something else.
+    outcome: The Flow is unchanged, and the Builder knows of a possible bug in the app.
+    steps:
+      - id: say-expected
+        does: Tells the agent what they expected the app to do.
+        sees: The agent opens the Flow and the code it describes.
+        system: The agent finds that the code does what the Flow says.
+        parts: [maintain-knowledge-base-skill]
+      - id: told-bug
+        sees: The agent says what the app does, where on screen, and asks whether to change the app.
+        system: The agent leaves the Flow true to the code.
+        parts: [maintain-knowledge-base-skill]
+    qa:
+      setup:
+        - Choose a written Flow that is true to the app.
+      steps:
+        - id: say-expected
+          do: Tell the agent that one of its Steps is wrong, describing something the app does not do.
+          expect: The agent opens the Flow and the code it describes.
+        - id: told-bug
+          do: Read the agent’s answer and run git status.
+          expect: The agent says what the app does and asks whether to change the app. The Flow’s file is not changed.
+  - id: cut-again
+    name: The Builder wants the Flows or Areas cut another way
+    diverges_at: correct
+    when: The Builder asks to rename, split, merge, move or remove a Flow, or to change an Area.
+    outcome: The Flows and Areas are cut as the Builder asked, and nothing names one that is gone.
+    steps:
+      - id: cut
+        sees: The view shows the Flows and Areas as asked.
+        system: The agent changes the files, repairs the preconditions that named a Flow that is gone and removes the Parts no Step names any more.
+        parts: [maintain-knowledge-base-skill, write-a-flow-skill]
+      - id: cut-checked
+        sees: The agent’s last message gives one line per change.
+        system: The agent brings the Mapping record in line, runs the Deterministic Check and fixes what it reports.
+        parts: [maintain-knowledge-base-skill, deterministic-check]
+    qa:
+      setup:
+        - Choose two written Flows that could be one, or one Flow to rename.
+      steps:
+        - id: cut
+          do: Ask the agent to merge the two Flows, or to rename the one.
+          expect: The view shows the Flow as asked, and no longer the one that is gone.
+        - id: cut-checked
+          do: Read the agent’s last message and run npx revelio-ai check.
+          expect: The message gives one line per change, and the terminal prints "Knowledge base check passed.".

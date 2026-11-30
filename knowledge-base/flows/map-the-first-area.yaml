@@ -1,0 +1,90 @@
+name: Map the first Area
+area: mapping
+actor: builder
+goal: Have the first Flows of an app to read and try by hand, after answering one question.
+trigger: The Builder sends $map-the-app in Codex or /map-the-app in Claude Code, in an app with no Mapping record.
+outcome: Up to five Flows of the Area the Builder picked are written and show in the web view and in VS Code, and the rest of its Flows are listed as Flows to write.
+preconditions:
+  - flow: install-revelio
+    so_that: The agent has Revelio’s skills.
+  - The knowledge base holds no Mapping record.
+steps:
+  - id: start
+    does: Sends $map-the-app in Codex or /map-the-app in Claude Code.
+    sees: The agent says what a knowledge base, a Flow, an Area and the Mapping record are, and that it will write up to five Flows of the Area you pick.
+    system: The agent finds no Mapping record and gives its explanation before it reads anything else.
+    parts: [map-the-app-skill]
+  - id: areas
+    sees: After reading the code, the agent shows one line per Area, then asks which one to start with and recommends one.
+    system: The agent lists every page, endpoint, scheduled job and incoming event, groups them into Areas, saves the Mapping record and ends its turn on the question.
+    parts: [map-the-app-skill]
+  - id: pick
+    does: Names the Area to start with, and may correct the Areas.
+    sees: The agent says how many Flows it listed and which ones it writes now, gives the command that opens the web view, and goes on without a question.
+    system: The agent applies any correction, lists every Flow of the Area as a Flow to write, and chooses up to five, those the Area is for and those they need first.
+    parts: [map-the-app-skill]
+  - id: write
+    sees: Each Flow shows as written in the web view and in VS Code once it is saved.
+    system: The agent writes the Flows one at a time, with their Variants, Manual QA Checks and Parts, and brings the Mapping record in line after each.
+    parts: [map-the-app-skill, write-a-flow-skill]
+  - id: told
+    sees: The agent’s last message names the Flows written with their Variants, the possible bugs, and how many Flows to write are left. It asks you to read the Flows in the view and say what reads wrong.
+    system: The agent stops after five Flows, or once the Area has none left.
+    parts: [map-the-app-skill]
+qa:
+  setup:
+    - Open Codex or Claude Code at the root of an app's git repo where Revelio is installed and knowledge-base/ does not exist.
+  steps:
+    - id: start
+      do: Send $map-the-app in Codex or /map-the-app in Claude Code.
+      expect: The agent explains the knowledge base, Flows, Areas and the Mapping record, and says it writes up to five Flows of the Area you pick.
+    - id: areas
+      do: Wait for the agent to stop.
+      expect: It shows one line per Area and asks which one to start with, with a recommendation. knowledge-base/ holds mapping-record.md, and no Flow.
+    - id: pick
+      do: Answer with the name of one Area.
+      expect: The agent says how many Flows it listed and which it writes now, gives the command that opens the web view, and goes on without a question.
+    - id: write
+      do: Open the view while the agent works.
+      expect: The Area shows with its Flows to write, and each Flow shows as written once saved.
+    - id: told
+      do: Wait for the agent to stop and read its last message.
+      expect: At most five Flows are written. The message names each with its Variants, the possible bugs, and how many Flows to write are left, and asks you to say what reads wrong.
+variants:
+  - id: area-named
+    name: The Builder names the Area at the start
+    diverges_at: start
+    when: The Builder adds the name of an Area to $map-the-app or /map-the-app.
+    outcome: Up to five Flows of that Area are written, and the agent asked nothing.
+    steps:
+      - id: start-named
+        does: Sends $map-the-app or /map-the-app, followed by the name of an Area.
+        sees: The agent gives its explanation and says it starts with that Area.
+        system: The agent finds no Mapping record.
+        parts: [map-the-app-skill]
+      - id: areas-named
+        sees: After reading the code, the agent shows one line per Area, says it starts with the one you named, and goes on.
+        system: The agent saves the Mapping record. It asks which Area only when none it found covers the name.
+        parts: [map-the-app-skill]
+      - id: write-named
+        sees: The agent says how many Flows it listed and which ones it writes now. Each shows as written in the web view and in VS Code once it is saved.
+        system: The agent lists the Area’s Flows as Flows to write and writes up to five.
+        parts: [map-the-app-skill, write-a-flow-skill]
+      - id: told-named
+        sees: The agent’s last message names the Flows written with their Variants, the possible bugs, and how many Flows to write are left. It asks you to read the Flows in the view and say what reads wrong.
+        system: The agent stops after five Flows, or once the Area has none left.
+        parts: [map-the-app-skill]
+    qa:
+      setup:
+        - Open Codex or Claude Code at the root of an app's git repo where Revelio is installed and knowledge-base/ does not exist.
+        - Choose a region of that app you would name in conversation, such as Checkout.
+      steps:
+        - id: start-named
+          do: Send $map-the-app or /map-the-app, followed by that name.
+          expect: The agent gives its explanation and says it starts with that Area.
+        - id: areas-named
+          do: Watch the agent until it starts to write.
+          expect: It shows one line per Area and goes on with the one you named, without a question.
+        - id: told-named
+          do: Wait for the agent to stop and open the view.
+          expect: Up to five Flows of that Area are written, and the last message asks you to say what reads wrong.

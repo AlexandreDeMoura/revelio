@@ -1,0 +1,12 @@
+name: Map the app skill
+is: Guides the agent through finding the app's Areas, asking the Builder which one to start with, listing that Area's Flows and writing up to five of them in a session, with the Mapping record carrying the mapping from one session to the next.
+anchors:
+  - label: What a session opens with, and the Mapping record
+    at: skills/map-the-app/SKILL.md
+    side: backend
+  - label: Finding the Areas and asking which one to start with
+    at: skills/map-the-app/inventory.md
+    side: backend
+  - label: Listing the Flows of an Area and writing them
+    at: skills/map-the-app/area.md
+    side: backend

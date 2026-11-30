@@ -1,0 +1,127 @@
+name: Carry on the mapping
+area: mapping
+actor: builder
+goal: Have more of the app's Flows written in a new agent session, from where the last one stopped.
+trigger: The Builder sends $map-the-app in Codex or /map-the-app in Claude Code, in an app whose mapping is under way.
+outcome: Up to five more Flows are written, and the Mapping record says what is left.
+preconditions:
+  - flow: map-the-first-area
+    so_that: The Mapping record exists and an Area in progress has Flows to write.
+steps:
+  - id: start
+    does: Sends $map-the-app in Codex or /map-the-app in Claude Code, in a new session.
+    sees: The agent says in one line where the mapping stands.
+    system: The agent reads the Mapping record and takes the Area in progress.
+    parts: [map-the-app-skill]
+  - id: announced
+    sees: The agent says which Flows it writes now, gives the command that opens the web view, and goes on without a question.
+    system: The agent chooses up to five Flows to write of that Area, those the Area is for and those they need first.
+    parts: [map-the-app-skill]
+  - id: write
+    sees: Each Flow shows as written in the web view and in VS Code once it is saved.
+    system: The agent writes the Flows one at a time and brings the Mapping record in line after each.
+    parts: [map-the-app-skill, write-a-flow-skill]
+  - id: told
+    sees: The agent’s last message names the Flows written with their Variants, the possible bugs, how many Flows to write are left and what the next session writes. When the Area is done, it recommends the next one.
+    system: The agent stops after five Flows, or once the Area has none left.
+    parts: [map-the-app-skill]
+qa:
+  setup:
+    - In a new session of Codex or Claude Code, open an app whose mapping record has an Area in progress with Flows to write.
+  steps:
+    - id: start
+      do: Send $map-the-app in Codex or /map-the-app in Claude Code.
+      expect: The agent says in one line where the mapping stands.
+    - id: announced
+      do: Watch the agent until it starts to write.
+      expect: It says which Flows of the Area in progress it writes now and gives the command that opens the web view, without a question.
+    - id: write
+      do: Open the view while the agent works.
+      expect: Each Flow shows as written once saved.
+    - id: told
+      do: Wait for the agent to stop and read its last message.
+      expect: At most five Flows are written. The message names each with its Variants, says how many Flows to write are left and what the next session writes.
+variants:
+  - id: next-area
+    name: No Area is in progress
+    diverges_at: start
+    when: No Area is in progress, some are not gone into, and the Builder named none.
+    outcome: The Builder picked the next Area, and up to five of its Flows are written.
+    steps:
+      - id: asked
+        does: Sends $map-the-app in Codex or /map-the-app in Claude Code, in a new session.
+        sees: The agent says where the mapping stands, recommends an Area with its reason, and asks which one.
+        system: The agent finds no Area in progress in the Mapping record and ends its turn on the question.
+        parts: [map-the-app-skill]
+      - id: picked
+        does: Names an Area.
+        sees: The agent says how many Flows it listed and which it writes now, and goes on. Each shows as written in the view once it is saved.
+        system: The agent lists the Area’s Flows as Flows to write and writes up to five.
+        parts: [map-the-app-skill, write-a-flow-skill]
+      - id: told-next
+        sees: The agent’s last message names the Flows written with their Variants, the possible bugs, how many Flows to write are left and what the next session writes.
+        system: The agent stops after five Flows, or once the Area has none left.
+        parts: [map-the-app-skill]
+    qa:
+      setup:
+        - In a new session, open an app whose mapping record has an Area not gone into and none in progress.
+      steps:
+        - id: asked
+          do: Send $map-the-app in Codex or /map-the-app in Claude Code.
+          expect: The agent recommends an Area and asks which one.
+        - id: picked
+          do: Name an Area.
+          expect: The agent lists its Flows and writes up to five without another question.
+        - id: told-next
+          do: Read the agent’s last message.
+          expect: It names the Flows written and says how many Flows to write are left.
+  - id: area-named
+    name: The Builder names another Area
+    diverges_at: start
+    when: The Builder adds the name of an Area to $map-the-app or /map-the-app.
+    outcome: Up to five Flows of that Area are written, even with another one in progress.
+    steps:
+      - id: start-named
+        does: Sends $map-the-app or /map-the-app, followed by the name of an Area.
+        sees: The agent says in one line where the mapping stands, then which Flows of that Area it writes now.
+        system: The agent takes the Area named instead of the one in progress, and lists its Flows when nobody has.
+        parts: [map-the-app-skill]
+      - id: write-named
+        sees: Each Flow shows as written in the view once it is saved, and the last message names them and says how many Flows to write are left.
+        system: The agent writes up to five Flows of that Area.
+        parts: [map-the-app-skill, write-a-flow-skill]
+    qa:
+      setup:
+        - In a new session, open an app whose mapping record has an Area in progress and another one not gone into.
+      steps:
+        - id: start-named
+          do: Send $map-the-app or /map-the-app, followed by the name of the Area not gone into.
+          expect: The agent says which Flows of that Area it writes now, without a question.
+        - id: write-named
+          do: Wait for the agent to stop and open the view.
+          expect: Up to five Flows of that Area are written.
+  - id: one-flow
+    name: The Builder names one Flow to write
+    diverges_at: start
+    when: The Builder asks $map-the-app or /map-the-app for one Flow to write, by its name.
+    outcome: That Flow is written, and the agent stops.
+    steps:
+      - id: start-one
+        does: Sends $map-the-app or /map-the-app, asking for one Flow to write by its name.
+        sees: The agent says in one line that it writes that Flow.
+        system: The agent writes that Flow, whatever the Mapping record says.
+        parts: [map-the-app-skill, write-a-flow-skill]
+      - id: told-one
+        sees: The Flow shows as written in the view, and the agent’s last message names it with its Variants.
+        system: The agent brings the Mapping record in line and stops.
+        parts: [map-the-app-skill]
+    qa:
+      setup:
+        - In a new session, open an app whose knowledge base lists a Flow to write, and note its name.
+      steps:
+        - id: start-one
+          do: Send $map-the-app or /map-the-app, asking to write that Flow by its name.
+          expect: The agent says in one line that it writes that Flow.
+        - id: told-one
+          do: Wait for the agent to stop and open the view.
+          expect: The Flow is written, with any simple Flow it needed first, and the last message names it.

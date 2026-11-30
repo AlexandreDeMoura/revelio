@@ -69,7 +69,7 @@ variants:
     name: Nothing is mapped yet
     diverges_at: read-next
     when: The app has neither a written Flow nor a Flow to write.
-    outcome: The Areas are found and corrected, and the Overview lists the Flows to write of the first one.
+    outcome: The Areas are found, the Builder picked one, and the Overview fills in with its Flows as the agent writes them.
     steps:
       - id: read-empty
         does: Opens the Overview.
@@ -87,17 +87,17 @@ variants:
         system: Follows the agent’s activity.
         parts: [revelio-view, vs-code-overview]
       - id: areas-found
-        sees: 'When the agent has found the Areas and stopped, the card says Your turn, where to correct them, and lists them. How it goes marks its first step Done and its second "Now: your turn".'
+        sees: 'When the agent has found the Areas and stopped, the card says Your turn and where to pick the Area to start with, and lists the Areas. How it goes marks its first step Done and its second "Now: your turn".'
         system: Reads the Areas from the Mapping record and lists in Happening now that they were found.
         parts: [revelio-view, vs-code-overview]
       - id: correct-areas
-        does: Corrects the Areas in the agent and picks the one to start with.
+        does: Picks the Area to start with, in the agent.
         sees: 'The card says Mapping now. Once the agent reports the Area it works on, How it goes marks its third step "Now: the agent".'
         system: Follows the agent’s activity and its progress.
         parts: [revelio-view, vs-code-overview]
       - id: first-list
-        sees: The page becomes the list of Areas, with that Area and its Flows to write.
-        system: Reads the Flows to write the agent saved.
+        sees: The page becomes the list of Areas, with that Area and its Flows to write. Each one the agent then writes shows as written.
+        system: Reads the Flows to write, then the Flows, that the agent saved.
         parts: [knowledge-base-reading, vs-code-overview]
     qa:
       setup:
@@ -114,13 +114,13 @@ variants:
           expect: 'The card says Mapping now and what the agent does. The first step of How it goes says "Now: the agent", and Happening now lists what the agent does.'
         - id: areas-found
           do: Wait for the agent to come back with the Areas.
-          expect: The card says Your turn, where to correct the Areas, and lists the same Areas as the agent.
+          expect: The card says Your turn and where to pick the Area to start with, and lists the same Areas as the agent.
         - id: correct-areas
-          do: Correct the Areas in the agent and pick one.
+          do: Pick an Area in the agent.
           expect: 'The card says Mapping now, and once the agent reports the Area, the third step of How it goes says "Now: the agent".'
         - id: first-list
-          do: Wait for the agent’s list of Flows.
-          expect: The page shows that Area with its Flows to write.
+          do: Wait for the agent’s list of Flows, then for the first Flow it writes.
+          expect: The page shows that Area with its Flows to write, then the first Flow as written.
   - id: copy
     name: Copy the draft for an agent
     diverges_at: hand-over

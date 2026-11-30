@@ -54,8 +54,8 @@ describe("NothingMappedPage, before the mapping", () => {
     page();
     expect(steps().map((step) => step.querySelector(".how-title")?.textContent)).toEqual([
       "The agent reads your code",
-      "You correct the Areas it finds",
-      "Then one Area at a time",
+      "You pick an Area",
+      "The agent writes its first Flows",
     ]);
     expect(tags()).toEqual([undefined, undefined, undefined]);
     expect(current()).toBe(-1);
@@ -155,13 +155,13 @@ describe("NothingMappedPage, while the agent reads the code", () => {
 });
 
 describe("NothingMappedPage, once the agent found Areas", () => {
-  it("lists the Areas for the Builder to correct, where the agent is", () => {
+  it("lists the Areas for the Builder to pick from, where the agent is", () => {
     page({ areas: found, handedTo: "claudeExt" });
     expect(screen.getByText("3 Areas found. No Flow is written yet.")).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toBe("Your turnCorrect the Areas in the Claude Code sidebar.");
+    expect(screen.getByRole("status").textContent).toBe("Your turnPick the Area to start with in the Claude Code sidebar.");
     expect(
       screen.getByText(
-        "The agent found 3 Areas: the regions of your app you’d name in conversation. Correct them in the Claude Code sidebar, then pick the one to start with.",
+        "The agent found 3 Areas: the regions of your app you’d name in conversation. Pick the one to start with in the Claude Code sidebar, and correct any that reads wrong: the agent then writes the first Flows.",
       ),
     ).toBeTruthy();
     const areas = within(screen.getByRole("list", { name: "Areas found" })).getAllByRole("listitem");
@@ -179,21 +179,22 @@ describe("NothingMappedPage, once the agent found Areas", () => {
     ["copy", "your agent"],
     [true, "your agent"],
     [false, "your agent"],
-  ])("says where to correct them: %s", (handedTo, where) => {
+  ])("says where to pick one: %s", (handedTo, where) => {
     page({ areas: found, handedTo });
-    expect(screen.getByRole("status").textContent).toBe(`Your turnCorrect the Areas in ${where}.`);
+    expect(screen.getByRole("status").textContent).toBe(`Your turnPick the Area to start with in ${where}.`);
   });
 
   it("says one Area as one", () => {
     page({ areas: ["Grocery list"] });
     expect(screen.getByText("1 Area found. No Flow is written yet.")).toBeTruthy();
-    expect(screen.getByText(/^The agent found 1 Area: a region of your app you’d name in conversation\. Correct it in your agent/)).toBeTruthy();
+    expect(screen.getByText(/^The agent found 1 Area: a region of your app you’d name in conversation\. Say yes to it in your agent/)).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("Your turnSay yes to the Area in your agent.");
   });
 
   it("does not say it is the Builder's turn while the agent works on the Areas", () => {
     page({ areas: found, live: { waiting: false, text: "Working on the Area “Account”." } });
     expect(screen.getByRole("status").textContent).toBe("Mapping nowWorking on the Area “Account”.");
-    expect(screen.queryByText(/Correct them in/)).toBeNull();
+    expect(screen.queryByText(/Pick the one to start with/)).toBeNull();
     expect(tags()).toEqual(["Done", "Now: the agent", undefined]);
   });
 

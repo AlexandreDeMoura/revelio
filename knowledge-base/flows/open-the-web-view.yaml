@@ -48,7 +48,7 @@ variants:
     name: Nothing is mapped yet
     diverges_at: open
     when: The app has neither a written Flow nor a Flow to write.
-    outcome: The Builder knows that nothing is mapped, how mapping goes and how to start it, and the page follows the first mapping.
+    outcome: The Builder knows that nothing is mapped, how mapping goes and how to start it, and the page follows the first mapping up to its first Flows.
     steps:
       - id: open-empty
         does: Opens the printed address.
@@ -66,13 +66,13 @@ variants:
         system: Follows the agent’s activity.
         parts: [overview]
       - id: areas-found
-        sees: 'Once the agent has found the Areas and stopped, the card says Your turn and lists them. How it goes marks its first step Done and its second "Now: your turn".'
+        sees: 'Once the agent has found the Areas and stopped, the card says Your turn and to pick the Area to start with, and lists the Areas. How it goes marks its first step Done and its second "Now: your turn".'
         system: Reads the Areas from the Mapping record.
         parts: [overview]
       - id: first-list
-        does: Corrects the Areas in the agent and picks the one to start with.
-        sees: When the agent has listed that Area’s Flows, the page shows the Area with its Flows to write.
-        system: Reads the Flows to write the agent saved.
+        does: Picks the Area to start with, in the agent.
+        sees: When the agent has listed that Area’s Flows, the page shows the Area with its Flows to write. Each one the agent then writes shows as written.
+        system: Reads the Flows to write, then the Flows, that the agent saved.
         parts: [knowledge-base-reading, overview]
     qa:
       setup:
@@ -89,10 +89,10 @@ variants:
           expect: The card says Mapping now and what the agent does. Happening now lists it too.
         - id: areas-found
           do: Wait for the agent to come back with the Areas.
-          expect: The card says Your turn and lists the same Areas as the agent.
+          expect: The card says Your turn and to pick the Area to start with, and lists the same Areas as the agent.
         - id: first-list
-          do: Correct the Areas in the agent and pick one. Wait for its list of Flows.
-          expect: The page shows that Area with its Flows to write.
+          do: Pick an Area in the agent. Wait for its list of Flows, then for the first Flow it writes.
+          expect: The page shows that Area with its Flows to write, then the first Flow as written.
   - id: no-flow-written
     name: No Flow is written yet
     diverges_at: open

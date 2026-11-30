@@ -1,6 +1,6 @@
 name: Maintain the Knowledge base skill
-is: Guides the agent through updating the Knowledge base and writing every affected Flow during the app task.
+is: Guides the agent through updating the Knowledge base and writing every affected Flow during the app task, and through correcting it when the Builder says it reads wrong.
 anchors:
-  - label: The instructions for maintaining affected Flows
+  - label: The instructions for maintaining affected Flows and for correcting what reads wrong
     at: skills/maintain-knowledge-base/SKILL.md
     side: backend

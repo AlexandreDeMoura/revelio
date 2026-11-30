@@ -8,7 +8,7 @@ Pilot: waiting for the Builder
 | Area | Is | Flows, roughly | Such as | State |
 |---|---|---|---|---|
 | Setup | Installing Revelio in an app, upgrading it and removing it. | 5 | Install Revelio; Remove Revelio | not gone into |
-| Mapping | An agent writing the knowledge base from zero with you, one Area at a time. | 6 | Take the inventory; Write a Flow; Finish the mapping | not gone into |
+| Mapping | An agent writing the knowledge base from zero with you, one Area at a time. | 6 | Take the inventory; Write a Flow; Finish the mapping | in progress |
 | Keeping it true | The knowledge base updated and checked after every code change. | 4 | Update the knowledge base after a code change; Check the knowledge base; Agent sent back by a failing check | not gone into |
 | Web view | Reading the Knowledge base and checking Flows by hand in the browser. | 8 | Open the web view; See what changed; Check a Flow by hand | in progress |
 | VS Code | Reading the Knowledge base in the Revelio view beside the app's code. | 6 | Read a Flow in VS Code; Follow the mapping in VS Code; Check a Flow by hand in VS Code | done |
@@ -26,9 +26,9 @@ An Entry point is a page, an endpoint, a scheduled job or an incoming event: a p
 | command | revelio check (npx revelio-ai check) | src/cli.ts | Keeping it true | not looked at yet |
 | command | revelio view [--port] (npx revelio-ai view) | src/cli.ts | Web view | Flow: open-the-web-view |
 | command | Revelio: Open (also the Revelio button in the status bar) | packages/vscode-extension/src/extension.ts | VS Code | Flow: read-a-flow-in-vs-code |
-| skill | /map-the-app | skills/map-the-app/SKILL.md | Mapping | not looked at yet |
+| skill | /map-the-app | skills/map-the-app/SKILL.md | Mapping | Flow: map-the-first-area, Flow: carry-on-the-mapping, Flow to write: finish-the-mapping |
 | skill | write-a-flow | skills/write-a-flow/SKILL.md | Mapping | Flow: write-a-flow; also used by Keeping it true for affected Flows without a file |
-| skill | maintain-knowledge-base | skills/maintain-knowledge-base/SKILL.md | Keeping it true | Flow: update-the-knowledge-base-after-a-code-change |
+| skill | maintain-knowledge-base | skills/maintain-knowledge-base/SKILL.md | Keeping it true | Flow: update-the-knowledge-base-after-a-code-change, Flow: correct-the-knowledge-base |
 | event | Codex or Claude Code Stop event, through revelio stop-hook | src/cli.ts | Keeping it true | not looked at yet |
 | page | / (the Overview) | packages/vscode-extension/webview/src/app.tsx | Web view | Flow: open-the-web-view, Flow to write: search-the-knowledge-base, Flow: open-a-flow-to-write, Flow: switch-the-theme |
 | page | /?page=changes (Changes) | packages/vscode-extension/webview/src/app.tsx | Web view | Flow: see-what-changed, Flow to write: search-the-knowledge-base |

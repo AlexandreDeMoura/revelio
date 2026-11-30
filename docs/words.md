@@ -7,7 +7,7 @@ The examples use an app you probably know: Claude on the web, at claude.ai. Its 
 - [Your app, in plain words](#your-app-in-plain-words): [Knowledge base](#knowledge-base), [Area](#area), [Flow](#flow), [Flow to write](#flow-to-write), [Actor](#actor), [Trigger](#trigger), [Main path](#main-path), [Variant](#variant)
 - [What points to the code](#what-points-to-the-code): [System](#system), [Part](#part), [Entity](#entity), [Anchor](#anchor)
 - [Testing by hand](#testing-by-hand): [Manual QA Check](#manual-qa-check), [Prepare](#prepare), [QA results](#qa-results), [Could not perform](#could-not-perform)
-- [While your app is mapped](#while-your-app-is-mapped): [Mapping record](#mapping-record), [Entry point](#entry-point), [Pilot](#pilot)
+- [While your app is mapped](#while-your-app-is-mapped): [Mapping record](#mapping-record), [Entry point](#entry-point)
 - [As your app changes](#as-your-app-changes): [Not committed](#not-committed), [Knowledge base check](#knowledge-base-check)
 
 ## Your app, in plain words
@@ -26,7 +26,7 @@ A region of your app you’d name in conversation, like Chat or Billing. Every F
 
 Claude on the web might have: Sign-in, Conversations, Composer, Projects, Billing and Settings. Composer is everything that shapes a message before it’s sent: adding files, skills, connectors or a design system, turning on Research, and picking the model and its thinking effort. Billing is about choosing a plan, paying for it, and getting the invoices.
 
-Good to know: when it first reads your code, Revelio proposes the Areas it sees, and you correct them before any Flow is written. Areas don’t nest. A Flow can be moved to another Area and stays the same Flow.
+Good to know: when it first reads your code, Revelio proposes the Areas it sees and asks which one to start with. You can correct them then, or at any time later. Areas don’t nest. A Flow can be moved to another Area and stays the same Flow.
 
 ### Flow
 
@@ -161,14 +161,6 @@ A place where something outside your app starts something inside it: a page, an 
 In Claude on the web: the page `/new`, where a chat starts, the job that renews subscriptions each month, or the event the payment provider sends when a renewal fails.
 
 Good to know: every Flow starts at one. One Entry point can serve several Flows, and some serve none. Revelio lists them all when it first reads your code, so that no part of your app is left out without a reason. The agent says “pages, endpoints, scheduled jobs and incoming events”; the word itself only shows up as a column in the [Mapping record](#mapping-record).
-
-### Pilot
-
-A stop after the first two or three Flows, so you can check they read right to you before more are written.
-
-If the mapping starts with Conversations, the pilot might stop after *Start a chat* and *Share a chat*.
-
-Good to know: read those Flows in the web view and follow their Manual QA Checks, then tell the agent what reads wrong. It fixes the Flows and tells you which of its instructions led to each mistake, so that the instruction itself can be corrected. The pilot runs once per mapping.
 
 ## As your app changes
 
