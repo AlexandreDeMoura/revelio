@@ -9,7 +9,7 @@ import { activityFolder, recordActivity } from "../../../../src/activity.js";
 import { recordQaResult } from "../../../../src/qa-results.js";
 import { commitFileUri, openCommit, openUncommitted } from "../../src/actions";
 import { watchActivity } from "../../src/activity-watch";
-import { watchQaResults } from "../../src/qa-results-watch";
+import { watchPersonalFile } from "../../src/personal-file-watch";
 
 const VIEW_TYPE = "revelio.view";
 
@@ -191,7 +191,7 @@ describe("The QA Results file", () => {
     const { root } = appWithTwoCommits();
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "revelio-home-")), ".revelio", "app", "qa-results.json");
     let changes = 0;
-    watch = watchQaResults(file, () => changes++);
+    watch = watchPersonalFile(file, () => changes++);
     // The watcher starts a moment after it is made.
     await new Promise((resolve) => setTimeout(resolve, 500));
 

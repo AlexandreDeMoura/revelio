@@ -25,7 +25,7 @@ export function shapeFlags(listed: unknown): {
     const name = nameOf(value) ?? `Flag ${index + 1}`;
     if (isText(value.id)) ids.push({ name, id: value.id });
     const { flag, wrong } = shapeFlag(value);
-    if (wrong.length) unreadable.push({ flag: name, wrong });
+    if (wrong.length) unreadable.push({ flag: name, ...(isText(value.id) ? { id: value.id } : {}), wrong });
     else flags.push({ name, flag });
   });
   return { flags, unreadable, ids };
@@ -234,7 +234,7 @@ export function readFlags({ flows, parts }: Pick<KnowledgeBase, "flows" | "parts
         ...(times.get(flag.id)! > 1 ? [`has the id "${flag.id}", which another Flag has`] : []),
         ...(usable ? [] : missing.map((reference) => `names ${reference}, which is not there`)),
       ];
-      if (wrong.length) hidden.push({ flow: id, flag: `Flag "${flag.title}"`, wrong });
+      if (wrong.length) hidden.push({ flow: id, flag: `Flag "${flag.title}"`, id: flag.id, wrong });
       else readable.push({ flow: id, flag, missing });
     }
   }

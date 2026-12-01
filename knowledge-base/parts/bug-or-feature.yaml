@@ -1,0 +1,21 @@
+name: Bug or Feature?
+is: Puts the app's new Cases to the Builder in the Revelio view in VS Code, one at a time in Sections of up to three, shows what the knowledge base says only once a Case is ruled, and says why when there is no Case to judge.
+anchors:
+  - label: Bug or Feature? on the Overview, with the number of new Cases
+    at: packages/vscode-extension/webview/src/bug-or-feature.tsx#CasesBand
+    side: screen
+  - label: The page, its Section, its end and what it says with no Case to judge
+    at: packages/vscode-extension/webview/src/bug-or-feature.tsx#BugOrFeature
+    side: screen
+  - label: A Case, its question, its keys and what shows after the Ruling
+    at: packages/vscode-extension/webview/src/case-page.tsx#CasePage
+    side: screen
+  - label: The Cases of the knowledge base, in order, and the Flags that give none
+    at: packages/vscode-extension/webview/src/to-cases.ts#currentCases
+    side: screen
+  - label: The Cases a Section takes
+    at: packages/vscode-extension/webview/src/to-cases.ts#takeSection
+    side: screen
+  - label: The Section under way, the choices on a Case and the Rulings that can be undone
+    at: packages/vscode-extension/webview/src/use-review.ts#useReview
+    side: screen

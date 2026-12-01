@@ -3011,3 +3011,968 @@ button.list-flow.new:hover {
   gap: 6px;
   font-size: 12px;
 }
+
+/* ---------- Bug or Feature? ---------- */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.primary-button.big,
+.secondary-button.big {
+  height: 32px;
+  padding: 0 14px;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.secondary-button.big {
+  padding: 0 12px;
+  font-weight: 400;
+}
+
+.primary-button kbd {
+  color: inherit;
+  border-color: color-mix(in srgb, currentColor 50%, transparent);
+}
+
+.primary-button:disabled,
+.secondary-button:disabled {
+  opacity: 0.5;
+}
+
+.secondary-button.plain {
+  background: none;
+}
+
+.secondary-button.plain:hover {
+  background: var(--rv-hover);
+}
+
+.with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cases-band {
+  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--rv-border);
+  border-radius: 8px;
+  background: var(--rv-bg-sunken);
+}
+
+.cases-band > svg {
+  flex-shrink: 0;
+  color: var(--rv-fg-muted);
+}
+
+.cases-band.waits {
+  border-color: color-mix(in srgb, var(--rv-link) 55%, transparent);
+  background: color-mix(in srgb, var(--rv-accent) 6%, transparent);
+}
+
+.cases-band.waits > svg {
+  color: var(--rv-link);
+}
+
+.cases-band-text {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cases-band h2 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rv-fg-strong);
+}
+
+.cases-band-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.cases-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.cases {
+  flex: 1;
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 24px 24px 40px;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+/* A heading gets the focus when its question shows. It is not a control. */
+.cases :is(h1, h2)[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.cases h1 {
+  font-size: 24px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--rv-fg-strong);
+}
+
+.cases h2 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--rv-fg-strong);
+}
+
+.cases h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rv-fg-strong);
+}
+
+.cases strong,
+.case-bar strong {
+  font-weight: 600;
+  color: var(--rv-fg-strong);
+}
+
+.case-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: 12px;
+}
+
+.case-book {
+  height: 28px;
+  padding: 0 4px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.case-book:hover {
+  background: var(--rv-hover);
+}
+
+.case-position {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.case-segments {
+  display: flex;
+  gap: 3px;
+}
+
+.case-segments span {
+  width: 18px;
+  height: 4px;
+  box-sizing: border-box;
+  border: 1px solid var(--rv-border-strong);
+  border-radius: 2px;
+}
+
+.case-segments .settled {
+  border-color: var(--rv-fg-muted);
+  background: var(--rv-fg-muted);
+}
+
+.case-segments .current {
+  border-color: var(--rv-accent);
+}
+
+.case-title {
+  margin-top: 14px;
+}
+
+.case-source {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--rv-fg-muted);
+}
+
+.case-chip {
+  padding: 0 7px;
+  border: 1px solid var(--rv-border-strong);
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--rv-fg-strong);
+}
+
+.case-source .case-chip {
+  margin-left: auto;
+}
+
+.case-chip.undecided {
+  border-style: dashed;
+  color: var(--rv-fg-muted);
+}
+
+.case-note {
+  margin-top: 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--rv-border-strong);
+  border-radius: 6px;
+  background: var(--rv-bg-sunken);
+}
+
+.case-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--rv-fg-muted);
+}
+
+.case-again {
+  margin-top: 14px;
+}
+
+.walkthrough {
+  margin-top: 18px;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--rv-border);
+  border-radius: 8px;
+  background: var(--rv-bg-sunken);
+}
+
+.cases .walkthrough h2,
+.casebook-group h2 {
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--rv-fg-muted);
+}
+
+.case-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.case-steps li,
+.walkthrough-moment {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.case-steps li > :first-child {
+  padding-top: 1px;
+  font-size: 12px;
+  text-align: right;
+  color: var(--rv-fg-muted);
+}
+
+.walkthrough-moment {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rv-border);
+  color: var(--rv-fg-strong);
+}
+
+.walkthrough-moment svg {
+  justify-self: end;
+  margin-top: 3px;
+}
+
+.walkthrough-moment p {
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 500;
+}
+
+.case-ask,
+.kb-says {
+  margin-top: 22px;
+}
+
+.case-ask > p {
+  margin-top: 2px;
+}
+
+.case-ask-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.case-ask-head .link {
+  font-size: 12px;
+}
+
+.case-options {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 10px;
+}
+
+.case-options button,
+.case-severities button {
+  text-align: left;
+  border: 1px solid var(--rv-border-strong);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--rv-fg) 3%, var(--rv-bg));
+}
+
+.case-options button:hover,
+.case-severities button:hover {
+  background: var(--rv-hover);
+}
+
+.case-options button {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+}
+
+.case-option-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.case-options strong,
+.case-severities strong {
+  font-size: 15px;
+}
+
+.case-severities {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.case-severities button {
+  padding: 11px 14px;
+  display: grid;
+  grid-template-columns: 26px 86px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.case-severities kbd {
+  text-align: center;
+}
+
+.case-ask > .case-behavior {
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.stories {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 10px;
+}
+
+.story {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--rv-border-strong);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--rv-fg) 3%, var(--rv-bg));
+}
+
+.story.fine {
+  border-color: var(--rv-passed);
+}
+
+.story.defect {
+  border-color: var(--rv-failed);
+}
+
+.story > p {
+  flex: 1;
+}
+
+.story-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+  font-size: 12px;
+}
+
+.story-judgments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.story-judgments button {
+  height: 30px;
+  box-sizing: border-box;
+  padding: 0 8px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--rv-border-strong);
+  border-radius: 4px;
+}
+
+.story-judgments button:hover {
+  background: var(--rv-hover);
+}
+
+.story-judgments .fine[aria-pressed="true"] {
+  color: var(--rv-fg-strong);
+  border-color: var(--rv-passed);
+  background: color-mix(in srgb, var(--rv-passed) 12%, transparent);
+}
+
+.story-judgments .defect[aria-pressed="true"] {
+  color: var(--rv-fg-strong);
+  border-color: var(--rv-failed);
+  background: color-mix(in srgb, var(--rv-failed) 10%, transparent);
+}
+
+.case-ask > .case-after-stories {
+  margin-top: 12px;
+}
+
+.case-verdict {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--rv-border-strong);
+  border-radius: 8px;
+  background: var(--rv-bg-sunken);
+  font-size: 14px;
+}
+
+.case-verdict.split {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.case-verdict label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.case-verdict input {
+  width: 100%;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  font: inherit;
+  color: var(--rv-fg-strong);
+  background: var(--rv-input-bg);
+  border: 1px solid var(--rv-accent);
+  border-radius: 4px;
+}
+
+.conditions,
+.casebook-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.conditions button,
+.casebook-filters button {
+  padding: 3px 10px;
+  border: 1px solid var(--rv-border-strong);
+  border-radius: 14px;
+  text-align: left;
+}
+
+.conditions button:hover,
+.casebook-filters button:hover {
+  background: var(--rv-hover);
+}
+
+.conditions button[aria-pressed="true"],
+.casebook-filters button[aria-pressed="true"] {
+  border-color: var(--rv-accent);
+  background: color-mix(in srgb, var(--rv-accent) 16%, transparent);
+}
+
+.casebook-filters button[aria-pressed="true"] {
+  color: var(--rv-fg-strong);
+  font-weight: 600;
+}
+
+.conditions button svg {
+  margin-right: 5px;
+}
+
+.case-verdict-go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 12px;
+}
+
+.kb-says,
+.kb-quotes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kb-says h2 {
+  margin-bottom: 0;
+}
+
+.kb-why {
+  padding: 12px 14px;
+  border: 1px solid var(--rv-border-strong);
+  border-radius: 6px;
+  background: var(--rv-bg-sunken);
+}
+
+.kb-why p:first-child {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.kb-why p:last-child {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--rv-fg-strong);
+}
+
+.kb-quotes,
+.kb-part ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kb-quotes {
+  gap: 8px;
+}
+
+.kb-quotes li {
+  padding: 10px 14px;
+  border: 1px solid var(--rv-border);
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.kb-quotes li.kb-missing {
+  border-style: dashed;
+}
+
+.kb-missing p {
+  font-size: 13px;
+}
+
+.kb-where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-size: 12px;
+}
+
+.kb-where + p {
+  margin-top: 4px;
+}
+
+.kb-where .link {
+  text-align: left;
+}
+
+.kb-note {
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.kb-chip {
+  padding: 0 6px;
+  border: 1px solid var(--rv-border-strong);
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.kb-parts {
+  border: 1px solid var(--rv-border);
+  border-radius: 6px;
+}
+
+.kb-parts > button {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  text-align: left;
+}
+
+.kb-parts .turned {
+  transform: rotate(90deg);
+}
+
+.kb-part {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 14px 14px 36px;
+}
+
+.kb-part ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kb-part li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--rv-bg-sunken);
+}
+
+.case-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--rv-bg);
+  border-top: 1px solid var(--rv-border);
+}
+
+.case-bar > div {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 10px 24px;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.case-bar-state {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.case-bar-state .muted {
+  font-size: 12px;
+}
+
+.case-bar-state strong {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* The notice on the knowledge base stays clear of the bar. */
+body:has(.case-bar) .knowledge-base-notice {
+  bottom: 68px;
+}
+
+.section-end {
+  padding-top: 24px;
+  font-size: 14px;
+}
+
+.section-end > p:first-child {
+  font-size: 12px;
+}
+
+.section-end h1,
+.section-end h1 + p {
+  margin-top: 6px;
+}
+
+.section-end h1 + p {
+  font-size: 15px;
+}
+
+.case-list {
+  margin: 18px 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--rv-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.case-list > li + li {
+  border-top: 1px solid var(--rv-border);
+}
+
+.section-end .case-list > li,
+.case-list button {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 16px;
+  text-align: left;
+}
+
+.case-list button:hover {
+  background: var(--rv-hover);
+}
+
+.case-list button:focus-visible {
+  outline-offset: -2px;
+}
+
+.case-list-name {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  color: var(--rv-fg-strong);
+}
+
+.case-list-name .muted {
+  font-size: 12px;
+}
+
+.case-list .gone .case-list-name {
+  color: var(--rv-fg-muted);
+}
+
+.case-list-state {
+  max-width: 100%;
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 12px;
+}
+
+.section-end .case-list > li > :last-child {
+  font-size: 13px;
+}
+
+.cases-actions {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.cases-actions .link {
+  padding: 0 6px;
+}
+
+.casebook-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.casebook-head > div {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.casebook-empty {
+  margin-top: 24px;
+  padding: 28px 24px;
+  border: 1px dashed var(--rv-border-strong);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.casebook-empty p:last-child {
+  max-width: 420px;
+  margin: 6px auto 0;
+}
+
+.casebook-filters {
+  margin-top: 16px;
+}
+
+.casebook-group {
+  margin-top: 18px;
+}
+
+.casebook-group h2 {
+  margin-bottom: 6px;
+}
+
+.casebook-group .case-list {
+  margin: 0;
+}
+
+.casebook-none {
+  margin-top: 18px;
+}
+
+.cases-state {
+  padding-top: 40px;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.cases-state h1 {
+  font-size: 20px;
+}
+
+.cases-detail,
+.cases-skeleton {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.cases-detail,
+.unreadable {
+  padding: 10px 12px;
+  border: 1px solid var(--rv-border-strong);
+  border-radius: 6px;
+  background: var(--rv-bg-sunken);
+  font-size: 12px;
+}
+
+.unreadable {
+  margin-bottom: 16px;
+}
+
+.unreadable > p {
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.unreadable ul,
+.cases-detail ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.unreadable li,
+.cases-detail li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.cases-foot {
+  font-size: 12px;
+}
+
+.cases-skeleton {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cases-skeleton span {
+  height: 22px;
+  width: 70%;
+  border-radius: 6px;
+  background: var(--rv-code-bg);
+}
+
+.cases-skeleton span:first-child {
+  height: 10px;
+  width: 40%;
+}
+
+.cases-skeleton span:nth-child(3) {
+  height: 120px;
+  width: 100%;
+}
+
+.cases-skeleton span:nth-child(4) {
+  height: 60px;
+  width: 100%;
+}
+
+@media (max-width: 520px) {
+  .cases {
+    padding: 20px 16px 32px;
+  }
+
+  .case-bar > div {
+    padding: 10px 16px;
+  }
+
+  .case-source .case-chip {
+    margin-left: 0;
+  }
+
+  .case-severities button {
+    grid-template-columns: 26px minmax(0, 1fr);
+  }
+
+  .case-severities .muted {
+    grid-column: 2;
+  }
+}

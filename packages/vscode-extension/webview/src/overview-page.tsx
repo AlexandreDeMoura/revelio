@@ -1,6 +1,6 @@
 // The Overview: the app in plain words. How many Flows are written and how many are still to
 // write, the app as a list, what to map next, and what is happening now in knowledge-base/.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { LiveWork } from "./activity";
 import type { Search } from "./go-to";
 import type { Happening } from "./happening-now";
@@ -36,6 +36,7 @@ export function OverviewPage({
   openAreas,
   live,
   search,
+  cases,
   actions,
 }: {
   overview: Overview;
@@ -48,6 +49,8 @@ export function OverviewPage({
   // Now, in ms. Without it, the page reads the clock again every few seconds.
   now?: number;
   search?: Search;
+  // Bug or Feature?, where the view has it.
+  cases?: ReactNode;
   actions: OverviewActions;
 }) {
   const { app } = overview;
@@ -65,6 +68,7 @@ export function OverviewPage({
             <Progress written={overview.written} fresh={overview.newFlows} total={overview.written + overview.toWrite} />
           </div>
         </header>
+        {cases}
 
         <section aria-label="Your app, as a list" className="overview-panel">
           <div role="status" className={live ? `overview-status ${live.waiting ? "waiting" : "mapping"}` : "overview-status"}>

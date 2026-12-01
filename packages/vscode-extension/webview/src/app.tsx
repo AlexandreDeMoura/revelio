@@ -1,8 +1,9 @@
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { agentWork } from "../../../../src/view/agent-work.js";
 import { agentAt } from "../../../../src/view/handoff.js";
-import type { Activity, ExtensionMessage, KnowledgeBase, QaResult, QaResults } from "../../src/messages";
+import type { Activity, CasebookState, ExtensionMessage, KnowledgeBase, QaResult, QaResults } from "../../src/messages";
 import { activityHappenings, activityWords, liveWork, merged, withSources } from "./activity";
+import { BugOrFeature, CasesBand, isCasesPage, Reading } from "./bug-or-feature";
 import { ChangesPage } from "./changes-page";
 import { FlowPage, type FlowActions, type FlowLink, type ShownPart, type Tab } from "./flow-page";
 import type { Search } from "./go-to";
@@ -11,11 +12,13 @@ import type { Handed, Host, Page } from "./host";
 import { happenings, recordHappenings, type Happening } from "./happening-now";
 import { NothingMappedPage } from "./nothing-mapped-page";
 import { OverviewPage, useNow } from "./overview-page";
+import { currentCases, newCases, type Unreadable } from "./to-cases";
 import { toChanges } from "./to-changes";
 import { Toolbar } from "./toolbar";
 import { askPrompt, fixPrompt, flowOrder, toFlow } from "./to-flow";
 import { searchEntries, toNavigation } from "./to-navigation";
 import { checkCommand, toOverview, writePrompt } from "./to-overview";
+import { useReview } from "./use-review";
 
 type KnowledgeBaseMessage = Extract<ExtensionMessage, { type: "knowledgeBase" }>;
 type Problems = NonNullable<KnowledgeBaseMessage["problems"]>;
@@ -60,6 +63,8 @@ function Pages({ host, askAgent }: { host: Host; askAgent: AskAgent }) {
   const [visit, setVisit] = useState(0);
   // Null when results cannot be recorded; undefined until the extension has sent them.
   const [qaResults, setQaResults] = useState<QaResults | null>();
+  // Undefined until the extension has sent it. The browser never gets it.
+  const [casebook, setCasebook] = useState<CasebookState>();
   // The Areas open in the Overview's list: none at first, so Happening now shows without a scroll.
   const [openAreas, setOpenAreas] = useState<ReadonlySet<string>>(new Set());
   // What the agent, the Stop hook and the terminal did, as the extension sent it last.
@@ -86,6 +91,7 @@ function Pages({ host, askAgent }: { host: Host; askAgent: AskAgent }) {
         setGit(says);
       }
       else if (message.type === "qaResults") setQaResults(message.results);
+      else if (message.type === "casebook") setCasebook(message.state);
       else if (message.type === "activity") setActivity({ events: message.events, sessions: message.sessions, mapping: message.mapping });
       else if (message.type === "error") setRefreshFailed(true);
     });
@@ -99,6 +105,7 @@ function Pages({ host, askAgent }: { host: Host; askAgent: AskAgent }) {
   }), [host]);
 
   if (received?.type === "noWorkspace") return <Notice>Open your app's folder in VS Code to see its Knowledge base.</Notice>;
+  if (!received && !refreshFailed && isCasesPage(chosen)) return <Reading />;
   if (!received) return <Notice>{refreshFailed ? "Revelio could not read the Knowledge base. It will try again." : "Reading the knowledge base…"}</Notice>;
 
   const problems = received.problems ?? NO_PROBLEMS;
@@ -126,6 +133,7 @@ function Pages({ host, askAgent }: { host: Host; askAgent: AskAgent }) {
         <PageContent
           kb={received.knowledgeBase} problems={problems} chosen={chosen} visit={visit} show={show}
           git={git} activity={activity} work={work} openedAt={openedAt}
+          updating={updating} casebook={casebook} setCasebook={setCasebook}
           openAreas={openAreas} setOpenAreas={setOpenAreas} qaResults={qaResults} setQaResults={setQaResults}
           host={host} askAgent={askAgent} checkInTerminal={checkInTerminal}
         />
@@ -135,7 +143,7 @@ function Pages({ host, askAgent }: { host: Host; askAgent: AskAgent }) {
 }
 
 function PageContent({
-  kb, problems, chosen, visit, show, git, activity, work, openedAt,
+  kb, problems, chosen, visit, show, git, activity, work, openedAt, updating, casebook, setCasebook,
   openAreas, setOpenAreas, qaResults, setQaResults, host, askAgent, checkInTerminal,
 }: {
   kb: KnowledgeBase;
@@ -147,6 +155,10 @@ function PageContent({
   activity: Activity;
   work: ReturnType<typeof agentWork>;
   openedAt: number;
+  // Whether the knowledge base is being written.
+  updating: boolean;
+  casebook: CasebookState | undefined;
+  setCasebook: (state: CasebookState) => void;
   openAreas: ReadonlySet<string>;
   setOpenAreas: Dispatch<SetStateAction<ReadonlySet<string>>>;
   qaResults: QaResults | null | undefined;
@@ -191,11 +203,24 @@ function PageContent({
     () => merged(activityHappenings(activity.events, openedAt, words), withSources(feed, activity.events)),
     [words, activity.events, openedAt, feed],
   );
+  // Bug or Feature? is in VS Code only.
+  const inVsCode = (host.view ?? "vscode") === "vscode";
+  const review = useReview(host, root, casebook, setCasebook);
+  const { cases, unreadable: badFlags } = useMemo(() => currentCases(kb), [kb]);
+  // A file being written is not one that cannot be read.
+  const unreadable: Unreadable[] = [
+    ...badFlags,
+    ...(updating ? [] : problems.filter(({ file }) => file.startsWith("knowledge-base/flows")).map(({ file, detail }) => ({
+      file, detail, ...(file.endsWith(".yaml") && { flow: file.slice("knowledge-base/flows/".length, -".yaml".length) }),
+    }))),
+  ];
+  const casesNow = useNow(isCasesPage(chosen));
   const order = flowOrder(kb);
   const unreadableFlow = chosen.name === "flow" && problems.some(({ file }) =>
     file === `knowledge-base/flows/${chosen.flow}.yaml` || file === "knowledge-base/flows",
   );
-  const page: Page = chosen.name === "flow" && !order.includes(chosen.flow) && !unreadableFlow ? { name: "overview" } : chosen;
+  const missing = (chosen.name === "flow" && !order.includes(chosen.flow) && !unreadableFlow) || (isCasesPage(chosen) && !inVsCode);
+  const page: Page = missing ? { name: "overview" } : chosen;
   const pageKey = page.name === "flow" ? `flow:${page.flow}` : page.name;
   useLayoutEffect(() => {
     document.documentElement.scrollTop = 0;
@@ -203,6 +228,11 @@ function PageContent({
 
   const changes = git?.flows;
   const askToMap = () => askAgent({ kind: "map", title: "Map the app with an agent", prompt: writePrompt() });
+  const askToMapFirst = async () => {
+    const to = await askToMap();
+    if (to !== false) setMappedBy(to);
+    return to;
+  };
   const askToWrite = (flowToWrite: string) =>
     askAgent({ kind: "write", title: `Write “${flowToWrite}” with an agent`, prompt: writePrompt(flowToWrite) });
   const openFlow = (other: string) => show({ name: "flow", flow: other });
@@ -216,6 +246,49 @@ function PageContent({
         ? openFlow(entry.flow)
         : show({ name: "flow", flow: entry.flow }, "read", { path: entry.path, step: entry.step, part: entry.part }),
   };
+
+  const anyFlow = order.length > 0 || Object.values(kb.areas).some((area) => Object.keys(area.flows_to_write ?? {}).length > 0);
+  if (isCasesPage(page)) {
+    return (
+      <BugOrFeature
+        page={page}
+        app={kb.repo.name}
+        cases={cases}
+        unreadable={unreadable}
+        mapped={anyFlow || problems.length > 0}
+        casebook={casebook}
+        review={review}
+        hasFlow={(id) => order.includes(id)}
+        search={search}
+        now={casesNow}
+        actions={{
+          show,
+          openAnchor: (at) => host.post({ type: "openAnchor", at }),
+          openFlowFile: (id) => host.post({ type: "openFlowFile", flow: id }),
+          askToMap: askToMapFirst,
+          readAgain: () => host.post({ type: "ready" }),
+        }}
+      />
+    );
+  }
+  const waiting = newCases(cases, review.cases);
+  const underWay = review.section !== undefined && review.section.at < review.section.cases.length;
+  const band = inVsCode && (
+    <CasesBand
+      casebook={casebook}
+      fresh={waiting.length}
+      under={underWay}
+      judge={() => {
+        // A closed Section gives way to the next one.
+        if (review.section && !underWay) review.startSection(waiting);
+        show({ name: "cases" });
+      }}
+      openBook={() => {
+        review.setBookFrom("overview");
+        show({ name: "casebook" });
+      }}
+    />
+  );
 
   if (page.name === "flow" && unreadableFlow && !order.includes(page.flow)) {
     return (
@@ -255,13 +328,10 @@ function PageContent({
           areaPicked={work?.area !== undefined}
           handedTo={mappedBy}
           feed={allFeed}
+          cases={Object.keys(review.cases).length > 0 && band}
           actions={{
             openChanges,
-            askToMap: async () => {
-              const to = await askToMap();
-              if (to !== false) setMappedBy(to);
-              return to;
-            },
+            askToMap: askToMapFirst,
           }}
         />
       );
@@ -272,6 +342,7 @@ function PageContent({
         live={live}
         openAreas={openAreas}
         search={search}
+        cases={band}
         actions={{
           openFlow,
           openChanges,

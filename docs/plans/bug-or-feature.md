@@ -53,6 +53,9 @@ The wireframes leave these points open or show them differently. Decided here:
 - **The preview of an addition shows no current text.** It names the Flow, and the Step when the Flag has one, then the sentence to add or the condition of the split, marked “Suggested · not in the Flow yet”. The agent that records it chooses the Step field, and the Step for a Flag about the whole Flow, so the wireframes’ field name and current text go.
 - **Ruling again keeps the saved Ruling until the new one is complete.** Esc goes back to it. Decide later is not offered, since it would erase the Ruling. Undo after ruling again restores the earlier Ruling.
 - **Undo covers Rulings made since the view opened.** After a reload, the Case offers **Rule it again** instead.
+- **Hiding the Revelio tab ends its Section and its Undo.** VS Code loads the view again when its tab shows again, as after a reload. The Rulings stay.
+- **A Case that left the Knowledge base offers no Undo.** It could not be ruled again after it.
+- **Two windows never overwrite each other.** Each change names the Casebook entry it starts from, and is refused when another window changed it.
 - **A new Ruling starts with a new prompt.** It clears the edited prompt and the handoff note of the Ruling before it.
 - **A Section takes its Cases when it starts,** in the order of the Flows on the Overview, then the order of the Flags in the file. A Two-context case that would be the second in its Section waits for the next one. Flags written meanwhile wait too. The Section number counts from 1 each time the view opens.
 - **Prompts ask for `npx revelio-ai check`.** The wireframes’ `git revelio check` no longer exists.

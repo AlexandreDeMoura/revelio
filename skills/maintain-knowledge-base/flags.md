@@ -66,7 +66,7 @@ Every field is required but `at`. The Builder rules from `title`, `walkthrough` 
 - `drafts.intended` is the sentence that would record the behavior in the Flow as the Builder's decision. It says "on purpose" and gives a reason the Builder could hold.
 - `drafts.repro` has two to five `steps` for someone who knows the app only from its screen, and what to `observe`: the one thing that, seen, shows the behavior is real. What you read in the code and nobody has seen on screen is confirmed or refuted there.
 
-A behavior that is right in one ordinary situation and wrong in another is a **Two-context case**. It has one more field, with the behavior, a short story of each situation, and about three conditions that could tell them apart:
+A behavior that is right in one ordinary situation and wrong in another is a **Two-context case**. It has one more field, with the behavior, a short story of each situation, and about three conditions that could tell them apart. Each completes “It’s a defect when …”, in lower case and without a full stop:
 
 ```yaml
     two_contexts:
@@ -78,9 +78,9 @@ A behavior that is right in one ordinary situation and wrong in another is a **T
         title: A thread with a file
         text: The agent spent an hour on a file, and the Member chooses Delete by mistake.
       conditions:
-        - The thread holds a file.
-        - The thread is more than a day old.
-        - Someone else can open the thread.
+        - the thread holds a file
+        - the thread is more than a day old
+        - someone else can open the thread
 ```
 
 ## Keep the Flags current

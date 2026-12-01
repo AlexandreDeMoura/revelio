@@ -15,5 +15,5 @@ anchors:
     at: src/view.ts#change
     side: backend
   - label: Watching for a QA Result written by the browser
-    at: packages/vscode-extension/src/qa-results-watch.ts#watchQaResults
+    at: packages/vscode-extension/src/personal-file-watch.ts#watchPersonalFile
     side: backend

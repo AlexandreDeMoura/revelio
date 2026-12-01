@@ -18,7 +18,7 @@ export function pageFromUrl(url: URL): Page {
 }
 
 export function pageUrl(page: Page) {
-  if (page.name !== "flow") return page.name === "overview" ? "/" : "/?page=changes";
+  if (page.name !== "flow") return page.name === "changes" ? "/?page=changes" : "/";
   const query = new URLSearchParams({ flow: page.flow });
   if (page.path && page.path !== "main") query.set("path", page.path);
   if (page.tab === "check") query.set("tab", page.tab);

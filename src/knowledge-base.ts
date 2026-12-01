@@ -61,7 +61,8 @@ export type Flag = {
 };
 
 // A Flag that cannot be read, as a sentence names it, and what is wrong with it.
-export type UnreadableFlag = { flag: string; wrong: string[] };
+// Its `id`, when it has one.
+export type UnreadableFlag = { flag: string; id?: string; wrong: string[] };
 
 export type FlowFile = {
   name: string;

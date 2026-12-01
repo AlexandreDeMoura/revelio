@@ -1,7 +1,7 @@
 // The Overview of an app with no Flow and no Flow to write. It offers to map the app, then follows
 // the first mapping: the agent reads the code, then the Builder picks one of the Areas it found. Once
 // the agent lists the Flows of an Area, the Overview takes its place.
-import { useRef, type RefObject } from "react";
+import { useRef, type ReactNode, type RefObject } from "react";
 import { agentAt, handedToMapWords } from "../../../../src/view/handoff.js";
 import type { LiveWork } from "./activity";
 import type { Happening } from "./happening-now";
@@ -28,6 +28,7 @@ export function NothingMappedPage({
   handedTo,
   feed,
   now,
+  cases,
   actions,
 }: {
   app: string;
@@ -43,6 +44,8 @@ export function NothingMappedPage({
   feed: Happening[];
   // Now, in ms. Without it, the page reads the clock again every few seconds.
   now?: number;
+  // Bug or Feature?, when the Casebook holds Cases of this app.
+  cases?: ReactNode;
   actions: NothingMappedActions;
 }) {
   const ticking = useNow(feed.length > 0);
@@ -64,6 +67,7 @@ export function NothingMappedPage({
             <p className="overview-summary">{headline(stage, areas.length)}</p>
           </div>
         </header>
+        {cases}
         <section aria-labelledby="start-title" className={`start-card ${stage === "empty" ? "" : "started"}`}>
           {/* Stays there at every stage, so that a prompt just handed over still shows if the stage goes back. */}
           <Start app={app} working={live !== undefined} hidden={stage !== "empty"} onShowHow={showHow} askToMap={actions.askToMap} />

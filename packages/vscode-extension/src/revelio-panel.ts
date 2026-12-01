@@ -2,6 +2,7 @@ import os from "node:os";
 import path from "node:path";
 import * as vscode from "vscode";
 import { activityFolder } from "../../../src/activity.js";
+import { casebookFile } from "../../../src/casebook.js";
 import { qaResultsFile } from "../../../src/qa-results.js";
 import { knowledgeBaseReader } from "../../../src/read-knowledge-base.js";
 import { openAnchor, openCommit, openFlowFile, openTerminal, openUncommitted } from "./actions";
@@ -9,12 +10,13 @@ import { activityMessage } from "../../../src/view/activity-message.js";
 import { watchActivity } from "./activity-watch";
 import { wantsPoll } from "../../../src/view/agent-work.js";
 import { findClaude, readAgentSessions } from "../../../src/view/agent-sessions.js";
+import { casebookMessage, changeCase, type CaseChange } from "../../../src/view/casebook-message.js";
 import { changesMessage } from "../../../src/view/changes-message.js";
 import { claudeCode, copyPrompt, handOff, handoffTargetsMessage } from "./handoff";
 import { knowledgeBaseMessage } from "./knowledge-base-message";
 import type { ActivityEvent, ExtensionMessage, FlowChange, SessionStatus, WebviewMessage } from "./messages";
 import { changeQaResults, qaResultsMessage, type QaChange } from "../../../src/view/qa-results-message.js";
-import { watchQaResults } from "./qa-results-watch";
+import { watchPersonalFile } from "./personal-file-watch";
 import { anchoredFiles, refreshFor, refresher, type Refresh } from "./refresh";
 import { newNonce, webviewHtml } from "./webview-html";
 
@@ -52,7 +54,9 @@ export class RevelioPanel {
   private readonly readKnowledgeBase = knowledgeBaseReader();
   private watcher: vscode.FileSystemWatcher | undefined;
   // Watches the Builder's QA Results file, so what the web view records shows here too.
-  private qaWatch: { file: string; watcher: vscode.Disposable } | undefined;
+  private qaWatch: FileWatch | undefined;
+  // Watches the Builder's Casebook file, so what another window records shows here too.
+  private casebookWatch: FileWatch | undefined;
   private readonly refresh = refresher((what) => void this.send(what), 150);
   // The files the Anchors of the knowledge base last sent point to.
   private anchored = new Set<string>();
@@ -127,6 +131,9 @@ export class RevelioPanel {
       case "noteQaResult":
       case "resetQaResults":
         return void (root && this.changeQaResults(root, message));
+      case "judgeCase":
+      case "undoCase":
+        return void (root && this.changeCase(root, message));
     }
   }
 
@@ -140,6 +147,22 @@ export class RevelioPanel {
     }
     if (refused) void vscode.window.showErrorMessage(`Revelio did not record the QA Result: ${refused}`);
     this.postQaResults(root);
+  }
+
+  // Writes the change, then sends the Casebook again: the page shows what the file holds.
+  private changeCase(root: string, change: CaseChange): void {
+    let refused: string | undefined;
+    try {
+      refused = changeCase(root, os.homedir(), change, this.readKnowledgeBase);
+    } catch (error) {
+      refused = (error as Error).message;
+    }
+    if (refused) void vscode.window.showErrorMessage(`Revelio did not change your Casebook: ${refused}`);
+    this.postCasebook(root);
+  }
+
+  private postCasebook(root: string | undefined): void {
+    this.post(casebookMessage(root, os.homedir()));
   }
 
   private postHandoffTargets(): void {
@@ -159,13 +182,14 @@ export class RevelioPanel {
   private async send(what: Refresh): Promise<void> {
     const send = ++this.sends;
     const root = appRoot();
-    this.watchQaResults(root);
+    this.watchPersonalFiles(root);
     this.watchActivity(root);
     const message = knowledgeBaseMessage(root, this.readKnowledgeBase);
     if (what === "knowledgeBase") {
       this.anchored = message.type === "knowledgeBase" ? anchoredFiles(message.knowledgeBase) : new Set();
       this.post(message);
       this.postQaResults(root);
+      this.postCasebook(root);
       // The Mapping record is in the knowledge base.
       this.postActivity();
     }
@@ -193,19 +217,12 @@ export class RevelioPanel {
     this.watcher?.onDidDelete(changed);
   }
 
-  // Watches the QA Results file of the app open now. It moves with the app's first commit, so it
-  // is found again each time the view sends, as a first commit or another folder can change it.
-  private watchQaResults(root: string | undefined): void {
-    const file = root && qaResultsFile(root, os.homedir());
-    if (file === this.qaWatch?.file) return;
-    this.qaWatch?.watcher.dispose();
-    this.qaWatch = undefined;
-    if (!file) return;
-    try {
-      this.qaWatch = { file, watcher: watchQaResults(file, () => this.postQaResults(appRoot())) };
-    } catch (error) {
-      void vscode.window.showErrorMessage(`Revelio cannot watch your QA Results: ${(error as Error).message}`);
-    }
+  // Watches the QA Results and the Casebook of the app open now. They move with the app's first
+  // commit, so they are found again each time the view sends, as a first commit or another folder
+  // can change them.
+  private watchPersonalFiles(root: string | undefined): void {
+    this.qaWatch = watchAgain(this.qaWatch, root && qaResultsFile(root, os.homedir()), "QA Results", () => this.postQaResults(appRoot()));
+    this.casebookWatch = watchAgain(this.casebookWatch, root && casebookFile(root, os.homedir()), "Casebook", () => this.postCasebook(appRoot()));
   }
 
   // Watches the activity folder of the app open now, which moves with its first commit as the QA
@@ -258,8 +275,24 @@ export class RevelioPanel {
     clearInterval(this.poll);
     this.watcher?.dispose();
     this.qaWatch?.watcher.dispose();
+    this.casebookWatch?.watcher.dispose();
     this.activityWatch?.watcher.dispose();
     for (const disposable of this.disposables.splice(0)) disposable.dispose();
+  }
+}
+
+type FileWatch = { file: string; watcher: vscode.Disposable };
+
+// The watch on `file`: the one there is when it is on that file, else a new one in its place.
+function watchAgain(was: FileWatch | undefined, file: string | undefined, what: string, changed: () => void): FileWatch | undefined {
+  if (file === was?.file) return was;
+  was?.watcher.dispose();
+  if (!file) return undefined;
+  try {
+    return { file, watcher: watchPersonalFile(file, changed) };
+  } catch (error) {
+    void vscode.window.showErrorMessage(`Revelio cannot watch your ${what}: ${(error as Error).message}`);
+    return undefined;
   }
 }
 

@@ -8,6 +8,7 @@ The examples use an app you probably know: Claude on the web, at claude.ai. Its 
 - [What points to the code](#what-points-to-the-code): [System](#system), [Part](#part), [Entity](#entity), [Anchor](#anchor)
 - [Testing by hand](#testing-by-hand): [Manual QA Check](#manual-qa-check), [Prepare](#prepare), [QA results](#qa-results), [Could not perform](#could-not-perform)
 - [While your app is mapped](#while-your-app-is-mapped): [Mapping record](#mapping-record), [Entry point](#entry-point), [Flag](#flag)
+- [Bug or Feature?](#bug-or-feature): [Case](#case), [Ruling](#ruling), [Casebook](#casebook)
 - [As your app changes](#as-your-app-changes): [Not committed](#not-committed), [Knowledge base check](#knowledge-base-check)
 
 ## Your app, in plain words
@@ -169,6 +170,32 @@ Something your app does that you may want to judge, as a bug or as meant.
 In Claude on the web, on *Delete a chat*: the chat and its files go at once, without a question or a way back. That loses work for someone who misclicks, and is quick for someone who clears old chats. Only you can say which one the app is for.
 
 Good to know: the agent writes a Flag on a Flow, or on one of its Steps, when it traced how someone gets there and what it costs them. It keeps the Flag while the behavior stays, and removes it once the behavior is fixed, or once the Flow says it is on purpose. Tell the agent that a behavior is meant, and why, to have it recorded in the Flow.
+
+## Bug or Feature?
+
+Where you judge the [Flags](#flag), in VS Code.
+
+### Case
+
+One behavior put to you to judge. Each one comes from a Flag.
+
+*Delete a chat* might give “A chat disappears at once”: how you get there, in two to four steps, then the moment to judge.
+
+Good to know: you judge before you read why the agent wrote it down. Some Cases tell one behavior in two situations, and you judge each. They come in Sections of up to three, then a place to stop.
+
+### Ruling
+
+Your judgment on a Case: Bug, Intended, Need reproduction, or a split, when it is fine in one situation and a defect in the other.
+
+For “A chat disappears at once”, you might say it is a defect when the chat has files, and fine otherwise.
+
+Good to know: a Bug also says how bad it is. You can undo a Ruling, rule a Case again, or decide later. A Ruling does not change your app or its Flows.
+
+### Casebook
+
+The Cases you ruled or put aside, each with what you saw at the time.
+
+Good to know: like your QA results, it is yours alone, in `~/.revelio/` on your computer. A Case stays readable once its behavior is fixed.
 
 ## As your app changes
 

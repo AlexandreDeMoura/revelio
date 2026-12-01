@@ -113,7 +113,7 @@ describe("reading Flags", () => {
 
     expect(readable.map((read) => read.flag.id)).toEqual(["other"]);
     expect(hidden).toEqual([
-      { flow: "approve-a-tool-call", flag: 'Flag "The tool runs at once"', wrong: [`names ${missing}, which is not there`] },
+      { flow: "approve-a-tool-call", flag: 'Flag "The tool runs at once"', id: flag.id, wrong: [`names ${missing}, which is not there`] },
     ]);
   });
 
@@ -126,7 +126,7 @@ describe("reading Flags", () => {
     expect(problems).toEqual([]);
     expect(readable.map((read) => read.flag.id)).toEqual(["other"]);
     expect(hidden).toEqual([
-      { flow: "approve-a-tool-call", flag: 'Flag "The tool runs at once"', wrong: ["is missing `walkthrough`"] },
+      { flow: "approve-a-tool-call", flag: 'Flag "The tool runs at once"', id: flag.id, wrong: ["is missing `walkthrough`"] },
       { flow: "approve-a-tool-call", flag: "Flag 2", wrong: ["has no fields"] },
     ]);
   });

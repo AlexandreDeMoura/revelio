@@ -12,7 +12,15 @@ export type FlowPosition = {
   qa?: number;
 };
 
-export type Page = { name: "overview" } | { name: "changes" } | ({ name: "flow"; flow: string } & FlowPosition);
+// "cases" is Bug or Feature?, "casebook" its Casebook, and "case" a Case opened from it, by its
+// Flag's id. Only VS Code has them.
+export type Page =
+  | { name: "overview" }
+  | { name: "changes" }
+  | { name: "cases" }
+  | { name: "casebook" }
+  | { name: "case"; flag: string }
+  | ({ name: "flow"; flow: string } & FlowPosition);
 
 export type Host = {
   post(message: WebviewMessage): void;
@@ -29,7 +37,7 @@ export type Host = {
 };
 
 // As VS Code keeps it. A view that showed the Overview keeps neither.
-type SavedState = { flow?: string; changes?: true };
+type SavedState = { flow?: string; changes?: true; cases?: true; casebook?: true; flag?: string };
 
 // Given to the webview by VS Code. It can be called only once per page.
 declare function acquireVsCodeApi(): {
@@ -50,11 +58,22 @@ export function vscodeHost(): Host {
     savedPage: () => {
       const state = vscode.getState();
       if (state?.flow !== undefined) return { name: "flow", flow: state.flow };
+      if (state?.flag !== undefined) return { name: "case", flag: state.flag };
+      if (state?.casebook) return { name: "casebook" };
+      if (state?.cases) return { name: "cases" };
       return state?.changes ? { name: "changes" } : { name: "overview" };
     },
-    savePage: (page) =>
-      vscode.setState(page.name === "flow" ? { flow: page.flow } : page.name === "changes" ? { changes: true } : {}),
+    savePage: (page) => vscode.setState(saved(page)),
   };
+}
+
+function saved(page: Page): SavedState {
+  switch (page.name) {
+    case "overview": return {};
+    case "flow": return { flow: page.flow };
+    case "case": return { flag: page.flag };
+    default: return { [page.name]: true };
+  }
 }
 
 // Where a prompt went: the target the Builder chose, or true when the view cannot tell which.

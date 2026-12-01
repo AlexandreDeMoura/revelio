@@ -117,3 +117,19 @@ export const Checklist = icon(
     <path d="M5.5 2V1h5v1M5.5 7.5l1.5 1.5 3-3M5.5 12h5" />
   </>,
 );
+export const Scale = icon(
+  <path d="M8 2.5v11M5 13.5h6M3 4.5h10M3 4.5L1.5 8.5a1.6 1.6 0 003 0zM13 4.5l-1.5 4a1.6 1.6 0 003 0z" />,
+);
+export const Book = icon(
+  <>
+    <path d="M3 2.5h8.5a1.5 1.5 0 011.5 1.5v9.5H4.5A1.5 1.5 0 013 12z" />
+    <path d="M3 12a1.5 1.5 0 011.5-1.5H13" />
+  </>,
+);
+export const Flag = icon(<path d="M3.5 14V2.5M3.5 3h8l-1.5 3 1.5 3h-8" />);
+export const Info = icon(
+  <>
+    <circle cx="8" cy="8" r="6" />
+    <path d="M8 7.2v4M8 5v.3" />
+  </>,
+);
