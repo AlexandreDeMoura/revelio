@@ -47,6 +47,9 @@ The wireframes leave these points open or show them differently. Decided here:
 - **What “unreadable” covers.** A Flow file that is not valid YAML cannot be read at all: the view keeps its last readable version while it is open, as it does today. A Flag with the wrong shape, such as a Walkthrough without its moment, is unreadable alone.
 - **A reference that does not resolve leaves the Case available** while its source Step, when it names one, resolves and at least one quote can be shown. The reveal says which reference was not found. Otherwise the Case is hidden and the notice names it, as for an unreadable Flag. The Deterministic Check reports all of these.
 - **Flags that share an ID are all hidden.** A Ruling on one would be taken for a Ruling on the other. The notice names each of them, as for an unreadable Flag.
+- **A recorded decision says “on purpose”.** A Flow has no field for a decision, and a sentence that describes the behavior does not decide it. The sentence of an Intended Ruling says it is on purpose and why, and that of a split adds its condition. That is how the mapper tells a decision from a description, so `drafts.intended` is written that way.
+- **A split keeps its Flag.** The defect is still in the other situations. The Flag and its ID stay until it is fixed, so that the Builder is not asked again.
+- **The agent’s message names a Flag without its reason.** The Builder rules first, so the message gives the title and the moment.
 - **The preview of an addition shows no current text.** It names the Flow, and the Step when the Flag has one, then the sentence to add or the condition of the split, marked “Suggested · not in the Flow yet”. The agent that records it chooses the Step field, and the Step for a Flag about the whole Flow, so the wireframes’ field name and current text go.
 - **Ruling again keeps the saved Ruling until the new one is complete.** Esc goes back to it. Decide later is not offered, since it would erase the Ruling. Undo after ruling again restores the earlier Ruling.
 - **Undo covers Rulings made since the view opened.** After a reload, the Case offers **Rule it again** instead.
@@ -106,7 +109,7 @@ flags:
       - { part: thread-deletion }
     drafts:
       expected: Ask for confirmation before removing the thread and its files.
-      intended: Delete removes the thread immediately so disposable threads are quick to clear.
+      intended: Delete removes the thread at once, on purpose, so disposable threads are quick to clear.
       repro:
         steps:
           - Have an agent create a file in a disposable thread.

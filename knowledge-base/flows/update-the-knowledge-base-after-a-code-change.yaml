@@ -14,11 +14,11 @@ steps:
     system: The maintenance skill traces each change to its Actor, trigger and outcome and checks which Flow descriptions need edits.
     parts: [maintain-knowledge-base-skill]
   - id: write
-    sees: In the same task the agent updates Steps, Variants and Manual QA Checks, writes affected Flows that still lack a file and removes obsolete Flows when their goal is gone.
-    system: The agent traces affected Flows through the code and writes the Flow files and their Parts.
+    sees: In the same task the agent updates Steps, Variants and Manual QA Checks, writes affected Flows that still lack a file and removes obsolete Flows when their goal is gone. The Flags the change touched are repaired, replaced or removed.
+    system: The agent traces affected Flows through the code and writes the Flow files and their Parts. It traces each Flag of those Flows again, and each that cites them or a changed Part. One whose behavior stays keeps its id, and one whose behavior is fixed goes. A new behavior, or one that came back, gets a Flag with a new id.
     parts: [maintain-knowledge-base-skill, write-a-flow-skill]
   - id: finish
-    sees: The agent reports the affected Flows and what changed for the people using the app.
+    sees: The agent reports the affected Flows, what changed for the people using the app, and the Flags it wrote or removed.
     system: The agent runs the Deterministic Check and fixes the problems it reports before finishing.
     parts: [maintain-knowledge-base-skill, deterministic-check]
 qa:
@@ -34,3 +34,31 @@ qa:
     - id: finish
       do: Read the agent’s final message and check the working tree.
       expect: The agent reports what changed, the Deterministic Check has passed, and the Flow is ready to commit alongside the code.
+variants:
+  - id: flag-fixed
+    name: The change fixes a behavior that has a Flag
+    diverges_at: write
+    when: The app no longer does what a Flag describes.
+    outcome: The Flag is gone from its Flow, and the Flow describes the app as it now behaves.
+    steps:
+      - id: flag-removed
+        sees: In the same task the agent updates the Flow and removes the Flag.
+        system: The agent follows the Flag's sequence through the changed code and finds that it no longer leads to the behavior.
+        parts: [maintain-knowledge-base-skill]
+      - id: flag-told
+        sees: The agent’s last message names the Flag and says that it was fixed.
+        system: The agent runs the Deterministic Check and fixes the problems it reports before finishing.
+        parts: [maintain-knowledge-base-skill, deterministic-check]
+    qa:
+      setup:
+        - Open an app with Revelio installed and a Flow that has a Flag. Note the Flag's id.
+      steps:
+        - id: fix
+          do: Ask the agent to change the app so that the Flag's behavior no longer happens.
+          expect: After changing the app, the agent updates the Flow, and the Flag is gone from its file.
+        - id: told
+          do: Read the agent’s last message.
+          expect: It names the Flag and says that it was fixed.
+        - id: undo
+          do: Ask the agent to undo that change to the app.
+          expect: The Flow has a Flag for the behavior again, with another id.

@@ -25,10 +25,10 @@ steps:
     parts: [map-the-app-skill]
   - id: write
     sees: Each Flow shows as written in the web view and in VS Code once it is saved.
-    system: The agent writes the Flows one at a time, with their Variants, Manual QA Checks and Parts, and brings the Mapping record in line after each.
+    system: The agent writes the Flows one at a time, with their Variants, Manual QA Checks, Parts and Flags, and brings the Mapping record in line after each.
     parts: [map-the-app-skill, write-a-flow-skill]
   - id: told
-    sees: The agent’s last message names the Flows written with their Variants, the possible bugs, and how many Flows to write are left. It asks you to read the Flows in the view and say what reads wrong.
+    sees: The agent’s last message names the Flows written with their Variants, the Flags, and how many Flows to write are left. It asks you to read the Flows in the view and say what reads wrong.
     system: The agent stops after five Flows, or once the Area has none left.
     parts: [map-the-app-skill]
 qa:
@@ -49,7 +49,7 @@ qa:
       expect: The Area shows with its Flows to write, and each Flow shows as written once saved.
     - id: told
       do: Wait for the agent to stop and read its last message.
-      expect: At most five Flows are written. The message names each with its Variants, the possible bugs, and how many Flows to write are left, and asks you to say what reads wrong.
+      expect: At most five Flows are written. The message names each with its Variants, the Flags, and how many Flows to write are left, and asks you to say what reads wrong.
 variants:
   - id: area-named
     name: The Builder names the Area at the start
@@ -71,7 +71,7 @@ variants:
         system: The agent lists the Area’s Flows as Flows to write and writes up to five.
         parts: [map-the-app-skill, write-a-flow-skill]
       - id: told-named
-        sees: The agent’s last message names the Flows written with their Variants, the possible bugs, and how many Flows to write are left. It asks you to read the Flows in the view and say what reads wrong.
+        sees: The agent’s last message names the Flows written with their Variants, the Flags, and how many Flows to write are left. It asks you to read the Flows in the view and say what reads wrong.
         system: The agent stops after five Flows, or once the Area has none left.
         parts: [map-the-app-skill]
     qa:

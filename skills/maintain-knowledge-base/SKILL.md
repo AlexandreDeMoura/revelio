@@ -1,6 +1,6 @@
 ---
 name: maintain-knowledge-base
-description: Write or update the Flows affected by your app code changes, before finishing the same task. Also use when the Builder says the knowledge base reads wrong, or asks to change one of its Flows, Parts or Areas.
+description: Write or update the Flows affected by your app code changes, before finishing the same task. Also use when the Builder says the knowledge base reads wrong, asks to change one of its Flows, Parts or Areas, or decides that a behavior of the app is meant.
 ---
 
 # Maintain the knowledge base
@@ -15,28 +15,31 @@ description: Write or update the Flows affected by your app code changes, before
 4. **Update the Parts** from step 2. Point their Anchors at the current code and describe the capability each now provides.
 5. **Update every written Flow whose behavior changed.** Re-read its main path and Variants against the code. Update the affected trigger, preconditions, Steps, outcomes and Manual QA Checks. Edit a shared Part’s other Flows only where the task changes what their descriptions or checks should say. If the task removed a Flow, remove its file and repair references to it.
 6. **Write every affected Flow that lacks a file**, including a new goal or a fix inside an existing Flow to write. Follow `write-a-flow` now, reusing the existing id when present. Finish these Flows in this task without asking the Builder to start or approve a separate mapping session. Leave unrelated Flows to write for mapping.
-7. **Run the Deterministic Check** with the check command in your instructions and fix what it reports.
-8. **Tell the Builder** which Flows you wrote, updated or removed and what changed for the people using the app.
+7. **Bring the Flags in line**, following "Keep the Flags current" in `flags.md`: every Flag the task can have touched, in any Flow, and every behavior that warrants one in the Flows you re-read. A task that changes nothing an Actor can observe ends here with their references repaired.
+8. **Run the Deterministic Check** with the check command in your instructions and fix what it reports.
+9. **Tell the Builder** which Flows you wrote, updated or removed, what changed for the people using the app, and the Flags you wrote or removed, as "Tell the Builder" in `flags.md` says.
 
 Finish the task with the app change and its Knowledge base edits ready for the same commit. Follow the Builder’s staging and commit instructions.
 
 ## Correct the Knowledge base
 
-The Builder read the knowledge base, or followed a Manual QA Check, and says that something in it is wrong or asks to change it. The steps above follow a code change; these follow what the Builder said.
+The Builder read the knowledge base, or followed a Manual QA Check, and says that something in it is wrong, asks to change it, or decides that a behavior is meant. The steps above follow a code change; these follow what the Builder said.
 
 1. **Find what they mean**: the Flow, Variant, Step, Manual QA Check, Part or Area. Ask, in one line, only when two readings of their words lead to different edits.
 2. **Read the code it describes again**, from the Anchors of its Parts, before you edit a word.
 3. **Sort each remark**, and act on it:
-   - **The code does something else than the words say**: correct every field that says it. A Variant repeats the Steps it shares with the main path, so the same edit is often needed in both, and in the Manual QA Check of every path whose Steps changed.
-   - **The code does what the words say, and the Builder expected something else**: this is a possible bug of the app. The words stay true to the code. Tell the Builder what the app does, where on screen, and ask whether to change the app.
+   - **The code does something else than the words say**: correct every field that says it. A Variant repeats the Steps it shares with the main path, so the same edit is often needed in both, and in the Manual QA Check of every path whose Steps changed. The corrected behavior may itself warrant a Flag.
+   - **The code does what the words say, and the Builder expected something else**: the words stay true to the code. Tell the Builder what the app does, where on screen, and ask whether to change the app. When they leave that for later, write a Flag.
+   - **The Builder says a behavior is meant**: record their decision, following "Record a decision" in `flags.md`.
    - **It is true and reads badly**, too long, too vague or badly named: reword it.
-   - **The Flows or Areas are cut wrong**: do what the Builder asks. A Flow renamed changes its `name` and keeps its id. A Flow split keeps its id for the goal it opened with, and the rest is written with `write-a-flow`. Two Flows merged keep one id. A Flow removed, or merged into another, loses its file: point every precondition that named it at the Flow that now brings it about, or turn it into a plain sentence, and remove each Part no Step names any more.
+   - **The Flows or Areas are cut wrong**: do what the Builder asks. A Flow renamed changes its `name` and keeps its id. A Flow split keeps its id for the goal it opened with, and the rest is written with `write-a-flow`. Two Flows merged keep one id. A Flow removed, or merged into another, loses its file: point every precondition that named it at the Flow that now brings it about, or turn it into a plain sentence, and remove each Part no Step names any more. A Flag follows the behavior it is on to its new Flow or Step, with its id.
 4. **Look for the same mistake elsewhere.** When it comes from how the knowledge base was written (a habit of wording, a kind of Variant left out, Flows cut too fine), read every Flow for it and correct each one.
 5. **Bring the Mapping record in line**, when there is one: its Entry points' rows and its Areas.
-6. **Run the Deterministic Check** with the check command in your instructions, and fix what it reports until it passes.
-7. **Tell the Builder**, one line each: every change, the other Flows you corrected for the same mistake, and every possible bug.
+6. **Bring the Flags in line** on every Flow you edited, and those that cite one, following "Keep the Flags current" in `flags.md`.
+7. **Run the Deterministic Check** with the check command in your instructions, and fix what it reports until it passes.
+8. **Tell the Builder**, one line each: every change, the other Flows you corrected for the same mistake, every behavior they expected to be otherwise, and the Flags you wrote or removed, as "Tell the Builder" in `flags.md` says.
 
-Done when each remark is an edit or a possible bug told to the Builder, every Flow was read for a mistake of step 4, nothing names a Flow or Part that is gone, and the Deterministic Check passes.
+Done when each remark is an edit, a Flag or a question to the Builder, every Flow was read for a mistake of step 4, nothing names a Flow or Part that is gone, and the Deterministic Check passes.
 
 ## The files
 
@@ -152,60 +155,7 @@ variants:
 
 ### A Flag
 
-An observable behavior that warrants the Builder's judgment, noted on the Flow or the Step where the Actor meets it. Flags are optional: a list under `flags` in the Flow's file. The Builder judges each one as a Case.
-
-```yaml
-flags:
-  - id: 8eef62d6-c009-4af6-9a46-90167fb118e9
-    at: { step: delete }
-    title: A thread disappears at once
-    mapped_at: 2026-11-30
-    walkthrough:
-      steps:
-        - Open a test thread where the agent made a file.
-        - Open the thread menu and choose Delete.
-      moment: The thread and its file disappear without confirmation or undo.
-    why: A click on Delete can lose the work the agent did in the thread.
-    evidence:
-      - { step: delete, field: sees }
-      - { part: thread-deletion }
-    drafts:
-      expected: Ask for confirmation before removing the thread and its files.
-      intended: Delete removes the thread immediately so disposable threads are quick to clear.
-      repro:
-        steps:
-          - Have an agent create a file in a disposable thread.
-          - Save the link to the file.
-          - Delete the thread from its menu.
-          - Open the saved file link again.
-        observe: The thread disappears without confirmation or undo, and the saved file link no longer opens.
-```
-
-- `id` is used once across the whole knowledge base. The Builder's Ruling on the Case is kept under it, so it depends on neither the wording, the Step nor the day: a UUID.
-- `at` names the Step where the Actor first observes the behavior: `step`, and `variant` for a Step in a Variant's own list. Without `variant` the Step is one of the main path. A Flag about the whole Flow leaves `at` out. `at` is always in the Flow whose file holds the Flag.
-- `title` is 3 to 8 words. `mapped_at` is the day the Flag was written, as `2026-11-30`.
-- `walkthrough` has two to four `steps`, one sentence each, then the `moment` to judge, in one or two sentences.
-- `why` says in one or two sentences what makes the behavior worth reviewing.
-- `evidence` has one to five entries. Each cites a Step field (`step`, `field` as `does`, `sees` or `system`, with `variant` and `flow` as needed) or a `part`, and may add a `note` in plain words. Without `flow` the Step is one of this Flow. At least one entry cites a Step field, and the field it cites is filled in. Code is reached through a Part's Anchors.
-- When two Flows meet, write one Flag and cite the Step of the other Flow in its `evidence`.
-- `drafts` holds what follows a Ruling: `expected`, what the app could do instead; `intended`, the sentence that would record the behavior in the Flow as chosen; `repro`, with two to five `steps` to try and what to `observe`.
-
-A Flag on one behavior that may be right in one situation and wrong in another is a Two-context case. It has one more field, with the behavior, the two situations, and about three conditions that could tell them apart:
-
-```yaml
-    two_contexts:
-      behavior: Delete removes the thread without asking.
-      a:
-        title: A throwaway thread
-        text: The Member tries a prompt, reads the answer and deletes the thread.
-      b:
-        title: A thread with a file
-        text: The agent spent an hour on a file, and the Member chooses Delete by mistake.
-      conditions:
-        - The thread holds a file.
-        - The thread is more than a day old.
-        - Someone else can open the thread.
-```
+A list under `flags` in the Flow's file, left out when the Flow has none. `flags.md`, beside this file, holds the fields of a Flag, what warrants one, and when one is kept, replaced or removed. Read it before you write, change or remove a Flag.
 
 ## The words
 

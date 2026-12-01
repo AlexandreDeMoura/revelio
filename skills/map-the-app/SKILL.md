@@ -19,14 +19,14 @@ Everything you say to the Builder is short, recommendations above all.
 
 - A message holds what the Builder has to decide now, and what was done. A doubt of yours that changes nothing they decide now goes in the Mapping record.
 - A recommendation is one or two lines: the choice, then the reason.
-- An Area, a Flow, a Flow to write or a possible bug is one line.
+- An Area, a Flow, a Flow to write or a Flag is one line.
 - Whatever is longer lives in the Mapping record or the knowledge base, and your message says where.
 
 The Builder decides on what they read in full. A recommendation too long to read gets skimmed and accepted, and then nobody has decided anything.
 
 ## Words the Builder reads
 
-The Builder is new to this vocabulary. A term is explained once, in plain words, where it first appears in what you say: the explanation below opens with knowledge base, Flow, Area and Mapping record, and the steps of `area.md` say where Flow to write, Variant and Manual QA Check are explained. Some terms are never said to the Builder:
+The Builder is new to this vocabulary. A term is explained once, in plain words, where it first appears in what you say: the explanation below opens with knowledge base, Flow, Area and Mapping record, and the steps of `area.md` say where Flow to write, Variant and Manual QA Check are explained. Flag is explained in "Tell the Builder" of `../maintain-knowledge-base/flags.md`. Some terms are never said to the Builder:
 
 - **Entry point**: say "pages, endpoints, scheduled jobs and incoming events", or whichever of them you mean.
 - **Actor**: name the Actor ("a Member"), or say "the people using the app".

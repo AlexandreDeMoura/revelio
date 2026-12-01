@@ -17,14 +17,14 @@ The session that goes into an Area, or carries on in one. From the moment the Ar
 4. **Choose the Flows of this session**, up to five: first the Flows the Area is for, those the Builder would show someone to explain it, and the Flows these need; settings and rare cases wait for a later session. Order them so that each comes after the unwritten Flows it needs: the Flow that creates a thing comes before the Flows that use it.
 
    Tell the Builder in one line how many Flows you listed and which you write now, and give them the view command, to read each Flow as you save it: the check command in your instructions, with `view` in place of `check`, run where it says. On the first Area of a mapping, say once what a Flow to write is: a Flow listed now and written later. Go straight on.
-5. **Write them, one at a time.** Write each with the `write-a-flow` skill, steps 1 to 9, yourself and in this session: two Flows written at once would each create the Part they share. Its step 10 is said once for all of them, in step 8 below. After each Flow, bring the Mapping record in line: its Entry points say `Flow: <id>`, and so do those of any precondition Flow that was written on the way.
+5. **Write them, one at a time.** Write each with the `write-a-flow` skill, steps 1 to 10, yourself and in this session: two Flows written at once would each create the Part they share. Its step 11 is said once for all of them, in step 8 below. After each Flow, bring the Mapping record in line: its Entry points say `Flow: <id>`, and so do those of any precondition Flow that was written on the way.
 6. **Record what you meet and move on.** A Flow nobody listed, in this Area or another, becomes a Flow to write under its Area and on its Entry point's row, and is left there. The one exception is `write-a-flow`'s own: a missing precondition Flow that needs nothing further is written on the way.
 7. **Stop** at the first of these:
    - **the budget**: five Flows written in this session, counting those written on the way;
    - **the Area is done**: it has no Flow to write left and every one of its Entry points names a Flow or a reason. Set it to `done`.
 8. **Tell the Builder**, and stop. One line each:
-   - every Flow written, with its Variants. Say "Variant", never "path";
-   - every possible bug `write-a-flow` found;
+   - every Flow written, with its Variants, and every Flow corrected. Say "Variant", never "path";
+   - every Flag written, as "Tell the Builder" in `../maintain-knowledge-base/flags.md` says;
    - every Flow to write you added to another Area;
    - how many Flows to write the Area has left, and how many of its pages, endpoints, jobs and events have no Flow, with where to read them;
    - the view command again, and that they can read these Flows there, follow their Manual QA Checks, and tell you here what reads wrong: you change it;

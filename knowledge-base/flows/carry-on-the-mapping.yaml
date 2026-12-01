@@ -22,7 +22,7 @@ steps:
     system: The agent writes the Flows one at a time and brings the Mapping record in line after each.
     parts: [map-the-app-skill, write-a-flow-skill]
   - id: told
-    sees: The agent’s last message names the Flows written with their Variants, the possible bugs, how many Flows to write are left and what the next session writes. When the Area is done, it recommends the next one.
+    sees: The agent’s last message names the Flows written with their Variants, the Flags, how many Flows to write are left and what the next session writes. When the Area is done, it recommends the next one.
     system: The agent stops after five Flows, or once the Area has none left.
     parts: [map-the-app-skill]
 qa:
@@ -59,7 +59,7 @@ variants:
         system: The agent lists the Area’s Flows as Flows to write and writes up to five.
         parts: [map-the-app-skill, write-a-flow-skill]
       - id: told-next
-        sees: The agent’s last message names the Flows written with their Variants, the possible bugs, how many Flows to write are left and what the next session writes.
+        sees: The agent’s last message names the Flows written with their Variants, the Flags, how many Flows to write are left and what the next session writes.
         system: The agent stops after five Flows, or once the Area has none left.
         parts: [map-the-app-skill]
     qa:

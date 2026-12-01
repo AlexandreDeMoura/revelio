@@ -7,7 +7,7 @@ The examples use an app you probably know: Claude on the web, at claude.ai. Its 
 - [Your app, in plain words](#your-app-in-plain-words): [Knowledge base](#knowledge-base), [Area](#area), [Flow](#flow), [Flow to write](#flow-to-write), [Actor](#actor), [Trigger](#trigger), [Main path](#main-path), [Variant](#variant)
 - [What points to the code](#what-points-to-the-code): [System](#system), [Part](#part), [Entity](#entity), [Anchor](#anchor)
 - [Testing by hand](#testing-by-hand): [Manual QA Check](#manual-qa-check), [Prepare](#prepare), [QA results](#qa-results), [Could not perform](#could-not-perform)
-- [While your app is mapped](#while-your-app-is-mapped): [Mapping record](#mapping-record), [Entry point](#entry-point)
+- [While your app is mapped](#while-your-app-is-mapped): [Mapping record](#mapping-record), [Entry point](#entry-point), [Flag](#flag)
 - [As your app changes](#as-your-app-changes): [Not committed](#not-committed), [Knowledge base check](#knowledge-base-check)
 
 ## Your app, in plain words
@@ -161,6 +161,14 @@ A place where something outside your app starts something inside it: a page, an 
 In Claude on the web: the page `/new`, where a chat starts, the job that renews subscriptions each month, or the event the payment provider sends when a renewal fails.
 
 Good to know: every Flow starts at one. One Entry point can serve several Flows, and some serve none. Revelio lists them all when it first reads your code, so that no part of your app is left out without a reason. The agent says “pages, endpoints, scheduled jobs and incoming events”; the word itself only shows up as a column in the [Mapping record](#mapping-record).
+
+### Flag
+
+Something your app does that you may want to judge, as a bug or as meant.
+
+In Claude on the web, on *Delete a chat*: the chat and its files go at once, without a question or a way back. That loses work for someone who misclicks, and is quick for someone who clears old chats. Only you can say which one the app is for.
+
+Good to know: the agent writes a Flag on a Flow, or on one of its Steps, when it traced how someone gets there and what it costs them. It keeps the Flag while the behavior stays, and removes it once the behavior is fixed, or once the Flow says it is on purpose. Tell the agent that a behavior is meant, and why, to have it recorded in the Flow.
 
 ## As your app changes
 
