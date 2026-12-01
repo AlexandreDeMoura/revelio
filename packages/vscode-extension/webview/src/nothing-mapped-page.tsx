@@ -6,7 +6,7 @@ import { agentAt, handedToMapWords } from "../../../../src/view/handoff.js";
 import type { LiveWork } from "./activity";
 import type { Happening } from "./happening-now";
 import { useHanded, whenHanded, type Handed, type Handoff } from "./host";
-import { Chat, Check } from "./icons";
+import { Chat, Check, Terminal } from "./icons";
 import { HappeningNow, OverviewCrumbs, reducedMotion, useNow } from "./overview-page";
 import { plural } from "./text";
 import { Toolbar } from "./toolbar";
@@ -15,6 +15,8 @@ export type NothingMappedActions = {
   openChanges(): void;
   // Hands an agent /map-the-app, for the Builder to send.
   askToMap(): Handoff;
+  // Installs Revelio in the app, in the terminal.
+  install(): void;
 };
 
 // "reading": the agent maps and has found no Area yet. "areas": the Mapping record names Areas.
@@ -22,6 +24,7 @@ type Stage = "empty" | "reading" | "areas";
 
 export function NothingMappedPage({
   app,
+  installed = true,
   areas,
   live,
   areaPicked,
@@ -32,6 +35,8 @@ export function NothingMappedPage({
   actions,
 }: {
   app: string;
+  // Whether Revelio is installed in the app. Until then, the agent has no skill to map it with.
+  installed?: boolean;
   // The names of the Areas in the Mapping record.
   areas: string[];
   // What the agent does while it maps the app. Undefined while it does not.
@@ -70,7 +75,8 @@ export function NothingMappedPage({
         {cases}
         <section aria-labelledby="start-title" className={`start-card ${stage === "empty" ? "" : "started"}`}>
           {/* Stays there at every stage, so that a prompt just handed over still shows if the stage goes back. */}
-          <Start app={app} working={live !== undefined} hidden={stage !== "empty"} onShowHow={showHow} askToMap={actions.askToMap} />
+          {stage === "empty" && !installed && <Install app={app} onShowHow={showHow} install={actions.install} />}
+          <Start app={app} working={live !== undefined} hidden={stage !== "empty" || !installed} onShowHow={showHow} askToMap={actions.askToMap} />
           {stage !== "empty" && <UnderWay areas={areas} live={live} handedTo={handedTo} />}
         </section>
         <HowItGoes section={how} now={underWay(stage, areaPicked)} agentsTurn={live !== undefined && !live.waiting} />
@@ -96,6 +102,31 @@ function underWay(stage: Stage, areaPicked: boolean): number | undefined {
   if (stage === "empty") return undefined;
   if (stage === "reading") return 0;
   return areaPicked ? 2 : 1;
+}
+
+// What installing Revelio adds to the app, and the button that does it in the terminal.
+function Install({ app, onShowHow, install }: { app: string; onShowHow: () => void; install: () => void }) {
+  return (
+    <div className="start">
+      <h2 id="start-title">Install Revelio in {app}</h2>
+      <p>
+        Revelio adds skills and hooks to your app, so that Claude Code or Codex can write its Knowledge base and keep it true as
+        the code changes. The terminal lists the files it wrote, for you to commit.
+      </p>
+      <div className="start-actions">
+        <button type="button" className="primary-button" onClick={install}>
+          <Terminal />
+          Install it in the terminal
+        </button>
+        <button type="button" className="link" onClick={onShowHow}>
+          How mapping works
+        </button>
+      </div>
+      <p className="start-foot muted">
+        Runs <code>npm init revelio</code> in this folder. It needs Node 20 or later, a git repo and a <code>package.json</code>.
+      </p>
+    </div>
+  );
 }
 
 // What mapping is, and the button that hands it to an agent. Just after, where the prompt is.

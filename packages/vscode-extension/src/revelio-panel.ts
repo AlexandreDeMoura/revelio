@@ -13,6 +13,7 @@ import { findClaude, readAgentSessions } from "../../../src/view/agent-sessions.
 import { casebookMessage, changeCase, type CaseChange } from "../../../src/view/casebook-message.js";
 import { changesMessage } from "../../../src/view/changes-message.js";
 import { claudeCode, copyPrompt, handOff, handoffTargetsMessage } from "./handoff";
+import { revelioInstalled } from "./installed";
 import { knowledgeBaseMessage } from "./knowledge-base-message";
 import type { ActivityEvent, ExtensionMessage, FlowChange, SessionStatus, WebviewMessage } from "./messages";
 import { changeQaResults, qaResultsMessage, type QaChange } from "../../../src/view/qa-results-message.js";
@@ -92,7 +93,17 @@ export class RevelioPanel {
     panel.webview.onDidReceiveMessage((message: WebviewMessage) => this.answer(message), null, this.disposables);
     panel.onDidDispose(() => this.dispose(), null, this.disposables);
     // What happened while the view was hidden shows as soon as it is visible again.
-    panel.onDidChangeViewState(() => panel.visible && this.postActivity(), null, this.disposables);
+    panel.onDidChangeViewState(
+      () => {
+        if (!panel.visible) return;
+        this.postInstalled(appRoot());
+        this.postActivity();
+      },
+      null,
+      this.disposables,
+    );
+    // An install above the folder open in VS Code is not seen by its file watcher.
+    vscode.window.onDidCloseTerminal(() => this.postInstalled(appRoot()), null, this.disposables);
     vscode.workspace.onDidChangeWorkspaceFolders(
       () => {
         this.watch();
@@ -127,6 +138,8 @@ export class RevelioPanel {
         return void (root && openUncommitted(root, message.file));
       case "openTerminal":
         return openTerminal(root, message.command);
+      case "openFolder":
+        return void vscode.commands.executeCommand("workbench.action.files.openFolder");
       case "recordQaResult":
       case "noteQaResult":
       case "resetQaResults":
@@ -166,6 +179,10 @@ export class RevelioPanel {
     this.post(casebookMessage(root, os.homedir()));
   }
 
+  private postInstalled(root: string | undefined): void {
+    if (root) this.post({ type: "installed", installed: revelioInstalled(root) });
+  }
+
   private postHandoffTargets(): void {
     this.post(handoffTargetsMessage(this.memory));
   }
@@ -188,6 +205,7 @@ export class RevelioPanel {
     const message = knowledgeBaseMessage(root, this.readKnowledgeBase);
     if (what === "knowledgeBase") {
       this.anchored = message.type === "knowledgeBase" ? anchoredFiles(message.knowledgeBase) : new Set();
+      this.postInstalled(root);
       this.post(message);
       this.postQaResults(root);
       this.postCasebook(root);

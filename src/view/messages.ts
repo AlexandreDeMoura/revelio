@@ -81,7 +81,9 @@ export type WebviewMessage =
   | { type: "followUpCase"; flag: string; followUp: FollowUp; was: string }
   // Opens a terminal in the app's folder. With a command, opens it in the folder that has the
   // Revelio package, and runs the command there.
-  | { type: "openTerminal"; command?: string };
+  | { type: "openTerminal"; command?: string }
+  // Opens VS Code's dialog to open a folder, when none is open. Only VS Code has it.
+  | { type: "openFolder" };
 
 // From the extension to the webview.
 export type ExtensionMessage =
@@ -111,5 +113,8 @@ export type ExtensionMessage =
   // Whether the prompt is copied, once the page asked to copy it again.
   | { type: "promptCopied"; copied: boolean }
   | { type: "noWorkspace" }
+  // Whether Revelio is installed in the app, sent before the knowledge base. Only VS Code sends
+  // it: the web view runs from an installed Revelio.
+  | { type: "installed"; installed: boolean }
   // An unexpected failure refreshing the view.
   | { type: "error"; message: string };

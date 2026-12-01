@@ -1,0 +1,9 @@
+name: Revelio in the app
+is: Tells the Revelio view whether the app has the skill that maps it, and says so again once Revelio is installed or removed.
+anchors:
+  - label: Whether the app has the skill, at the root of its git repo
+    at: packages/vscode-extension/src/installed.ts#revelioInstalled
+    side: backend
+  - label: The files whose change makes the view look again
+    at: packages/vscode-extension/src/refresh.ts#refreshFor
+    side: backend

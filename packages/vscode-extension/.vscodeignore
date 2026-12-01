@@ -7,5 +7,9 @@
 !dist/webview/webview.js
 !dist/webview/webview.css
 !package.json
+!media/icon.png
+!media/walkthrough-*.md
 !README.md
+!CHANGELOG.md
+!THIRD-PARTY-NOTICES.md
 !LICENSE

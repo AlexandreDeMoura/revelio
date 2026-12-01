@@ -13,13 +13,14 @@ const reading: LiveWork = { waiting: false, text: "Reading src/app/page.tsx." };
 const asking: LiveWork = { waiting: true, text: "The agent is waiting for you in the chat." };
 const found = ["Grocery list", "Account", "Meal plan"];
 
-type Shown = { areas?: string[]; live?: LiveWork; areaPicked?: boolean; handedTo?: Handed; feed?: Happening[] };
+type Shown = { installed?: boolean; areas?: string[]; live?: LiveWork; areaPicked?: boolean; handedTo?: Handed; feed?: Happening[] };
 
 function page(shown: Shown = {}, askToMap = vi.fn(async (): Promise<Handed> => "claudeExt")) {
-  const actions = { openChanges: vi.fn(), askToMap };
-  const shownWith = ({ areas = [], live, areaPicked = false, handedTo = false, feed = [] }: Shown) => (
+  const actions = { openChanges: vi.fn(), askToMap, install: vi.fn() };
+  const shownWith = ({ installed, areas = [], live, areaPicked = false, handedTo = false, feed = [] }: Shown) => (
     <NothingMappedPage
       app="pantry"
+      installed={installed}
       areas={areas}
       live={live}
       areaPicked={areaPicked}
@@ -81,6 +82,31 @@ describe("NothingMappedPage, before the mapping", () => {
     expect(screen.queryByRole("button", { name: "Overview" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Changes" }));
     expect(actions.openChanges).toHaveBeenCalledOnce();
+  });
+});
+
+describe("NothingMappedPage, in an app without Revelio", () => {
+  const installButton = () => screen.queryByRole("button", { name: "Install it in the terminal" });
+
+  it("offers to install Revelio before it offers to map the app", () => {
+    const { actions } = page({ installed: false });
+    expect(screen.getByRole("region", { name: "Install Revelio in pantry" })).toBeTruthy();
+    expect(mapButton()).toBeNull();
+    fireEvent.click(installButton()!);
+    expect(actions.install).toHaveBeenCalledOnce();
+  });
+
+  it("offers to map the app once Revelio is installed", () => {
+    const { show } = page({ installed: false });
+    show({ installed: true });
+    expect(installButton()).toBeNull();
+    expect(mapButton()).toBeTruthy();
+  });
+
+  it("follows the mapping when an agent maps the app all the same", () => {
+    page({ installed: false, live: reading });
+    expect(installButton()).toBeNull();
+    expect(screen.getByRole("heading", { name: "Mapping now" })).toBeTruthy();
   });
 });
 

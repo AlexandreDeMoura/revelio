@@ -1,0 +1,35 @@
+# Publishes the VS Code extension to the Marketplace when an `extension-v*` tag is pushed, through
+# the Marketplace's trusted publishing: no token. `v*` tags publish the npm package instead.
+# The first version is uploaded by hand: see docs/releasing.md.
+name: Extension release
+on:
+  push:
+    tags: ['extension-v*']
+
+permissions:
+  contents: read
+  id-token: write # lets GitHub mint the OIDC token the Marketplace trusts
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/vscode-extension
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: The tag matches the version in package.json
+        run: test "extension-v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm ci && npm run grammars
+        working-directory: .
+      - run: npm ci
+      - run: npm test
+      - run: xvfb-run -a npm run test:integration # VS Code needs a display, even in CI
+      - run: npm run package:release
+      - run: npx vsce publish --oidc --packagePath revelio-release.vsix

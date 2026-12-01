@@ -47,6 +47,12 @@ describe("refreshFor", () => {
     expect(refreshFor(".git/refs/heads/main", anchored)).toBe("changes");
   });
 
+  it("sends the whole knowledge base again when Revelio is installed in the app or removed from it", () => {
+    expect(refreshFor(".claude", anchored)).toBe("knowledgeBase");
+    expect(refreshFor(".claude/skills/map-the-app/SKILL.md", anchored)).toBe("knowledgeBase");
+    expect(refreshFor(".claude/settings.json", anchored)).toBeUndefined();
+  });
+
   it("sends nothing for a file no Anchor points to, or the rest of git's files", () => {
     expect(refreshFor("src/list/Other.tsx", anchored)).toBeUndefined();
     expect(refreshFor("dist/webview.js", anchored)).toBeUndefined();

@@ -1,5 +1,5 @@
 name: Revelio view
-is: The tab in VS Code that shows the knowledge base of the first folder open, or says why it cannot, and shows it again, with what git says of each Flow, each time a file of knowledge-base/ changes, a commit is made or the code an Anchor points to changes. It sends what the agent, the Stop hook and the terminal record as they record it, follows Codex activity from its hooks, and polls Claude Code while a Claude Code session may still be active.
+is: The tab in VS Code that shows the knowledge base of the first folder open, or says why it cannot, and offers to open a folder when none is, and shows it again, with what git says of each Flow, each time a file of knowledge-base/ changes, a commit is made or the code an Anchor points to changes. It sends what the agent, the Stop hook and the terminal record as they record it, follows Codex activity from its hooks, and polls Claude Code while a Claude Code session may still be active.
 anchors:
   - label: The Revelio Open command and the Revelio button in the status bar
     at: packages/vscode-extension/src/extension.ts#activate

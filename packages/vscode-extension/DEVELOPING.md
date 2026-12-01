@@ -28,6 +28,7 @@ That code needs the repo root's packages (`yaml`, `web-tree-sitter`) and grammar
 | `npm run typecheck` | Checks the types of the host, the webview and the integration tests. |
 | `npm test` | Runs the unit tests with vitest: the host's in Node, the webview's in jsdom. |
 | `npm run test:integration` | Builds, then runs `test/integration/` inside a VS Code it downloads into `.vscode-test/`. |
+| `npm run package:release` | Typechecks, builds minified, and writes `revelio-release.vsix` at the version in `package.json`, for the Marketplace (see `docs/releasing.md`, at the repo root). |
 | `npm run package` | Typechecks, bumps the patch version, builds minified, and writes `revelio-<version>.vsix`, removing older ones. |
 
 ## Running it
@@ -71,11 +72,23 @@ One checklist per thing the view does. Run them in the installed extension (see 
 
 ### No knowledge base
 
-- [ ] In a window with no folder open, the view says "Open your app's folder in VS Code to see its knowledge base."
+- [ ] In a window with no folder open, the view says "Open your app's folder in VS Code to see its Knowledge base." over **Open a folder**, which opens VS Code's own dialog.
+
+### An app without Revelio
+
+- [ ] In a git repo with a `package.json`, no `knowledge-base/` and no Revelio, the card says "Install Revelio in <app>" and offers **Install it in the terminal**, over "How it goes".
+- [ ] **Install it in the terminal** opens a terminal named Revelio and runs `npm init revelio` in the app's folder. When it says Revelio is installed, the card becomes "Map <app> with an agent" without a reload.
+- [ ] Delete `.claude/skills/map-the-app/`: the install card is back.
+- [ ] In a folder with no `package.json`, the terminal says where to run it, and the card stays.
+
+### The listing
+
+- [ ] In the Extensions view, Revelio AI has its icon, its description, and a README whose images load (once they are on `main`).
+- [ ] ⇧⌘P → **Welcome: Open Walkthrough…** → **Get started with Revelio** has three steps, and **Open Revelio** opens the view.
 
 ### An app with nothing mapped yet
 
-- [ ] In a folder with no `knowledge-base/`, or one with no Flow written and no Flow to write, the Overview says "Nothing is mapped yet." over the card "Map <app> with an agent", then "How it goes" with three numbered steps, then "Areas" with "None yet" and three empty rows. The toolbar has **Changes** and no search.
+- [ ] In an app with Revelio installed and no `knowledge-base/`, or one with no Flow written and no Flow to write, the Overview says "Nothing is mapped yet." over the card "Map <app> with an agent", then "How it goes" with three numbered steps, then "Areas" with "None yet" and three empty rows. The toolbar has **Changes** and no search.
 - [ ] **How mapping works** scrolls to "How it goes" in a short view. **Changes** opens Changes, and **Overview** comes back.
 - [ ] **Map it with the agent** opens the pop-up "Map the app with an agent". Cancelling leaves the button. Once handed over and the pop-up closed, the card says where the prompt is and how to start mapping, in place of the button, for about 6 seconds; then the button is back, and hands the prompt over again.
 - [ ] Send the prompt (Revelio must be installed in the app, so that its hooks and skills are there). The header says "Mapping has started. Nothing is written yet.", and the card turns blue: a pulsing dot, **Mapping now** and what the agent does, then "Claude Code is reading your code, in its sidebar." (or the agent and place you chose). Step 1 says "Now: the agent". **Happening now** lists what the agent does.

@@ -1,8 +1,8 @@
 {
   "name": "revelio",
   "displayName": "Revelio AI",
-  "description": "Understand the app your agent built, without reading its code: Revelio's map of your app, inside VS Code.",
-  "version": "0.0.28",
+  "description": "Understand the app your agent built, without reading its code: every user flow in plain words, tied to the code behind it. For Claude Code and Codex.",
+  "version": "0.0.29",
   "publisher": "revelio-ai",
   "private": true,
   "license": "MIT",
@@ -12,13 +12,45 @@
     "url": "git+https://github.com/AlexandreDeMoura/revelio.git",
     "directory": "packages/vscode-extension"
   },
-  "homepage": "https://revelio-ai.dev",
+  "homepage": "https://github.com/AlexandreDeMoura/revelio#readme",
   "bugs": {
     "url": "https://github.com/AlexandreDeMoura/revelio/issues"
   },
   "categories": [
-    "Other"
+    "AI",
+    "Visualization",
+    "Testing"
   ],
+  "keywords": [
+    "claude code",
+    "codex",
+    "ai agents",
+    "vibe coding",
+    "living documentation",
+    "knowledge base",
+    "user flows",
+    "manual qa"
+  ],
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#0d1020",
+    "theme": "dark"
+  },
+  "preview": true,
+  "qna": "https://github.com/AlexandreDeMoura/revelio/discussions",
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Revelio runs git in your app and opens terminals in it."
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "Revelio reads your app's files and its git history from disk."
+    }
+  },
   "engines": {
     "vscode": "^1.105.0"
   },
@@ -34,6 +66,34 @@
         "title": "Open",
         "category": "Revelio"
       }
+    ],
+    "walkthroughs": [
+      {
+        "id": "start",
+        "title": "Get started with Revelio",
+        "description": "Understand the app your agent built, without reading its code.",
+        "steps": [
+          {
+            "id": "open",
+            "title": "Open your app in Revelio",
+            "description": "Open your app's folder, then open the Revelio view. The **Revelio** button in the status bar opens it too.\n[Open Revelio](command:revelio.open)",
+            "media": { "markdown": "media/walkthrough-open.md" },
+            "completionEvents": ["onCommand:revelio.open"]
+          },
+          {
+            "id": "install",
+            "title": "Install Revelio in your app",
+            "description": "**Install it in the terminal** adds the skills and hooks that Claude Code or Codex needs. Commit the files it lists.",
+            "media": { "markdown": "media/walkthrough-install.md" }
+          },
+          {
+            "id": "map",
+            "title": "Map your first Area",
+            "description": "**Map it with the agent** hands a prompt to Claude Code or Codex. You send it, pick an Area, and read its first Flows as they are written.",
+            "media": { "markdown": "media/walkthrough-map.md" }
+          }
+        ]
+      }
     ]
   },
   "scripts": {
@@ -45,6 +105,7 @@
     "test": "vitest run",
     "test:integration": "npm run build && node esbuild.mjs --integration && vscode-test",
     "package": "npm run typecheck && npm version patch --no-git-tag-version && rm -f revelio-*.vsix && vsce package --no-dependencies",
+    "package:release": "npm run typecheck && vsce package --no-dependencies --out revelio-release.vsix",
     "vscode:prepublish": "npm run typecheck && node esbuild.mjs --production && vite build"
   },
   "dependencies": {

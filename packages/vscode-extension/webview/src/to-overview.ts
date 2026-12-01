@@ -5,6 +5,8 @@ import type { KnowledgeBase } from "../../src/messages";
 
 // What the Overview's Check it in the terminal runs, in the folder that has the Revelio package.
 export const checkCommand = "npx revelio-ai check";
+// Installs Revelio, in the folder with the app's package.json.
+export const installCommand = "npm init revelio";
 
 export type OverviewFlow = {
   id: string;

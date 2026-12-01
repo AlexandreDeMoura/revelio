@@ -55,12 +55,17 @@ variants:
     name: No folder is open
     diverges_at: open
     when: No folder is open in VS Code.
-    outcome: The Builder knows to open the app's folder before the view can show its knowledge base.
+    outcome: VS Code asks the Builder which folder to open.
     steps:
       - id: open
         does: 'Runs "Revelio: Open" from the Command Palette, or clicks Revelio at the right of the status bar.'
-        sees: 'A Revelio tab opens and says "Open your app''s folder in VS Code to see its Knowledge base."'
+        sees: 'A Revelio tab opens and says "Open your app''s folder in VS Code to see its Knowledge base.", over Open a folder.'
         system: Finds no folder open.
+        parts: [revelio-view]
+      - id: choose-folder
+        does: Clicks Open a folder.
+        sees: VS Code asks which folder to open.
+        system: Opens VS Code's own choice of folders.
         parts: [revelio-view]
     qa:
       setup:
@@ -68,7 +73,10 @@ variants:
       steps:
         - id: open
           do: Click Revelio at the right of the status bar.
-          expect: 'The Revelio tab says "Open your app''s folder in VS Code to see its Knowledge base."'
+          expect: 'The Revelio tab says "Open your app''s folder in VS Code to see its Knowledge base.", over Open a folder.'
+        - id: choose-folder
+          do: Click Open a folder.
+          expect: VS Code asks which folder to open.
   - id: unreadable-file
     name: A Knowledge base file cannot be read
     diverges_at: open

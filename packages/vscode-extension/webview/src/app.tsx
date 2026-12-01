@@ -17,7 +17,7 @@ import { toChanges } from "./to-changes";
 import { Toolbar } from "./toolbar";
 import { askPrompt, fixPrompt, flowOrder, toFlow } from "./to-flow";
 import { searchEntries, toNavigation } from "./to-navigation";
-import { checkCommand, toOverview, writePrompt } from "./to-overview";
+import { checkCommand, installCommand, toOverview, writePrompt } from "./to-overview";
 import { useReview } from "./use-review";
 
 type KnowledgeBaseMessage = Extract<ExtensionMessage, { type: "knowledgeBase" }>;
@@ -69,6 +69,8 @@ function Pages({ host, askAgent }: { host: Host; askAgent: AskAgent }) {
   const [openAreas, setOpenAreas] = useState<ReadonlySet<string>>(new Set());
   // What the agent, the Stop hook and the terminal did, as the extension sent it last.
   const [activity, setActivity] = useState<Activity>(NO_ACTIVITY);
+  // The browser never gets it, and runs from an installed Revelio.
+  const [installed, setInstalled] = useState(true);
   // Happening now lists only what happened once the view was open.
   const [openedAt] = useState(() => Date.now());
   // Whether the agent still works is read again every few seconds.
@@ -93,6 +95,7 @@ function Pages({ host, askAgent }: { host: Host; askAgent: AskAgent }) {
       else if (message.type === "qaResults") setQaResults(message.results);
       else if (message.type === "casebook") setCasebook(message.state);
       else if (message.type === "activity") setActivity({ events: message.events, sessions: message.sessions, mapping: message.mapping });
+      else if (message.type === "installed") setInstalled(message.installed);
       else if (message.type === "error") setRefreshFailed(true);
     });
     host.post({ type: "ready" });
@@ -104,7 +107,13 @@ function Pages({ host, askAgent }: { host: Host; askAgent: AskAgent }) {
     setVisit(was => was + 1);
   }), [host]);
 
-  if (received?.type === "noWorkspace") return <Notice>Open your app's folder in VS Code to see its Knowledge base.</Notice>;
+  if (received?.type === "noWorkspace") {
+    return (
+      <Notice action={{ label: "Open a folder", run: () => host.post({ type: "openFolder" }) }}>
+        Open your app's folder in VS Code to see its Knowledge base.
+      </Notice>
+    );
+  }
   if (!received && !refreshFailed && isCasesPage(chosen)) return <Reading />;
   if (!received) return <Notice>{refreshFailed ? "Revelio could not read the Knowledge base. It will try again." : "Reading the knowledge base…"}</Notice>;
 
@@ -132,7 +141,7 @@ function Pages({ host, askAgent }: { host: Host; askAgent: AskAgent }) {
       }>
         <PageContent
           kb={received.knowledgeBase} problems={problems} chosen={chosen} visit={visit} show={show}
-          git={git} activity={activity} work={work} openedAt={openedAt}
+          git={git} activity={activity} installed={installed} work={work} openedAt={openedAt}
           updating={updating} casebook={casebook} setCasebook={setCasebook}
           openAreas={openAreas} setOpenAreas={setOpenAreas} qaResults={qaResults} setQaResults={setQaResults}
           host={host} askAgent={askAgent} checkInTerminal={checkInTerminal}
@@ -143,7 +152,7 @@ function Pages({ host, askAgent }: { host: Host; askAgent: AskAgent }) {
 }
 
 function PageContent({
-  kb, problems, chosen, visit, show, git, activity, work, openedAt, updating, casebook, setCasebook,
+  kb, problems, chosen, visit, show, git, activity, installed, work, openedAt, updating, casebook, setCasebook,
   openAreas, setOpenAreas, qaResults, setQaResults, host, askAgent, checkInTerminal,
 }: {
   kb: KnowledgeBase;
@@ -153,6 +162,7 @@ function PageContent({
   show: (page: Page, tab?: Tab, part?: ShownPart) => void;
   git: GitSays | undefined;
   activity: Activity;
+  installed: boolean;
   work: ReturnType<typeof agentWork>;
   openedAt: number;
   // Whether the knowledge base is being written.
@@ -324,6 +334,7 @@ function PageContent({
       return (
         <NothingMappedPage
           app={overview.app}
+          installed={installed}
           areas={activity.mapping?.areas.map(({ name }) => name) ?? []}
           live={live}
           areaPicked={work?.area !== undefined}
@@ -333,6 +344,7 @@ function PageContent({
           actions={{
             openChanges,
             askToMap: askToMapFirst,
+            install: () => host.post({ type: "openTerminal", command: installCommand }),
           }}
         />
       );
@@ -433,10 +445,15 @@ function onPath(
   return { ...results, [flow]: { ...paths, [path]: change(paths[path] ?? {}) } };
 }
 
-function Notice({ children }: { children: string }) {
+function Notice({ children, action }: { children: string; action?: { label: string; run(): void } }) {
   return (
     <main className="notice">
       <p>{children}</p>
+      {action && (
+        <button type="button" className="primary-button" onClick={action.run}>
+          {action.label}
+        </button>
+      )}
     </main>
   );
 }

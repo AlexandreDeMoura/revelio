@@ -477,10 +477,23 @@ describe("App", () => {
   });
 
   it("asks for a folder when there is no workspace", () => {
-    const { host, send } = fakeHost("add-an-item");
+    const { host, send, sent } = fakeHost("add-an-item");
     render(<App host={host} />);
     send({ type: "noWorkspace" });
     expect(screen.getByText("Open your app's folder in VS Code to see its Knowledge base.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open a folder" }));
+    expect(sent).toContainEqual({ type: "openFolder" });
+  });
+
+  it("runs the install in the terminal when the app has no Revelio", () => {
+    const { host, send, sent } = fakeHost();
+    render(<App host={host} />);
+    send({ type: "installed", installed: false });
+    send({ type: "knowledgeBase", knowledgeBase: kb({}) });
+    fireEvent.click(screen.getByRole("button", { name: "Install it in the terminal" }));
+    expect(sent).toContainEqual({ type: "openTerminal", command: "npm init revelio" });
+    send({ type: "installed", installed: true });
+    expect(screen.getByRole("button", { name: "Map it with the agent" })).toBeTruthy();
   });
 
   it("shows what git says of the Flow once the extension sends it", () => {

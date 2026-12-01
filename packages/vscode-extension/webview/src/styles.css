@@ -110,6 +110,10 @@ kbd {
   white-space: pre-wrap;
 }
 
+.notice .primary-button {
+  margin-top: 14px;
+}
+
 .knowledge-base-notice {
   position: fixed;
   inset-inline-end: 12px;

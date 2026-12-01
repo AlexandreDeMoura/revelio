@@ -65,4 +65,35 @@ On npmjs.com, in the package's Settings:
 
 ## The VS Code extension
 
-`packages/vscode-extension/` is the VS Code extension, `revelio` under the Marketplace publisher `revelio-ai`. It has its own version, starting at `0.0.1`, and is not part of the `Release` workflow. It is not published yet: a removed extension's name can never be used again, so publish it only once it is ready. Until then, `npm run package` in that folder builds a `.vsix` to install by hand (see its `DEVELOPING.md`). Each `npm run package` bumps its patch version, so VS Code sees a reinstall as an update, and that bump is committed with the change. Since nothing is published, these local bumps do not affect a release: choose the version when publishing it for the first time.
+`packages/vscode-extension/` is the VS Code extension, `revelio` under the Marketplace publisher `revelio-ai`. It has its own version. A removed extension's name can never be used again, and the publisher ID cannot change.
+
+**Versions.** Each public release is a minor: `0.1.0`, `0.2.0`, also for a fix. The patches in between are local: `npm run package` bumps one on each build, so your own build is newer than the public one until the next release.
+
+### The first release
+
+Microsoft retired global personal access tokens on 2026-12-01, so do the first upload by hand. It needs no token.
+
+1. Release the npm package first: the extension installs `revelio-ai@latest`, and needs the skills this version describes.
+2. In `packages/vscode-extension/`: `npm version 0.1.0 --no-git-tag-version`. Commit, and push `main`: the listing loads its images from there.
+3. `npm run package:release`, then install `revelio-release.vsix` in a clean profile (`code --profile revelio-release --install-extension revelio-release.vsix`), and run the Manual QA of `DEVELOPING.md`.
+4. At https://marketplace.visualstudio.com/manage, choose the publisher `revelio-ai`, then **New extension → Visual Studio Code**, and upload `revelio-release.vsix`.
+5. Look over the listing once it is verified, and install from it in the clean profile.
+6. On the same site, **Trusted Publishing → Create**: owner `AlexandreDeMoura`, repository `revelio`, workflow `extension-release.yml`, no environment. Renaming the workflow file breaks publishing until this is updated.
+
+### Each release after
+
+1. On a clean `main`, in `packages/vscode-extension/`: `npm test`, `npm run typecheck`, `npm run test:integration`.
+2. `npm version minor --no-git-tag-version`, and add the version to `CHANGELOG.md`.
+3. The Builder commits, then tags and pushes:
+   ```sh
+   git tag -a extension-vX.Y.0 -m "VS Code extension X.Y.0"
+   git push --follow-tags
+   gh run watch
+   ```
+   The `Extension release` workflow checks that the tag matches, tests, packages, and publishes with `vsce publish --oidc`. Tags that start with `v` publish the npm package instead.
+
+When CI cannot publish, upload `revelio-release.vsix` by hand, as in the first release.
+
+### Open VSX
+
+Cursor, Windsurf and VSCodium install from Open VSX. The extension is not there yet. To publish it there: make an account and an access token at https://open-vsx.org, create the namespace `revelio-ai`, then `npx ovsx publish revelio-release.vsix`.

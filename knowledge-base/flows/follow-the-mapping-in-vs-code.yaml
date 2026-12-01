@@ -68,7 +68,7 @@ variants:
   - id: nothing-mapped
     name: Nothing is mapped yet
     diverges_at: read-next
-    when: The app has neither a written Flow nor a Flow to write.
+    when: The app has neither a written Flow nor a Flow to write, and Revelio is installed in it.
     outcome: The Areas are found, the Builder picked one, and the Overview fills in with its Flows as the agent writes them.
     steps:
       - id: read-empty
@@ -121,6 +121,39 @@ variants:
         - id: first-list
           do: Wait for the agent’s list of Flows, then for the first Flow it writes.
           expect: The page shows that Area with its Flows to write, then the first Flow as written.
+  - id: not-installed
+    name: The app does not have Revelio
+    diverges_at: read-next
+    when: The app has neither a written Flow nor a Flow to write, and Revelio is not installed in it.
+    outcome: Revelio is installed in the app, and the Overview offers to map it.
+    steps:
+      - id: read-install
+        does: Opens the Overview.
+        sees: 'It says "Nothing is mapped yet." over the card "Install Revelio in <app>", with Install it in the terminal. The card says it runs npm init revelio and what that needs. Below, How it goes lists three steps.'
+        system: Finds no Flow, no Flow to write and no skill that maps the app.
+        parts: [knowledge-base-reading, revelio-in-the-app, vs-code-overview]
+      - id: install
+        does: Clicks Install it in the terminal, and answers y if npm asks to install create-revelio.
+        sees: A terminal named Revelio runs npm init revelio, and says that Revelio is installed or why it is not.
+        system: Opens a terminal in the app's folder and runs the install there.
+        parts: [vs-code-overview, install]
+      - id: installed
+        sees: The card becomes "Map <app> with an agent", with Map it with the agent.
+        system: Notices the skill that maps the app.
+        parts: [revelio-in-the-app, vs-code-overview]
+    qa:
+      setup:
+        - In VS Code, open the root of a git repo that has a package.json, no knowledge-base/ and no Revelio.
+      steps:
+        - id: read-install
+          do: Open Revelio.
+          expect: The Overview says "Nothing is mapped yet." and the card "Install Revelio in <app>" offers Install it in the terminal.
+        - id: install
+          do: Click Install it in the terminal, and answer y if npm asks to install create-revelio.
+          expect: A terminal named Revelio runs npm init revelio and says that Revelio is installed.
+        - id: installed
+          do: Look at the Overview.
+          expect: The card says "Map <app> with an agent" and offers Map it with the agent, without a reload.
   - id: copy
     name: Copy the draft for an agent
     diverges_at: hand-over
