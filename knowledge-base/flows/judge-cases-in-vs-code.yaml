@@ -17,9 +17,9 @@ steps:
     parts: [bug-or-feature]
   - id: judge
     does: Clicks Bug, Intended or Need reproduction, or presses 1, 2 or 3. For a Bug, also chooses Low, Medium or High.
-    sees: The bar at the bottom names the Ruling. Under it "What the Knowledge base says" opens with the mapper's reason and the quotes.
-    system: Saves the Ruling with a copy of the whole Case.
-    parts: [bug-or-feature, casebook]
+    sees: The bar at the bottom names the Ruling. Above it show what to do next, then "What the Knowledge base says" with the mapper's reason and the quotes.
+    system: Saves the Ruling with a copy of the whole Case, and prepares its follow-up.
+    parts: [bug-or-feature, casebook, ruling-follow-up]
   - id: look
     does: May click a quote to open its Flow, or open the Parts and click where they live in the code.
     sees: The Flow opens in the view, or the code opens beside it.
@@ -41,7 +41,7 @@ qa:
       expect: A Case opens on "How you get there", with no reason and no quote.
     - id: judge
       do: Press 1, then 3.
-      expect: The bar says "Bug · High", and "What the Knowledge base says" opens with the reason and the quotes.
+      expect: The bar says "Bug · High". "Ask an agent for a fix plan" shows, then "What the Knowledge base says" with the reason and the quotes.
     - id: look
       do: Open the Parts and click a place in the code.
       expect: The code opens beside the view.
@@ -84,8 +84,8 @@ variants:
     steps:
       - id: undo
         does: Clicks Undo or presses U.
-        sees: The question shows again, and the reason and the quotes are gone.
-        system: Puts the Casebook back as it was for this Case, new, Undecided or with its earlier Ruling.
+        sees: The question shows again, and what to do next, the reason and the quotes are gone.
+        system: Puts the Casebook back as it was for this Case, new, Undecided or with its earlier Ruling, prompt and handoff. A prompt already sent stays sent.
         parts: [bug-or-feature, casebook]
     qa:
       setup:
@@ -106,9 +106,9 @@ variants:
         parts: [bug-or-feature]
       - id: confirm
         does: Presses Enter, after saying the condition of a split or picking one. A defect in both also asks how bad.
-        sees: The bar names the Ruling, and what the knowledge base says opens.
-        system: Saves the Ruling, with both judgments and the condition when they differ.
-        parts: [bug-or-feature, casebook]
+        sees: The bar names the Ruling, and what to do next shows, then what the knowledge base says.
+        system: Saves the Ruling, with both judgments and the condition when they differ, and prepares its follow-up.
+        parts: [bug-or-feature, casebook, ruling-follow-up]
     qa:
       setup:
         - Open a Case told in two situations.

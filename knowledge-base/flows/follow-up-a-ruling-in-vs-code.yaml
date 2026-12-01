@@ -1,0 +1,163 @@
+name: Follow up a Ruling in VS Code
+area: vs-code
+actor: builder
+goal: Have an agent act on a Ruling, with a prompt read and edited first.
+trigger: The Builder rules a Case, or opens a ruled one from the Casebook, and goes to what shows above "What the Knowledge base says".
+outcome: The prompt is in front of the agent for the Builder to send, and the Case says where it went.
+preconditions:
+  - flow: judge-cases-in-vs-code
+    so_that: A Case is open with its Ruling, here a Bug.
+  - The app's current Knowledge base still has the Case.
+steps:
+  - id: read
+    does: Reads "Ask an agent for a fix plan".
+    sees: The prompt, with how bad it is, how you get there, the moment, what the app should do instead, and what the knowledge base quotes.
+    system: Writes the prompt from the Case, without the mapper's reason, or shows the one the Builder edited before.
+    parts: [ruling-follow-up]
+  - id: edit
+    does: May edit the prompt, then leaves the field or presses Escape.
+    sees: The prompt stays as edited, and Go back to Revelio’s prompt shows.
+    system: Keeps the edited prompt with the Ruling, unless another window changed it meanwhile. Then that window's prompt shows.
+    parts: [ruling-follow-up, casebook]
+  - id: ask
+    does: Clicks Ask an agent for a fix plan….
+    sees: A pop-up shows the prompt as edited and asks where it should go.
+    parts: [ruling-follow-up, hand-a-prompt-to-an-agent]
+  - id: hand-over
+    does: Chooses a place, hands the prompt over and closes the pop-up.
+    sees: The pop-up says what to do next. Then the Case says "Handed over." and where, and the button reads Hand it over again.
+    system: Copies the prompt, opens the chosen agent, and notes the place with the Ruling. Nothing is sent.
+    parts: [hand-a-prompt-to-an-agent, ruling-follow-up, casebook]
+qa:
+  setup:
+    - Open Bug or Feature? on a new Case that is not told in two situations, and press 1, then 3.
+  steps:
+    - id: read
+      do: Read the prompt under "Ask an agent for a fix plan".
+      expect: It says "of high severity" and holds the steps and the moment of the Case, and not the mapper's reason shown below.
+    - id: edit
+      do: Type a word in the prompt, press Escape, reload the window, and open the Case from the Casebook.
+      expect: The word is in the prompt, and Go back to Revelio’s prompt shows.
+    - id: ask
+      do: Click Ask an agent for a fix plan….
+      expect: The pop-up shows the prompt with your word.
+    - id: hand-over
+      do: Choose Copy the prompt, click Copy the prompt, then Done.
+      expect: 'The Case says "Handed over. Copied: paste it into your agent and send it.", and the button reads Hand it over again.'
+    - id: again
+      do: Click Rule it again, then press 2. Then press U.
+      expect: The Intended Ruling has a new prompt and no "Handed over.". U brings back the Bug with your word and "Handed over.".
+variants:
+  - id: intended
+    name: The Ruling is Intended
+    diverges_at: read
+    when: The Builder ruled that the app does it on purpose.
+    outcome: A prompt to record the decision in the Flow is in front of the agent.
+    steps:
+      - id: preview
+        does: Reads "Record it in the Flow".
+        sees: The sentence that would be added, after "Would add to:" with the Flow and its Step, marked "Suggested · not in the Flow yet", then the prompt.
+        system: Takes the sentence from the mapper's Flag. The Flow does not change.
+        parts: [ruling-follow-up]
+      - id: hand-over
+        does: May edit the prompt, then hands it over with Ask an agent to record it….
+        sees: The Case says "Handed over." and where, and the mark reads "Suggested · handed over".
+        system: Copies the prompt, opens the chosen agent, and notes the place with the Ruling.
+        parts: [hand-a-prompt-to-an-agent, ruling-follow-up, casebook]
+    qa:
+      setup:
+        - Open a new Case that is not told in two situations, and press 2.
+      steps:
+        - id: preview
+          do: Read "Record it in the Flow".
+          expect: It names the Flow and the Step, shows one sentence that says "on purpose", and is marked "Suggested · not in the Flow yet".
+        - id: hand-over
+          do: Click Ask an agent to record it…, choose Copy the prompt, click Copy the prompt, then Done.
+          expect: The mark reads "Suggested · handed over", and the Flow's file has not changed.
+  - id: split
+    name: The Ruling is a split
+    diverges_at: read
+    when: The Builder judged the two situations of a Case differently.
+    outcome: A prompt to record the condition in the Flow is in front of the agent.
+    steps:
+      - id: condition
+        does: Reads "Record the condition in the Flow".
+        sees: When it is a defect, which situation is fine and which is a defect, what would be added, then a prompt with both situations.
+        system: Uses the situations as the Builder judged them.
+        parts: [ruling-follow-up, casebook]
+      - id: hand-over
+        does: May edit the prompt, then hands it over with Ask an agent to record it….
+        sees: The Case says "Handed over." and where.
+        system: Copies the prompt, opens the chosen agent, and notes the place with the Ruling.
+        parts: [hand-a-prompt-to-an-agent, ruling-follow-up, casebook]
+    qa:
+      setup:
+        - Open a Case told in two situations, press 1, then 4, pick a condition, click in the field and press Enter.
+      steps:
+        - id: condition
+          do: Read "Record the condition in the Flow".
+          expect: It says "It’s a defect when" and your condition, and the prompt has both situations, the first "fine here" and the second "a defect here".
+        - id: hand-over
+          do: Click Ask an agent to record it…, choose Copy the prompt, click Copy the prompt, then Done.
+          expect: The Case says "Handed over." and that the prompt is copied.
+  - id: reproduce
+    name: The Ruling is Need reproduction
+    diverges_at: read
+    when: The Builder had not enough to judge.
+    outcome: The Builder has tried it, and the Case has a new Ruling.
+    steps:
+      - id: try
+        does: Reads "Try it yourself" and follows its steps in the app.
+        sees: The steps to try, then under "Look for" what would confirm the behavior. There is no prompt.
+        system: Shows the steps the mapper wrote in the Flag.
+        parts: [ruling-follow-up]
+      - id: rule-again
+        does: Opens the Case from the Casebook later, clicks Rule it again and gives a Ruling.
+        sees: What follows up the new Ruling shows in place of "Try it yourself".
+        system: Saves the new Ruling in place of the earlier one.
+        parts: [bug-or-feature, casebook, ruling-follow-up]
+    qa:
+      setup:
+        - Open a new Case that is not told in two situations, press 3, then reload the window.
+      steps:
+        - id: try
+          do: Open the Case from the Casebook and read "Try it yourself".
+          expect: It lists steps to try, "Look for" and what to observe, and no prompt.
+        - id: rule-again
+          do: Click Rule it again, then press 1, then 2.
+          expect: The bar says "Bug · Medium", and "Ask an agent for a fix plan" shows.
+  - id: cancel
+    name: The Builder cancels
+    diverges_at: hand-over
+    when: The Builder clicks Cancel or closes the pop-up before choosing.
+    outcome: Nothing was handed over, and the prompt is still there.
+    steps:
+      - id: cancel
+        does: Clicks Cancel or presses Escape.
+        sees: The Case shows as before, without "Handed over.".
+        parts: [hand-a-prompt-to-an-agent]
+    qa:
+      setup:
+        - Rule a Case a Bug and click Ask an agent for a fix plan….
+      steps:
+        - id: cancel
+          do: Click Cancel.
+          expect: The Case does not say "Handed over.", and the button still reads Ask an agent for a fix plan….
+  - id: gone
+    name: The Case has left the Knowledge base
+    diverges_at: read
+    when: The Flag was removed, or cannot be read, or another branch is checked out.
+    outcome: The Builder has read the prompt as it was saved, and cannot hand it over.
+    steps:
+      - id: read-only
+        does: Opens the Case from the Casebook.
+        sees: The prompt is marked "As it was saved" and cannot be edited. There is no button to hand it over.
+        system: Shows the prompt the Builder edited, or the one written from the saved copy of the Case.
+        parts: [ruling-follow-up, casebook]
+    qa:
+      setup:
+        - Rule a Case Intended, then remove its Flag from its Flow's file and save.
+      steps:
+        - id: read-only
+          do: Open the Case from the Casebook and try to type in the prompt.
+          expect: Nothing is typed, the prompt is marked "As it was saved", and no button hands it over.

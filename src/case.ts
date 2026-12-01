@@ -1,6 +1,7 @@
-// A Case as the Builder judges it, and the Casebook that keeps it. Only types: the extension's
+// A Case as the Builder judges it, and the Casebook that keeps it. It has no Node: the extension's
 // webview, which runs in a browser, imports this file too.
 import type { Flag, Part, StepRef } from "./knowledge-base.js";
+import type { HandoffTarget } from "./view/handoff.js";
 
 // A Step of a Flow, with the names to show for it.
 export type CaseStep = StepRef & { flow: string; flowName: string; variantName?: string };
@@ -29,8 +30,16 @@ export type Ruling =
   | { kind: "repro" }
   | { kind: "split"; a: Judgment; b: Judgment; condition: string };
 
-// A Case in the Casebook. With no Ruling it is an Undecided Case. `date` is when it was ruled or put aside.
-export type CasebookEntry = { seen: Case; date: string; ruling?: Ruling };
+// What the Builder did after a Ruling: the prompt, when they edited it, and where it was last handed
+// over. `date` is when either last changed.
+export type FollowUp = { date: string; prompt?: string; handedTo?: HandoffTarget };
+
+// A Case in the Casebook. With no Ruling it is an Undecided Case. `date` is when it was ruled or put
+// aside. A new Ruling is a new entry, so it starts with no follow-up.
+export type CasebookEntry = { seen: Case; date: string; ruling?: Ruling; followUp?: FollowUp };
+
+// When the entry last changed: a change names it to say which entry it starts from.
+export const changedAt = (entry: CasebookEntry): string => entry.followUp?.date ?? entry.date;
 
 // Its Cases, by the id of their Flag.
 export type Casebook = Record<string, CasebookEntry>;

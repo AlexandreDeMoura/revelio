@@ -6,9 +6,9 @@
 export const handoffTargets = ["claudeTerm", "claudeExt", "codexTerm", "codexExt", "copy"] as const;
 export type HandoffTarget = (typeof handoffTargets)[number];
 
-// What the prompt is for: to map the app, write one Flow to write, ask about a Part, or fix the
-// QA Steps that failed.
-export type HandoffKind = "map" | "write" | "part" | "qa";
+// What the prompt is for: to map the app, write one Flow to write, ask about a Part, fix the QA
+// Steps that failed, plan the fix of a Case ruled a Bug, or record a Ruling in its Flow.
+export type HandoffKind = "map" | "write" | "part" | "qa" | "plan" | "record";
 
 // The view that hands the prompt over, and the places it offers. The browser offers no VS Code extension.
 export type ViewKind = "vscode" | "browser";
@@ -101,6 +101,8 @@ const readIt: Record<HandoffKind, string> = {
   write: "Read the prompt.",
   part: "Write your question at the end of the prompt.",
   qa: "Read the prompt: it has what you did, expected and saw.",
+  plan: "Read the prompt: it asks for a plan, and no change to the code.",
+  record: "Read the prompt: it has the words to record in the Flow.",
 };
 
 function whatNext(

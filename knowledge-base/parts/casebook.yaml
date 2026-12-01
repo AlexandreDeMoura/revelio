@@ -1,11 +1,14 @@
 name: Casebook
 entity: true
-is: The Builder's Rulings and Undecided Cases for one app, each with a copy of what they saw, kept on their computer outside the repo.
+is: The Builder's Rulings and Undecided Cases for one app, each with a copy of what they saw, the prompt they edited and where it was handed over, kept on their computer outside the repo.
 relations:
   - belongs to one Builder and one app
 anchors:
   - label: What the Casebook keeps of a Case
     at: src/case.ts#CasebookEntry
+    side: backend
+  - label: What it keeps after a Ruling
+    at: src/case.ts#FollowUp
     side: backend
   - label: Reading the Casebook, and refusing one that is not whole
     at: src/casebook.ts#readCasebook
@@ -13,9 +16,9 @@ anchors:
   - label: Writing one Case, unless another window changed it since
     at: src/casebook.ts#changeCasebook
     side: backend
-  - label: Taking a Ruling only on a Case the knowledge base has now
+  - label: Taking a Ruling only on a Case the knowledge base has now, and what follows it at any time
     at: src/view/casebook-message.ts#changeCase
     side: backend
-  - label: Watching for a Ruling made in another window
+  - label: Watching for a change made in another window
     at: packages/vscode-extension/src/personal-file-watch.ts#watchPersonalFile
     side: backend

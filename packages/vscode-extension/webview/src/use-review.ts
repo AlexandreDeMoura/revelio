@@ -1,7 +1,7 @@
 // The Builder's review of the Cases, kept while the view is open and they go from page to page: the
 // Section they are in, what they chose on a Case so far, and the Rulings they can undo.
 import { useEffect, useRef, useState } from "react";
-import type { Case, Casebook, CasebookEntry, CasebookState, Judgment, Ruling } from "../../../../src/case.js";
+import { changedAt, type Case, type Casebook, type CasebookEntry, type CasebookState, type FollowUp, type Judgment, type Ruling } from "../../../../src/case.js";
 import type { Host } from "./host";
 import { entryOf, takeSection, type CurrentCase } from "./to-cases";
 
@@ -54,15 +54,25 @@ export function useReview(
   const change = (part: Partial<Session> | ((was: Session) => Partial<Session>)) =>
     setSession((was) => ({ ...was, ...(typeof part === "function" ? part(was) : part) }));
   const cases: Casebook = casebook?.kind === "kept" ? casebook.cases : {};
+  // A prompt is handed over long after the page that asked was shown.
+  const latest = useRef(cases);
+  latest.current = cases;
 
   // Shows the change at once, before the extension sends the Casebook again.
-  const keep = (id: string, entry: CasebookEntry | null) =>
-    setCasebook({ kind: "kept", cases: { ...without(cases, id), ...(entry && Object.fromEntries([[id, entry]])) } });
+  const keep = (id: string, entry: CasebookEntry | null) => {
+    latest.current = { ...without(latest.current, id), ...(entry && Object.fromEntries([[id, entry]])) };
+    setCasebook({ kind: "kept", cases: latest.current });
+  };
+  // When the entry of a Case last changed, for the extension to refuse a change that has not seen it.
+  const seenAt = (id: string) => {
+    const entry = entryOf(latest.current, id);
+    return entry ? changedAt(entry) : null;
+  };
   const settle = (id: string) => (was: Session) => ({ drafts: without(was.drafts, id), again: was.again.filter((other) => other !== id) });
   const judge = (id: string, seen: Case, ruling?: Ruling): CasebookEntry | undefined => {
     if (casebook?.kind !== "kept") return undefined;
     const entry: CasebookEntry = { seen, date: new Date().toISOString(), ...(ruling && { ruling }) };
-    host.post({ type: "judgeCase", flag: id, entry, was: entryOf(cases, id)?.date ?? null });
+    host.post({ type: "judgeCase", flag: id, entry, was: seenAt(id) });
     keep(id, entry);
     return entry;
   };
@@ -95,9 +105,20 @@ export function useReview(
     undoRuling: (id: string) => {
       const kept = undoable(id);
       if (!kept) return;
-      host.post({ type: "undoCase", flag: id, to: kept.before, was: kept.date });
+      host.post({ type: "undoCase", flag: id, to: kept.before, was: seenAt(id) });
       keep(id, kept.before);
       change((was) => ({ ...settle(id)(was), undo: without(was.undo, id) }));
+    },
+    // Keeps what the Builder did after the Ruling made at `ruledAt`, unless it is no longer the one
+    // kept. Answers when the entry changed.
+    followUp: (id: string, ruledAt: string | undefined, part: Omit<FollowUp, "date">): string | undefined => {
+      const entry = entryOf(latest.current, id);
+      if (!entry || entry.date !== ruledAt) return undefined;
+      const { prompt, handedTo } = { ...entry.followUp, ...part };
+      const followUp: FollowUp = { date: new Date().toISOString(), ...(prompt !== undefined && { prompt }), ...(handedTo && { handedTo }) };
+      host.post({ type: "followUpCase", flag: id, followUp, was: changedAt(entry) });
+      keep(id, { ...entry, followUp });
+      return followUp.date;
     },
     ruleAgain: (id: string) => change((was) => ({ again: [...was.again, id] })),
     keepRuling: (id: string) => change(settle(id)),

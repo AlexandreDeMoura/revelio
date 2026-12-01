@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { Casebook, CasebookState } from "../../../../src/case.js";
 import { CasePage, UnreadableList, UnreadableNotice, type CaseActions } from "./case-page";
 import type { Search } from "./go-to";
+import type { AskAgent } from "./handoff-dialog";
 import type { Handoff, Page } from "./host";
 import { AppIcon, ArrowRight, Chat, ChevronRight, Scale } from "./icons";
 import { plural } from "./text";
@@ -45,6 +46,7 @@ export type BugOrFeatureProps = {
     openAnchor(at: string): void;
     openFlowFile(flow: string): void;
     askToMap(): Handoff;
+    askAgent: AskAgent;
     // Asks the extension for everything again.
     readAgain(): void;
   };
@@ -128,7 +130,7 @@ function Content(props: BugOrFeatureProps) {
       />
     );
 
-  const caseActions = (id: string, seen: CurrentCase["seen"], next: () => void): CaseActions => ({
+  const caseActions = (id: string, seen: CurrentCase["seen"], ruledAt: string | undefined, next: () => void): CaseActions => ({
     setDraft: (part) => review.setDraft(id, part),
     rule: (ruling) => review.rule(id, seen, ruling),
     decideLater: () => {
@@ -138,6 +140,11 @@ function Content(props: BugOrFeatureProps) {
     undo: () => review.undoRuling(id),
     ruleAgain: () => review.ruleAgain(id),
     keepRuling: () => review.keepRuling(id),
+    keepPrompt: (prompt) => review.followUp(id, ruledAt, { prompt }),
+    handOver: (request) =>
+      void actions.askAgent(request).then((to) => {
+        if (typeof to === "string") review.followUp(id, ruledAt, { handedTo: to });
+      }),
     next,
     openCasebook: page.name === "case" ? backToBook : openBook,
     openFlow: (flow, variant) => actions.show({ name: "flow", flow, ...(variant !== undefined && { path: variant }) }),
@@ -153,7 +160,7 @@ function Content(props: BugOrFeatureProps) {
         key={id} id={id} app={app} seen={seen} entry={entry} currency={state}
         draft={review.draftOf(id)} again={review.again.includes(id)} canUndo={state === "current" && review.canUndo(id)}
         position={position} bookCount={count.all} hasFlow={hasFlow} unreadable={unreadable} now={now}
-        actions={caseActions(id, seen, next)}
+        actions={caseActions(id, seen, entry?.date, next)}
       />
     );
   };

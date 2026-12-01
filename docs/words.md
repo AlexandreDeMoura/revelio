@@ -189,7 +189,7 @@ Your judgment on a Case: Bug, Intended, Need reproduction, or a split, when it i
 
 For “A chat disappears at once”, you might say it is a defect when the chat has files, and fine otherwise.
 
-Good to know: a Bug also says how bad it is. You can undo a Ruling, rule a Case again, or decide later. A Ruling does not change your app or its Flows.
+Good to know: a Bug also says how bad it is. You can undo a Ruling, rule a Case again, or decide later. A Ruling does not change your app or its Flows. It prepares what comes next: for a Bug, a prompt that asks an agent for a fix plan; for Intended or a split, a prompt that asks an agent to record it in the Flow; for Need reproduction, what to try and what to look for. You read and edit the prompt before you hand it over, and you send it yourself.
 
 ### Casebook
 

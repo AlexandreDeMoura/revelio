@@ -78,6 +78,8 @@ const subtitles: Record<HandoffKind, string> = {
   write: "Revelio puts the prompt in front of your agent. You read it and send it yourself.",
   part: "Revelio starts the question. You finish it in the agent and send it yourself.",
   qa: "Revelio writes what failed. You read it in the agent and send it yourself.",
+  plan: "Revelio puts your prompt in front of your agent. You read it and send it yourself.",
+  record: "Revelio puts your prompt in front of your agent. You read it and send it yourself.",
 };
 
 type Agent = "Claude Code" | "Codex";

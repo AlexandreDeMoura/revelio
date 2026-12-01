@@ -15,13 +15,13 @@ steps:
     parts: [casebook-page, casebook]
   - id: choose
     does: May choose a filter, then clicks a Case.
-    sees: The Case opens with its Ruling and what the knowledge base says, or with its question when it is Undecided.
+    sees: The Case opens with its Ruling, what to do next and what the knowledge base says, or with its question when it is Undecided.
     parts: [casebook-page, bug-or-feature]
   - id: again
     does: Clicks Rule it again, then gives a new Ruling.
     sees: The question shows with the earlier Ruling named, then the bar names the new one.
-    system: Keeps the earlier Ruling until the new one is complete.
-    parts: [bug-or-feature, casebook]
+    system: Keeps the earlier Ruling until the new one is complete. The new one starts with a new prompt and no handoff.
+    parts: [bug-or-feature, casebook, ruling-follow-up]
   - id: back
     does: Presses N.
     sees: The Casebook lists the Case with its new Ruling.
@@ -35,7 +35,7 @@ qa:
       expect: The Case is listed under "Ruled".
     - id: choose
       do: Click Need reproduction, then the Case.
-      expect: The Case opens with its Ruling and what the knowledge base says.
+      expect: The Case opens with its Ruling, "Try it yourself" and what the knowledge base says.
     - id: again
       do: Click Rule it again, press Esc, click Rule it again, then press 2.
       expect: Esc goes back to the earlier Ruling. Then the bar says Intended.
@@ -68,7 +68,7 @@ variants:
     outcome: The Builder has read the copy saved with the Ruling, which takes no new one.
     steps:
       - id: read-copy
-        sees: A note says the Case is no longer in the current Knowledge base and when the copy was saved. The whole Case shows as it was.
+        sees: A note says the Case is no longer in the current Knowledge base and when the copy was saved. The whole Case shows as it was, with its prompt to read only.
         system: Shows what the Casebook saved.
         parts: [bug-or-feature, casebook]
     qa:

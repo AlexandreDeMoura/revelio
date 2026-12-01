@@ -57,6 +57,10 @@ The wireframes leave these points open or show them differently. Decided here:
 - **A Case that left the Knowledge base offers no Undo.** It could not be ruled again after it.
 - **Two windows never overwrite each other.** Each change names the Casebook entry it starts from, and is refused when another window changed it.
 - **A new Ruling starts with a new prompt.** It clears the edited prompt and the handoff note of the Ruling before it.
+- **Once handed over, a suggestion no longer says that it is not in the Flow.** The agent may have recorded it, and the split that keeps its Flag stays a current Case. It reads “Suggested · handed over”. For a Case that is not current, it reads “As it was saved”.
+- **A record prompt says what becomes of the Flag.** It names the Flag’s ID, to remove for Intended and to keep for a split. A fix plan says that the Flag goes away with the fix.
+- **A split is told with the situations the Builder judged,** from the saved copy. The rest of a prompt comes from the Case as it is now, while it is current.
+- **A handoff is noted even when the Flag is gone by then.** The agent may remove it before the Builder closes the pop-up.
 - **A Section takes its Cases when it starts,** in the order of the Flows on the Overview, then the order of the Flags in the file. A Two-context case that would be the second in its Section waits for the next one. Flags written meanwhile wait too. The Section number counts from 1 each time the view opens.
 - **Prompts ask for `npx revelio-ai check`.** The wireframes’ `git revelio check` no longer exists.
 - **Outside a git repo, or in one with no commit,** there is nowhere to keep the Casebook, as for QA Results. The Overview entry says why and does not open a Case.

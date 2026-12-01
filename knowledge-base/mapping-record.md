@@ -37,8 +37,8 @@ An Entry point is a page, an endpoint, a scheduled job or an incoming event: a p
 | page | A Flow page in the Revelio tab | packages/vscode-extension/webview/src/flow-page.tsx | VS Code | Flow: read-a-flow-in-vs-code, Flow: go-to-a-flow-or-part-in-vs-code, Flow: see-where-a-part-lives-in-vs-code |
 | page | Check by hand in the Revelio tab | packages/vscode-extension/webview/src/check-by-hand.tsx | VS Code | Flow: check-a-flow-by-hand-in-vs-code |
 | page | Changes in the Revelio tab | packages/vscode-extension/webview/src/changes-page.tsx | VS Code | Flow: see-what-changed-in-vs-code, Flow: go-to-a-flow-or-part-in-vs-code |
-| page | Bug or Feature? in the Revelio tab | packages/vscode-extension/webview/src/bug-or-feature.tsx | VS Code | Flow: judge-cases-in-vs-code |
-| page | Casebook in the Revelio tab | packages/vscode-extension/webview/src/bug-or-feature.tsx | VS Code | Flow: find-a-case-again-in-vs-code |
+| page | Bug or Feature? in the Revelio tab | packages/vscode-extension/webview/src/bug-or-feature.tsx | VS Code | Flow: judge-cases-in-vs-code, Flow: follow-up-a-ruling-in-vs-code |
+| page | Casebook in the Revelio tab | packages/vscode-extension/webview/src/bug-or-feature.tsx | VS Code | Flow: find-a-case-again-in-vs-code, Flow: follow-up-a-ruling-in-vs-code |
 | event | The agent reports what it is working on | src/view/activity-message.ts | VS Code | Flow: follow-the-mapping-in-vs-code |
 | event | The browser saves a QA Result for the same checkout | packages/vscode-extension/src/personal-file-watch.ts | VS Code | Flow: check-a-flow-by-hand-in-vs-code, Variant shared-results |
 | endpoint | GET /api/view | src/view.ts | Web view | Flow: open-the-web-view, Flow: check-a-flow-by-hand |

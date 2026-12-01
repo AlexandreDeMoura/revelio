@@ -1,13 +1,14 @@
 // One Case: how the Builder gets there and the moment to judge, then the question, then, once it
-// is ruled, what the knowledge base says. The mapper's reason and its evidence show only then.
+// is ruled, what to do next and what the knowledge base says. The mapper's reason and its evidence show only then.
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import type { Case, CasebookEntry, CaseQuote, Judgment, Ruling, Severity } from "../../../../src/case.js";
+import type { Case, CasebookEntry, Judgment, Ruling, Severity } from "../../../../src/case.js";
+import { FollowUp, type FollowUpActions } from "./follow-up";
 import { ArrowLeft, ArrowRight, Book, Check, ChevronRight, Cross, Flag, Info } from "./icons";
-import { asCondition, day, moment, rulingLabel, type Currency, type Unreadable } from "./to-cases";
+import { asCondition, day, moment, placeOf, rulingLabel, type Currency, type Unreadable } from "./to-cases";
 import type { Draft } from "./use-review";
 import { useKeys } from "./use-keys";
 
-export type CaseActions = {
+export type CaseActions = FollowUpActions & {
   setDraft(part: Partial<Draft>): void;
   rule(ruling: Ruling): void;
   decideLater(): void;
@@ -155,7 +156,15 @@ export function CasePage({ id, app, seen, entry, currency, draft, again, canUndo
         {judging && !howBad && two && (
           <TwoContexts two={two} draft={draft} heading={section} toggle={toggle} confirm={confirm} same={same} split={split} actions={actions} />
         )}
-        {!judging && ruling && <KnowledgeBaseSays seen={seen} heading={section} hasFlow={hasFlow} now={now} actions={actions} />}
+        {!judging && ruling && (
+          <>
+            <FollowUp
+              key={entry.date} app={app} id={id} seen={seen} entry={entry} ruling={ruling}
+              current={currency === "current"} heading={section} actions={actions}
+            />
+            <KnowledgeBaseSays seen={seen} hasFlow={hasFlow} now={now} actions={actions} />
+          </>
+        )}
       </main>
 
       <div className="case-bar">
@@ -422,17 +431,15 @@ function SourceDetail({ seen: { source, mapped_at }, hasFlow, now, openFlow }: {
   );
 }
 
-function KnowledgeBaseSays({ seen, heading, hasFlow, now, actions }: {
+function KnowledgeBaseSays({ seen, hasFlow, now, actions }: {
   seen: Case;
-  heading: Heading;
   hasFlow: (flow: string) => boolean;
   now: number;
   actions: CaseActions;
 }) {
-  const where = (quote: CaseQuote) => [quote.flowName, quote.variantName, quote.step].filter((name) => name !== undefined).join(" › ");
   return (
     <section aria-labelledby="kb-title" className="kb-says">
-      <h2 id="kb-title" ref={heading} tabIndex={-1}>What the Knowledge base says</h2>
+      <h2 id="kb-title">What the Knowledge base says</h2>
       <div className="kb-why">
         <p className="muted with-icon">
           <Flag size={14} />
@@ -444,7 +451,7 @@ function KnowledgeBaseSays({ seen, heading, hasFlow, now, actions }: {
         {seen.quotes.map((quote, i) => (
           <li key={i}>
             <p className="kb-where muted">
-              <Place flow={quote.flow} variant={quote.variant} text={where(quote)} hasFlow={hasFlow} openFlow={actions.openFlow} />
+              <Place flow={quote.flow} variant={quote.variant} text={placeOf(quote)} hasFlow={hasFlow} openFlow={actions.openFlow} />
               <span>· {quote.field}</span>
               {quote.flow !== seen.source.flow && <span className="kb-chip">another Flow</span>}
             </p>

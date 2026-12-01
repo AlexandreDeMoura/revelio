@@ -54,6 +54,32 @@ describe("the Casebook", () => {
     expect(changeCase(root, builder, { type: "judgeCase", flag: flag.id, entry: caseEntry, was: null })).toMatch(/another window/);
   });
 
+  // The agent may remove the Flag before the Builder closes the pop-up.
+  it("keeps the follow-up of a Ruling, and nothing else of the message, even once its Flag is gone", () => {
+    const root = app();
+    commitAll(root, "first");
+    const builder = home();
+    changeCase(root, builder, { type: "judgeCase", flag: flag.id, entry: ruled, was: null });
+    fs.writeFileSync(path.join(root, flowFile), flowWith());
+
+    const followUp = { date: "2026-12-01T10:00:00.000Z", prompt: "Plan it.", handedTo: "claudeExt" as const };
+    expect(changeCase(root, builder, { type: "followUpCase", flag: flag.id, followUp, was: ruled.date })).toBeUndefined();
+    expect(casebookMessage(root, builder).state).toEqual({ kind: "kept", cases: { [flag.id]: { ...ruled, followUp } } });
+  });
+
+  it("refuses the follow-up of a Ruling changed or taken back in another window", () => {
+    const root = app();
+    commitAll(root, "first");
+    const builder = home();
+    const followUp = { date: "2026-12-01T10:00:00.000Z", prompt: "Plan it." };
+    for (const id of [flag.id, "constructor"])
+      expect(changeCase(root, builder, { type: "followUpCase", flag: id, followUp, was: ruled.date })).toMatch(/another window/);
+    changeCase(root, builder, { type: "judgeCase", flag: flag.id, entry: ruled, was: null });
+    changeCase(root, builder, { type: "followUpCase", flag: flag.id, followUp, was: ruled.date });
+    expect(changeCase(root, builder, { type: "followUpCase", flag: flag.id, followUp, was: ruled.date })).toMatch(/another window/);
+    expect(changeCase(root, builder, { type: "undoCase", flag: flag.id, to: null, was: ruled.date })).toMatch(/another window/);
+  });
+
   it("names the file it cannot read, and leaves it as it is", () => {
     const root = app();
     commitAll(root, "first");

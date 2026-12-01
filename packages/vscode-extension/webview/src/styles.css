@@ -3554,6 +3554,128 @@ button.list-flow.new:hover {
   font-size: 12px;
 }
 
+.follow-up {
+  margin-top: 22px;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--rv-border-strong);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--rv-fg) 3%, var(--rv-bg));
+}
+
+.follow-up-head,
+.follow-up-add figcaption,
+.follow-up-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 12px;
+}
+
+.follow-up-head h2 {
+  margin-bottom: 0;
+}
+
+.follow-up .case-steps {
+  margin-top: 12px;
+}
+
+.follow-up-box {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--rv-border-strong);
+  border-radius: 6px;
+  background: var(--rv-bg-sunken);
+  font-size: 14px;
+  color: var(--rv-fg-strong);
+}
+
+.follow-up-box .muted {
+  font-size: 12px;
+}
+
+.follow-up-box p + p {
+  margin-top: 2px;
+}
+
+.follow-up-note {
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+.follow-up-add {
+  margin: 12px 0 0;
+  padding: 12px;
+  border: 1px dashed var(--rv-border-strong);
+  border-radius: 6px;
+}
+
+.follow-up-add .suggested {
+  padding: 0 6px;
+  border: 1px dashed var(--rv-border-strong);
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--rv-fg);
+}
+
+.follow-up-add > p {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px dashed var(--rv-accent);
+  border-radius: 4px;
+  font-size: 13px;
+  color: var(--rv-fg-strong);
+}
+
+.follow-up-prompt {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.follow-up-prompt textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  resize: vertical;
+  font-family: var(--rv-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--rv-fg-strong);
+  background: var(--rv-input-bg);
+  border: 1px solid var(--rv-border-strong);
+  border-radius: 4px;
+}
+
+.follow-up-handed {
+  margin-top: 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.follow-up-handed svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--rv-passed);
+}
+
+.follow-up-actions {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 12px;
+}
+
 .kb-says,
 .kb-quotes {
   display: flex;

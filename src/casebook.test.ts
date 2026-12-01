@@ -56,12 +56,26 @@ describe("the Casebook file", () => {
     expect(readCasebook(file)).toEqual({ one: bug });
   });
 
+  test("keeps the follow-up of a Ruling, and refuses a change that has not seen it", () => {
+    const file = emptyFile();
+    changeCasebook(file, "one", bug, null);
+    const followed: CasebookEntry = { ...bug, followUp: { date: "2026-12-01T10:00:00.000Z", prompt: "", handedTo: "claudeExt" } };
+    expect(changeCasebook(file, "one", followed, bug.date)).toBe(true);
+    expect(readCasebook(file)).toEqual({ one: followed });
+    expect(changeCasebook(file, "one", null, bug.date)).toBe(false);
+    expect(changeCasebook(file, "one", bug, followed.followUp!.date)).toBe(true);
+    expect(readCasebook(file)).toEqual({ one: bug });
+  });
+
   test.each([
     ["not JSON", "{"],
     ["not a Casebook", "[]"],
     ["an entry without its snapshot", JSON.stringify({ cases: { one: { date: bug.date } } })],
     ["an entry with a Ruling it does not know", JSON.stringify({ cases: { one: { ...bug, ruling: { kind: "maybe" } } } })],
     ["an entry with a Walkthrough that is not a list", JSON.stringify({ cases: { one: { ...bug, seen: { ...bug.seen, walkthrough: { steps: "x", moment: "y" } } } } })],
+    ["an entry with a follow-up that names no place it knows", JSON.stringify({ cases: { one: { ...bug, followUp: { date: bug.date, handedTo: "fax" } } } })],
+    ["an entry with a prompt that is not text", JSON.stringify({ cases: { one: { ...bug, followUp: { date: bug.date, prompt: 1 } } } })],
+    ["an entry with a follow-up with no date", JSON.stringify({ cases: { one: { ...bug, followUp: { prompt: "x" } } } })],
     ["an entry with no date", JSON.stringify({ cases: { one: { ...bug, date: "soon" } } })],
   ])("is never written over when it is %s", (_what, content) => {
     const file = emptyFile();

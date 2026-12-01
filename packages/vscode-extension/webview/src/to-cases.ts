@@ -112,6 +112,9 @@ export function rulingLabel(ruling: Ruling): string {
 // A condition goes after "It’s a defect when", so it ends without a full stop.
 export const asCondition = (text: string) => text.trim().replace(/\.$/, "");
 
+// Where a Step is, as a page or a prompt names it.
+export const placeOf = ({ flowName, variantName, step }: CaseStep) => [flowName, variantName, step].filter((name) => name !== undefined).join(" › ");
+
 // "today", "12 Nov", or "12 Nov 2025" in another year. A day alone, such as 2026-11-30, is the Builder's own day.
 export function day(date: string, now: number): string {
   const when = new Date(/^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T00:00` : date);

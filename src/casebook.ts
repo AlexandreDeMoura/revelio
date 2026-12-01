@@ -2,9 +2,10 @@
 // never committed, so it lives in the Builder's home folder, beside their QA Results.
 import fs from "node:fs";
 import path from "node:path";
-import type { Casebook, CasebookEntry } from "./case.js";
+import { changedAt, type Casebook, type CasebookEntry } from "./case.js";
 import { isFields, type Fields } from "./flags.js";
 import { appDataDirectory } from "./qa-results.js";
+import { handoffTargets } from "./view/handoff.js";
 
 export function casebookFile(repoRoot: string, home: string): string | undefined {
   const directory = appDataDirectory(repoRoot, home);
@@ -28,13 +29,14 @@ export function readCasebook(file: string): Casebook {
   return content.cases as Casebook;
 }
 
-// Writes the entry of one Case, or removes it with null. `was` is the date of the entry the change
-// starts from, null when there was none. When another window changed it since, nothing is written.
+// Writes the entry of one Case, or removes it with null. `was` is when the entry the change starts
+// from last changed, null when there was none. When another window changed it since, nothing is written.
 export function changeCasebook(file: string, id: string, to: CasebookEntry | null, was: string | null): boolean {
   const cases = Object.entries(readCasebook(file));
   // What could not be read again must not be written: it would close the whole Casebook.
   if (to && !isEntry(to)) throw new Error("This Case is not whole.");
-  if ((cases.find(([other]) => other === id)?.[1].date ?? null) !== was) return false;
+  const kept = cases.find(([other]) => other === id)?.[1];
+  if ((kept ? changedAt(kept) : null) !== was) return false;
   const next = [...cases.filter(([other]) => other !== id), ...(to ? [[id, to] as const] : [])];
   fs.mkdirSync(path.dirname(file), { recursive: true });
   // Written beside and moved into place, so a stop half-way leaves the old file whole.
@@ -51,8 +53,14 @@ const absentOr = (value: unknown, test: (value: unknown) => boolean) => value ==
 
 // What the page shows of an entry, so that a Casebook changed by hand cannot break it.
 function isEntry(entry: unknown): entry is CasebookEntry {
-  return isFields(entry) && isText(entry.date) && !Number.isNaN(Date.parse(entry.date)) &&
-    isCase(entry.seen) && absentOr(entry.ruling, isRuling);
+  return isFields(entry) && isDate(entry.date) && isCase(entry.seen) && absentOr(entry.ruling, isRuling) && absentOr(entry.followUp, isFollowUp);
+}
+
+const isDate = (value: unknown) => isText(value) && !Number.isNaN(Date.parse(value));
+
+function isFollowUp(followUp: unknown): boolean {
+  return isFields(followUp) && isDate(followUp.date) && absentOr(followUp.prompt, isText) &&
+    absentOr(followUp.handedTo, (to) => handoffTargets.some((target) => target === to));
 }
 
 function isRuling(ruling: unknown): boolean {

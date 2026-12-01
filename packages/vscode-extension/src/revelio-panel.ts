@@ -133,6 +133,7 @@ export class RevelioPanel {
         return void (root && this.changeQaResults(root, message));
       case "judgeCase":
       case "undoCase":
+      case "followUpCase":
         return void (root && this.changeCase(root, message));
     }
   }

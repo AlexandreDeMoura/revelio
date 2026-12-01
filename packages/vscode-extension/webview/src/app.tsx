@@ -266,6 +266,7 @@ function PageContent({
           openAnchor: (at) => host.post({ type: "openAnchor", at }),
           openFlowFile: (id) => host.post({ type: "openFlowFile", flow: id }),
           askToMap: askToMapFirst,
+          askAgent,
           readAgain: () => host.post({ type: "ready" }),
         }}
       />

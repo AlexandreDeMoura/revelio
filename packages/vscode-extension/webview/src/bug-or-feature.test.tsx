@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Casebook, CasebookEntry, CasebookState } from "../../../../src/case.js";
 import type { Flag } from "../../../../src/knowledge-base.js";
 import { aCase } from "../../../../src/testing/cases.js";
@@ -177,7 +177,7 @@ describe("a Case", () => {
     press("1");
     expect(document.activeElement?.textContent).toBe("Bug · How bad?");
     press("1");
-    expect(document.activeElement?.textContent).toBe("What the Knowledge base says");
+    expect(document.activeElement?.textContent).toBe("Ask an agent for a fix plan");
     press("n");
     expect(document.activeElement?.textContent).toBe("Case b");
   });
@@ -392,6 +392,194 @@ describe("a Two-context case", () => {
     expect(shows("A quick list")).toBe(true);
     press("1", "4");
     expect(shows("A split.")).toBe(true);
+  });
+});
+
+describe("the follow-up", () => {
+  const field = () => screen.getByRole<HTMLTextAreaElement>("textbox");
+  const followed = (sent: WebviewMessage[]) => sent.filter((message) => message.type === "followUpCase");
+  const openCase = (kept: CasebookEntry, flags = [aFlag("a")]) =>
+    open(kb(flags), { saved: { name: "case", flag: "a" }, casebook: { kind: "kept", cases: { a: kept } } });
+  // Through the pop-up, to Claude Code in VS Code.
+  const handOver = async (send: (message: ExtensionMessage) => void, sent: WebviewMessage[]) => {
+    send({ type: "handoffTargets", unavailable: {}, last: null });
+    click("Open Claude Code");
+    const handed = sent.filter((message) => message.type === "handOff").at(-1);
+    send({ type: "handedOff", outcome: { opened: true, copied: true, app: "~/pantry" } });
+    await act(async () => click("Done"));
+    return handed;
+  };
+
+  it("of a Bug is a fix-plan prompt, before what the Knowledge base says", () => {
+    open(kb([aFlag("a")]));
+    expect(screen.queryByRole("textbox")).toBeNull();
+    press("1", "3");
+    expect(screen.getAllByRole("heading", { level: 2 }).map((one) => one.textContent)).toEqual([
+      "How you get there", "Ask an agent for a fix plan", "What the Knowledge base says",
+    ]);
+    expect(field().value).toContain("of high severity.\n\nHow you get there:\n1. Start a.\n2. Go on.\nThen: The moment of a.");
+    expect(shows("Suggested · not in the Flow yet")).toBe(false);
+  });
+
+  it("of an Intended Ruling shows what it would add, and where", () => {
+    open(kb([aFlag("a")]));
+    press("2");
+    expect(shows("Would add to: Clear the list › Step one")).toBe(true);
+    expect(shows("Suggested · not in the Flow yet")).toBe(true);
+    expect(screen.getByRole("figure").textContent).toContain("I.");
+    expect(field().value).toContain("Record an intended behaviour");
+  });
+
+  it("of a split shows the condition, and records both situations", () => {
+    open(kb([twoFlag]));
+    press("2", "3");
+    click("the list is shared");
+    press("Enter");
+    expect(shows("It’s a defect when the list is shared.")).toBe(true);
+    expect(shows("Fine in “A long list”. A defect in “A quick list”.")).toBe(true);
+    expect(field().value).toContain("- A quick list: a defect here. Two items.\n- A long list: fine here. Two hundred items.");
+  });
+
+  it("of Need reproduction is what to try and what to look for, with no prompt", () => {
+    open(kb([aFlag("a")]));
+    press("3");
+    const section = within(screen.getByRole("region", { name: "Try it yourself" }));
+    expect(section.getByText("R.")).toBeTruthy();
+    expect(section.getByText("O.")).toBeTruthy();
+    expect(section.getByText(/open this Case from the Casebook and rule it again/)).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("keeps an edited prompt, apart from the Ruling, and goes back to Revelio’s", () => {
+    const { sent, judged } = open(kb([aFlag("a")]));
+    press("1", "3");
+    const before = field().value;
+    expect(screen.queryByRole("button", { name: "Go back to Revelio’s prompt" })).toBeNull();
+    field().focus();
+    fireEvent.change(field(), { target: { value: "My own plan." } });
+    // Keys are off in the field.
+    press("u", "n");
+    expect(followed(sent)).toEqual([]);
+    press("Escape");
+    const ruledAt = (judged()[0] as { entry: CasebookEntry }).entry.date;
+    expect(followed(sent)).toEqual([{ type: "followUpCase", flag: "a", was: ruledAt, followUp: { date: expect.any(String), prompt: "My own plan." } }]);
+    expect(field().value).toBe("My own plan.");
+
+    click("Go back to Revelio’s prompt");
+    expect(field().value).toBe(before);
+    expect(followed(sent)[1]).toMatchObject({ followUp: { date: expect.any(String) } });
+    expect((followed(sent)[1] as { followUp: object }).followUp).not.toHaveProperty("prompt");
+  });
+
+  it("keeps what is typed once the Builder pauses, and when they leave the Case", () => {
+    vi.useFakeTimers();
+    try {
+      const { sent } = open(kb([aFlag("a"), aFlag("b")]));
+      press("2");
+      field().focus();
+      fireEvent.change(field(), { target: { value: "One" } });
+      act(() => void vi.advanceTimersByTime(1_000));
+      expect(followed(sent)).toMatchObject([{ followUp: { prompt: "One" } }]);
+      // An older copy of the Casebook does not take the place of what is typed since.
+      fireEvent.change(field(), { target: { value: "One two" } });
+      expect(field().value).toBe("One two");
+      fireEvent.click(screen.getByRole("button", { name: /Next Case/ }));
+      expect(followed(sent)[1]).toMatchObject({ flag: "a", followUp: { prompt: "One two" } });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("shows the prompt another window kept, and starts from it", () => {
+    const ruled = entry({ ruling: bug });
+    const { send, sent } = openCase(ruled);
+    field().focus();
+    fireEvent.change(field(), { target: { value: "Mine" } });
+    const theirs = { ...ruled, followUp: { date: new Date().toISOString(), prompt: "Theirs" } };
+    send({ type: "casebook", state: { kind: "kept", cases: { a: theirs } } });
+    expect(field().value).toBe("Theirs");
+    fireEvent.change(field(), { target: { value: "Theirs and mine" } });
+    fireEvent.blur(field());
+    expect(followed(sent)).toMatchObject([{ was: theirs.followUp.date, followUp: { prompt: "Theirs and mine" } }]);
+  });
+
+  it("hands over the prompt as edited, says where it went, and offers it again", async () => {
+    const { sent, send } = open(kb([aFlag("a")]));
+    press("1", "1");
+    fireEvent.change(field(), { target: { value: "Edited." } });
+    click("Ask an agent for a fix plan…");
+    expect(await handOver(send, sent)).toMatchObject({ target: "claudeExt", prompt: "Edited." });
+
+    expect(shows("Handed over.")).toBe(true);
+    expect(shows("Typed into the Claude Code sidebar: send it from there.")).toBe(true);
+    expect(screen.getByRole("button", { name: "Hand it over again" })).toBeTruthy();
+    expect(followed(sent).at(-1)).toMatchObject({ followUp: { prompt: "Edited.", handedTo: "claudeExt" } });
+  });
+
+  it("hands over nothing when the Builder cancels, nor an empty prompt", async () => {
+    const { sent, send } = open(kb([aFlag("a")]));
+    press("2");
+    click("Ask an agent to record it…");
+    send({ type: "handoffTargets", unavailable: {}, last: null });
+    await act(async () => click("Cancel"));
+    expect(followed(sent)).toEqual([]);
+    expect(shows("Handed over.")).toBe(false);
+    fireEvent.change(field(), { target: { value: " " } });
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Ask an agent to record it…" }).disabled).toBe(true);
+  });
+
+  it("says no more that the suggestion is not in the Flow once it is handed over", () => {
+    openCase(entry({ ruling: { kind: "intended" }, followUp: { date: yesterday, handedTo: "copy" } }));
+    expect(shows("Suggested · handed over")).toBe(true);
+    expect(shows("Copied: paste it into your agent and send it.")).toBe(true);
+  });
+
+  it("starts again with a new Ruling, and Undo gives the earlier one back with its own", () => {
+    const before = entry({ ruling: bug, followUp: { date: yesterday, prompt: "Kept.", handedTo: "copy" } });
+    const { judged } = openCase(before);
+    expect(field().value).toBe("Kept.");
+    click("Rule it again");
+    press("2");
+    expect(field().value).toContain("Record an intended behaviour");
+    expect(shows("Handed over.")).toBe(false);
+    expect((judged()[0] as { entry: CasebookEntry }).entry).not.toHaveProperty("followUp");
+    press("u");
+    expect(judged()[1]).toMatchObject({ type: "undoCase", to: before });
+    expect(field().value).toBe("Kept.");
+  });
+
+  it("undoes a Ruling whose prompt was edited since", () => {
+    const { sent, judged } = open(kb([aFlag("a")]));
+    press("2");
+    fireEvent.change(field(), { target: { value: "Mine" } });
+    fireEvent.blur(field());
+    press("u");
+    expect(judged()[1]).toMatchObject({ type: "undoCase", to: null, was: (followed(sent)[0] as { followUp: { date: string } }).followUp.date });
+  });
+
+  it("does not note a handoff on a Ruling that another window changed meanwhile", async () => {
+    const { sent, send } = openCase(entry({ ruling: bug }));
+    click("Ask an agent for a fix plan…");
+    send({ type: "casebook", state: { kind: "kept", cases: { a: entry({ ruling: { kind: "intended" }, date: new Date().toISOString() }) } } });
+    await handOver(send, sent);
+    expect(followed(sent)).toEqual([]);
+  });
+
+  it("shows the saved prompt of a Case that is gone, to read only", () => {
+    const { sent } = openCase(entry({ ruling: { kind: "intended" }, followUp: { date: yesterday, prompt: "Kept." } }), []);
+    expect(field().value).toBe("Kept.");
+    expect(field().readOnly).toBe(true);
+    expect(screen.getAllByText("As it was saved")).toHaveLength(2);
+    expect(shows("Suggested · not in the Flow yet")).toBe(false);
+    expect(screen.queryByRole("button", { name: /Ask an agent|Hand it over/ })).toBeNull();
+    fireEvent.blur(field());
+    expect(followed(sent)).toEqual([]);
+  });
+
+  it("does not ask to rule again a Case that is gone", () => {
+    openCase(entry({ ruling: { kind: "repro" } }), []);
+    expect(shows("Try it yourself")).toBe(true);
+    expect(shows(/rule it again/)).toBe(false);
   });
 });
 

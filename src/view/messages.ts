@@ -1,7 +1,7 @@
 // The messages between the extension and the webview, in both directions. Both halves import
 // this file, so it holds only types: the webview runs in a browser, with no Node.
 import type { ActivityEvent } from "../activity-event.js";
-import type { CasebookEntry, CasebookState } from "../case.js";
+import type { CasebookEntry, CasebookState, FollowUp } from "../case.js";
 import type { KnowledgeBase, KnowledgeBaseRead } from "../knowledge-base.js";
 import type { HandoffOutcome, HandoffTarget, UnavailableTargets } from "./handoff.js";
 
@@ -73,10 +73,12 @@ export type WebviewMessage =
   // Sets every QA Step of a path back to not checked.
   | { type: "resetQaResults"; flow: string; path: string }
   // Keeps the Builder's Ruling on the Case of the Flag with this id, or puts the Case aside when
-  // the entry has no Ruling. `was` is the date of the entry the page showed, null when it had none.
+  // the entry has no Ruling. `was` is when the entry the page showed last changed, null when it had none.
   | { type: "judgeCase"; flag: string; entry: CasebookEntry; was: string | null }
   // Gives the Casebook back the entry it had before a Ruling, null when it had none.
   | { type: "undoCase"; flag: string; to: CasebookEntry | null; was: string | null }
+  // Keeps what the Builder did after a Ruling: their prompt, and where it was handed over.
+  | { type: "followUpCase"; flag: string; followUp: FollowUp; was: string }
   // Opens a terminal in the app's folder. With a command, opens it in the folder that has the
   // Revelio package, and runs the command there.
   | { type: "openTerminal"; command?: string };
