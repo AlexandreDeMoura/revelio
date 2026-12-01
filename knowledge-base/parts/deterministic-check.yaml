@@ -1,8 +1,14 @@
 name: Deterministic Check
-is: Checks every file of knowledge-base/ without judgment, that it is well formed, that each Actor, Area, Flow, Flow to write and Part it names exists, that every Part is named by a Step, and that every Anchor points to a file and a symbol the code has, and names the file of each problem. The check command records each run, and whether the agent or a terminal ran it, for the Revelio view in VS Code.
+is: Checks every file of knowledge-base/ without judgment, that it is well formed, that each Actor, Area, Flow, Flow to write and Part it names exists, that every Part is named by a Step, that every Flag is complete, has an id of its own and cites Steps and Parts that exist, and that every Anchor points to a file and a symbol the code has, and names the file of each problem. The check command records each run, and whether the agent or a terminal ran it, for the Revelio view in VS Code.
 anchors:
   - label: The check of every file and every Anchor
     at: src/deterministic-check.ts#runDeterministicCheck
+    side: backend
+  - label: What a complete Flag is
+    at: src/flags.ts#shapeFlags
+    side: backend
+  - label: Finding the Steps and Parts a Flag cites that do not exist
+    at: src/flags.ts#findMissing
     side: backend
   - label: The check command, and what it prints
     at: src/cli.ts#check

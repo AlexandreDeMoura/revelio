@@ -46,7 +46,7 @@ An id is a file name without `.yaml`, in lower case with dashes.
 |---|---|
 | `actors.yaml` | Each Actor by id: `name`, `is`. |
 | `areas.yaml` | Each Area by id: `name`, `is`, and its Flows to write under `flows_to_write`. |
-| `flows/<flow>.yaml` | One Flow: its Area, its main path, its Variants and their Manual QA Checks. |
+| `flows/<flow>.yaml` | One Flow: its Area, its main path, its Variants and their Manual QA Checks, and its Flags. |
 | `parts/<part>.yaml` | One Part and its Anchors. An Entity is a Part. |
 
 ### A Flow to write
@@ -149,6 +149,63 @@ variants:
 - The main path and every Variant each have exactly one `qa`: `setup` starts from the preconditions, then each QA Step pairs what the Builder does (`do`) with what they should observe (`expect`).
 - A QA Step has an `id`, used once within its `qa`. The Builder's recorded result for the step is kept under that id, so an id stays as it is when the step is reworded or moved, and a new step takes an id no step of that `qa` has had.
 - A precondition is a plain sentence, or names the Flow that brings it about, with `so_that`: `flow: <flow>` for a Flow that has a file, `flow_to_write: <id>` for an entry of `flows_to_write`. Both are the id alone, without the Area.
+
+### A Flag
+
+An observable behavior that warrants the Builder's judgment, noted on the Flow or the Step where the Actor meets it. Flags are optional: a list under `flags` in the Flow's file. The Builder judges each one as a Case.
+
+```yaml
+flags:
+  - id: 8eef62d6-c009-4af6-9a46-90167fb118e9
+    at: { step: delete }
+    title: A thread disappears at once
+    mapped_at: 2026-11-30
+    walkthrough:
+      steps:
+        - Open a test thread where the agent made a file.
+        - Open the thread menu and choose Delete.
+      moment: The thread and its file disappear without confirmation or undo.
+    why: A click on Delete can lose the work the agent did in the thread.
+    evidence:
+      - { step: delete, field: sees }
+      - { part: thread-deletion }
+    drafts:
+      expected: Ask for confirmation before removing the thread and its files.
+      intended: Delete removes the thread immediately so disposable threads are quick to clear.
+      repro:
+        steps:
+          - Have an agent create a file in a disposable thread.
+          - Save the link to the file.
+          - Delete the thread from its menu.
+          - Open the saved file link again.
+        observe: The thread disappears without confirmation or undo, and the saved file link no longer opens.
+```
+
+- `id` is used once across the whole knowledge base. The Builder's Ruling on the Case is kept under it, so it depends on neither the wording, the Step nor the day: a UUID.
+- `at` names the Step where the Actor first observes the behavior: `step`, and `variant` for a Step in a Variant's own list. Without `variant` the Step is one of the main path. A Flag about the whole Flow leaves `at` out. `at` is always in the Flow whose file holds the Flag.
+- `title` is 3 to 8 words. `mapped_at` is the day the Flag was written, as `2026-11-30`.
+- `walkthrough` has two to four `steps`, one sentence each, then the `moment` to judge, in one or two sentences.
+- `why` says in one or two sentences what makes the behavior worth reviewing.
+- `evidence` has one to five entries. Each cites a Step field (`step`, `field` as `does`, `sees` or `system`, with `variant` and `flow` as needed) or a `part`, and may add a `note` in plain words. Without `flow` the Step is one of this Flow. At least one entry cites a Step field, and the field it cites is filled in. Code is reached through a Part's Anchors.
+- When two Flows meet, write one Flag and cite the Step of the other Flow in its `evidence`.
+- `drafts` holds what follows a Ruling: `expected`, what the app could do instead; `intended`, the sentence that would record the behavior in the Flow as chosen; `repro`, with two to five `steps` to try and what to `observe`.
+
+A Flag on one behavior that may be right in one situation and wrong in another is a Two-context case. It has one more field, with the behavior, the two situations, and about three conditions that could tell them apart:
+
+```yaml
+    two_contexts:
+      behavior: Delete removes the thread without asking.
+      a:
+        title: A throwaway thread
+        text: The Member tries a prompt, reads the answer and deletes the thread.
+      b:
+        title: A thread with a file
+        text: The agent spent an hour on a file, and the Member chooses Delete by mistake.
+      conditions:
+        - The thread holds a file.
+        - The thread is more than a day old.
+        - Someone else can open the thread.
+```
 
 ## The words
 

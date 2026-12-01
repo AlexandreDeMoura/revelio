@@ -35,6 +35,34 @@ export type VariantFile = {
   qa: ManualQaCheck;
 };
 
+// A Step of a Flow: of its main path, or of one of its Variants.
+export type StepRef = { variant?: string; step: string };
+
+// One thing a Flag cites: a Step field, quoted after the Ruling, or a Part. Without `flow`, the
+// Step is one of the Flow the Flag is on.
+export type Evidence =
+  | (StepRef & { flow?: string; field: "does" | "sees" | "system"; note?: string })
+  | { part: string; note?: string };
+
+type Story = { title: string; text: string };
+
+// A Flag, on the Flow whose file holds it. It gives one Case. Without `at`, it is about the whole
+// Flow. With `two_contexts`, it gives a Two-context case.
+export type Flag = {
+  id: string;
+  at?: StepRef;
+  title: string;
+  mapped_at: string;
+  walkthrough: { steps: string[]; moment: string };
+  two_contexts?: { behavior: string; a: Story; b: Story; conditions: string[] };
+  why: string;
+  evidence: Evidence[];
+  drafts: { expected: string; intended: string; repro: { steps: string[]; observe: string } };
+};
+
+// A Flag that cannot be read, as a sentence names it, and what is wrong with it.
+export type UnreadableFlag = { flag: string; wrong: string[] };
+
 export type FlowFile = {
   name: string;
   area: string;
@@ -46,6 +74,7 @@ export type FlowFile = {
   steps: Step[];
   qa: ManualQaCheck;
   variants?: VariantFile[];
+  flags?: Flag[];
 };
 
 // One way through a Flow, start to end: the main path or a Variant. A Variant's Steps start
@@ -61,8 +90,12 @@ export type Path = {
   divergesAt?: number;
 };
 
-// A Flow as it is sent: its file, with the main path and the Variants made into `paths`.
-export type Flow = Omit<FlowFile, "outcome" | "steps" | "qa" | "variants"> & { paths: Path[] };
+// A Flow as it is sent: its file, with the main path and the Variants made into `paths`. `flags`
+// holds its well-formed Flags. `readFlags` (`flags.ts`) says which of them can be put to the Builder.
+export type Flow = Omit<FlowFile, "outcome" | "steps" | "qa" | "variants"> & {
+  paths: Path[];
+  unreadableFlags?: UnreadableFlag[];
+};
 
 // Flows and Parts are keyed by id, their file name without `.yaml`.
 export type KnowledgeBase = {

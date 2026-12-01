@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parse } from "yaml";
+import { shapeFlags } from "./flags.js";
 import type { Actor, Area, FlowFile, KnowledgeBase, KnowledgeBaseRead, Part, Path } from "./knowledge-base.js";
 
 // One reader per view host. Keep the last readable version of each file in
@@ -121,8 +122,16 @@ function readFlow(value: unknown) {
       readPath(variant, `Variant "${variant.id}"`);
     }
   }
-  const { outcome, steps, qa, variants, ...facts } = value as FlowFile;
-  return { ...facts, paths: paths({ outcome, steps, qa, variants }) };
+  const { outcome, steps, qa, variants, flags: listed, ...facts } = value as FlowFile;
+  // A malformed Flag is left out alone: its Flow and the other Flags stay readable.
+  const { flags, unreadable } = shapeFlags(listed);
+  return {
+    ...facts,
+    paths: paths({ outcome, steps, qa, variants }),
+    ...(flags.length ? { flags: flags.map(({ flag }) => flag) } : {}),
+    // Always set, so that a field of this name in the file is not taken for it.
+    unreadableFlags: unreadable.length ? unreadable : undefined,
+  };
 }
 
 function readPath(value: Record<string, unknown>, name: string) {

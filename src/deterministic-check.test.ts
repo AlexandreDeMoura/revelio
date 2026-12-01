@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { runDeterministicCheck } from "./deterministic-check.js";
+import { flag, flowWith, twoContexts } from "./testing/flags.js";
 import { flow, hostRepo, knowledgeBase } from "./testing/host-repo.js";
 
 describe("an Anchor into a TSX file", () => {
@@ -466,5 +467,144 @@ describe("the list of Flows to write", () => {
     expect(problems).toEqual([
       { file: areasFile, wrong: '`flows_to_write` of the Area "chat" is not a list of Flows to write by id' },
     ]);
+  });
+});
+
+describe("a Flag", () => {
+  const named = 'Flag "The tool runs at once"';
+  const problemsWithFlags = (...flags: unknown[]) => problemsWith({ [flowFile]: flowWith(...flags) });
+  // The Flag with `change` laid over it. A field set to `undefined` is left out.
+  const changed = (change: Record<string, unknown>) => ({ ...flag, ...change });
+  const drafts = (change: Record<string, unknown>) => ({ drafts: { ...flag.drafts, ...change } });
+
+  test("passes on the main path, on a Variant, on the whole Flow, and as a Two-context case", async () => {
+    expect(
+      await problemsWithFlags(
+        flag,
+        changed({ id: "variant", at: { variant: "deny", step: "decide" } }),
+        changed({ id: "whole", at: undefined }),
+        changed({ id: "two", two_contexts: twoContexts }),
+      ),
+    ).toEqual([]);
+  });
+
+  test.each(["flags: []\n", "flags:\n"])("is not needed: %j passes", async (yaml) => {
+    expect(await problemsWith({ [flowFile]: flow + yaml })).toEqual([]);
+  });
+
+  test("passes when its evidence quotes a Step of another Flow", async () => {
+    const problems = await problemsWith({
+      [flowFile]: flowWith(changed({ evidence: [{ flow: "start-a-thread", variant: "deny", step: "decide", field: "does" }] })),
+      "knowledge-base/flows/start-a-thread.yaml": flow,
+    });
+
+    expect(problems).toEqual([]);
+  });
+
+  test("fails when `flags` is not a list", async () => {
+    expect(await problemsWith({ [flowFile]: `${flow}flags: none\n` })).toEqual([{ file: flowFile, wrong: "`flags` is not a list" }]);
+  });
+
+  test("fails when it has no fields", async () => {
+    expect(await problemsWithFlags("The tool runs at once.")).toEqual([{ file: flowFile, wrong: "Flag 1 has no fields" }]);
+  });
+
+  test.each<[string, Record<string, unknown>, string]>([
+    ["has no id", { id: undefined }, "is missing `id`"],
+    ["has no reason", { why: " " }, "is missing `why`"],
+    ["has no day", { mapped_at: undefined }, "is missing `mapped_at`"],
+    ["has a day that does not exist", { mapped_at: "2026-02-31" }, "has a `mapped_at` that is not a day, like 2026-11-30"],
+    ["has a moment in place of its day", { mapped_at: "yesterday" }, "has a `mapped_at` that is not a day, like 2026-11-30"],
+    ["has `at` without a Step", { at: {} }, "is missing `at.step`"],
+    ["has `at` that is not fields", { at: "decide" }, "is missing `at.step`"],
+    ["has `at` with a blank Variant", { at: { step: "decide", variant: "" } }, "has an `at.variant` that is not text"],
+    ["has `at` in another Flow", { at: { flow: "x", step: "decide" } }, "has an `at.flow`, and `at` names a Step of its own Flow"],
+    ["has no Walkthrough", { walkthrough: undefined }, "is missing `walkthrough`"],
+    ["has a Walkthrough without its moment", { walkthrough: { steps: ["One.", "Two."] } }, "is missing `walkthrough.moment`"],
+    ["has a Walkthrough of one step", { walkthrough: { steps: ["One."], moment: "Then." } }, "has a `walkthrough.steps` that is not a list of two to four sentences"],
+    ["has a Walkthrough of five steps", { walkthrough: { steps: ["1.", "2.", "3.", "4.", "5."], moment: "Then." } }, "has a `walkthrough.steps` that is not a list of two to four sentences"],
+    ["has `two_contexts` without a story", { two_contexts: { ...twoContexts, b: undefined } }, "is missing `two_contexts.b`"],
+    ["has a story without its text", { two_contexts: { ...twoContexts, a: { title: "A search" } } }, "is missing `two_contexts.a.text`"],
+    ["has `two_contexts` without the behavior", { two_contexts: { ...twoContexts, behavior: 3 } }, "is missing `two_contexts.behavior`"],
+    ["has `two_contexts` without conditions", { two_contexts: { ...twoContexts, conditions: [] } }, "has a `two_contexts.conditions` that is not a list of sentences"],
+    ["has no evidence", { evidence: undefined }, "has an `evidence` that is not a list"],
+    ["has only Parts as evidence", { evidence: [{ part: "tool-approval" }] }, "quotes no Step field in its evidence"],
+    ["has evidence that is not fields", { evidence: ["decide", ...flag.evidence] }, "names neither a Step field nor a Part in evidence 1"],
+    ["has evidence without a field", { evidence: [...flag.evidence, { step: "ask" }] }, "names none of `does`, `sees`, `system` as the `field` of evidence 3"],
+    ["has evidence that names both", { evidence: [...flag.evidence, { step: "ask", field: "sees", part: "tool-approval" }] }, "names both a Step field and a Part in evidence 3"],
+    ["has a note that is not text", { evidence: [{ ...flag.evidence[0], note: 3 }] }, "has a `note` in evidence 1 that is not text"],
+    ["has no drafts", { drafts: undefined }, "is missing `drafts`"],
+    ["has no expected behavior", drafts({ expected: undefined }), "is missing `drafts.expected`"],
+    ["has no reproduction", drafts({ repro: undefined }), "is missing `drafts.repro`"],
+    ["has a reproduction without steps", drafts({ repro: { steps: [], observe: "It runs." } }), "has a `drafts.repro.steps` that is not a list of sentences"],
+    ["has a reproduction without what to observe", drafts({ repro: { steps: ["One."] } }), "is missing `drafts.repro.observe`"],
+  ])("fails when it %s", async (_what, change, wrong) => {
+    expect(await problemsWithFlags(changed(change))).toEqual([{ file: flowFile, wrong: `${named} ${wrong}` }]);
+  });
+
+  test("is named by its id without a title", async () => {
+    expect(await problemsWithFlags(changed({ id: "lost-file", title: undefined }))).toEqual([
+      { file: flowFile, wrong: 'Flag "lost-file" is missing `title`' },
+    ]);
+  });
+
+  test("fails when two Flags of a Flow, or of two Flows, have the same id", async () => {
+    const otherFile = "knowledge-base/flows/start-a-thread.yaml";
+    const problems = await problemsWith({
+      [flowFile]: flowWith(flag, changed({ title: "A copy" })),
+      // A malformed Flag still takes its id.
+      [otherFile]: flowWith(changed({ title: "Another copy", why: undefined })),
+    });
+
+    const wrong = (name: string) => `Flag "${name}" has the id "${flag.id}", which another Flag has, in ${flowFile}`;
+    expect(problems).toEqual([
+      { file: flowFile, wrong: wrong("A copy") },
+      { file: otherFile, wrong: 'Flag "Another copy" is missing `why`' },
+      { file: otherFile, wrong: wrong("Another copy") },
+    ]);
+  });
+
+  test("fails for each reference that does not resolve", async () => {
+    const problems = await problemsWithFlags(
+      changed({
+        at: { variant: "refuse", step: "decide" },
+        evidence: [
+          { step: "decide", field: "sees" },
+          { variant: "deny", step: "ask", field: "sees" },
+          { flow: "stop-a-tool", step: "decide", field: "does" },
+          { part: "run-queue" },
+        ],
+      }),
+    );
+
+    expect(problems).toEqual(
+      [
+        'the Variant "refuse"',
+        '`sees` of the Step "decide" of the main path',
+        'the Step "ask" of Variant "deny"',
+        'the Flow "stop-a-tool"',
+        'the Part "run-queue"',
+      ].map((missing) => ({ file: flowFile, wrong: `${named} names ${missing}, which is not there` })),
+    );
+  });
+
+  test("says nothing of a reference into a Flow file that is not valid YAML, beyond that", async () => {
+    const otherFile = "knowledge-base/flows/start-a-thread.yaml";
+    const problems = await problemsWith({
+      [flowFile]: flowWith(changed({ evidence: [...flag.evidence, { flow: "start-a-thread", step: "ask", field: "sees" }] })),
+      [otherFile]: "name: [unclosed",
+    });
+
+    expect(problems).toEqual([{ file: otherFile, wrong: expect.stringContaining("not valid YAML") }]);
+  });
+
+  // A Part exists because a Step names it.
+  test("does not make a Part named by naming it", async () => {
+    const problems = await problemsWith({
+      [flowFile]: flowWith(changed({ evidence: [...flag.evidence, { part: "run-queue" }] })),
+      "knowledge-base/parts/run-queue.yaml": sound[partFile]!,
+    });
+
+    expect(problems).toEqual([{ file: "knowledge-base/parts/run-queue.yaml", wrong: "no Step names this Part" }]);
   });
 });

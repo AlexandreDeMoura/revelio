@@ -67,6 +67,38 @@ One action in a **Manual QA Check** together with the result the **Builder** sho
 What one **Builder** recorded after trying one **QA Step**: passed, failed, or could not perform, with an optional note, the commit and the moment it was recorded on, and whether the **Flow** had uncommitted changes at that moment. A **QA Step** has at most one QA Result per **Builder**, the latest; with none it is not checked. A QA Result is personal to its **Builder** and is not part of the **Knowledge base**. A change to the **Flow** never clears a QA Result; only the **Builder** resets it or records the step again.
 _Avoid_: Tick, test result, status
 
+**Flag**:
+An observable behavior the mapper notes on a **Flow** or **Step** because it warrants the **Builder**'s judgment.
+_Avoid_: Finding, smell
+
+**Case**:
+One behavior put to the **Builder** to judge. In this release, each Case comes from one **Flag**.
+_Avoid_: Scenario, ticket, card
+
+**Walkthrough**:
+Two to four actions and observations leading to the moment the **Case** asks the **Builder** to judge.
+_Avoid_: Repro steps
+
+**Two-context case**:
+One behavior told in two situations, judged once in each. Different judgments produce a split.
+_Avoid_: Pair, challenge
+
+**Section**:
+Up to three **Cases** followed by a place to stop.
+_Avoid_: Round, deck, batch
+
+**Ruling**:
+The **Builder**'s judgment on a **Case**. It records severity for a Bug and the condition for a split.
+_Avoid_: Verdict, answer
+
+**Undecided Case**:
+A **Case** the **Builder** chose to decide later. It has no **Ruling** and can be reopened from the **Casebook**.
+_Avoid_: Skipped, deferred
+
+**Casebook**:
+The **Builder**'s ruled and **Undecided Cases** for an app. It keeps past **Cases** readable as the app changes.
+_Avoid_: History, log
+
 **Entry point**:
 A place where something outside the system starts something inside it: a page, an endpoint, a scheduled job, an incoming event. Every **Flow** starts at one; one Entry point may serve several **Flows**, and some serve none.
 _Avoid_: Way in, route

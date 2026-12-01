@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parse } from "yaml";
+import { findMissing, isFields, isText, shapeFlags, type Fields, type FlagTargets, type FlowSteps } from "./flags.js";
 import { countDefinitions } from "./symbols.js";
 
 // A problem is either an Anchor that does not resolve, or something wrong in
@@ -10,7 +11,6 @@ export type Problem =
   | { part: string; anchor: string; at: string; wrong: "file gone" | "symbol gone" | "symbol defined more than once" }
   | { file: string; wrong: string };
 
-type Fields = Record<string, unknown>;
 // One knowledge base file. `content` is undefined when the file is not valid
 // YAML, which is reported when it is read.
 type Doc = { id: string; file: string; content: unknown };
@@ -61,6 +61,7 @@ export async function runDeterministicCheck(repoRoot: string): Promise<Problem[]
   for (const flow of flows) {
     if (flow.content !== undefined) checkFlow(flow, known, named, sayIn(flow.file));
   }
+  checkFlags(flows, known.parts, sayIn);
   for (const part of parts) {
     if (part.content === undefined) continue;
     const say = sayIn(part.file);
@@ -77,9 +78,6 @@ export async function runDeterministicCheck(repoRoot: string): Promise<Problem[]
   }
   return problems;
 }
-
-const isFields = (value: unknown): value is Fields => typeof value === "object" && value !== null && !Array.isArray(value);
-const isText = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
 
 // Says which of `names` are not filled in. True when none is missing.
 function has(fields: Fields, names: string[], what: string, say: Say): boolean {
@@ -231,6 +229,37 @@ function checkPath(what: string, { steps, qa }: Fields, known: Known, named: Set
     }
   }
   return ids;
+}
+
+// The Flags of every Flow, once every Flow is read: a Flag may cite a Step of
+// another Flow, and its id is used once across the knowledge base.
+function checkFlags(flows: Doc[], parts: Set<string>, sayIn: (file: string) => Say): void {
+  const stepsOf = new Map(flows.map(({ id, content }) => [id, isFields(content) ? stepsIn(content) : ("unreadable" as const)]));
+  const targets: FlagTargets = { flow: (id) => stepsOf.get(id), part: (id) => parts.has(id) };
+  const firstFile = new Map<string, string>();
+  for (const { id: flow, file, content } of flows) {
+    if (!isFields(content)) continue;
+    const say = sayIn(file);
+    const { flags, unreadable, ids } = shapeFlags(content.flags);
+    for (const { flag, wrong } of unreadable) for (const each of wrong) say(`${flag} ${each}`);
+    for (const { name, flag } of flags) {
+      for (const missing of findMissing(flag, flow, targets).missing) say(`${name} names ${missing}, which is not there`);
+    }
+    for (const { name, id } of ids) {
+      const other = firstFile.get(id);
+      if (other) say(`${name} has the id "${id}", which another Flag has, in ${other}`);
+      else firstFile.set(id, file);
+    }
+  }
+}
+
+const listOf = (value: unknown): Fields[] => (Array.isArray(value) ? value.filter(isFields) : []);
+
+function stepsIn({ steps, variants }: Fields): FlowSteps {
+  return {
+    main: listOf(steps),
+    variants: new Map(listOf(variants).map((variant) => [variant.id, listOf(variant.steps)])),
+  };
 }
 
 // Returns the Anchors that are well formed, to be looked for in the code.
