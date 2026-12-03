@@ -75,7 +75,12 @@ Microsoft retired global personal access tokens on 2026-12-01, so do the first u
 
 1. Release the npm package first: the extension installs `revelio-ai@latest`, and needs the skills this version describes.
 2. In `packages/vscode-extension/`: `npm version 0.1.0 --no-git-tag-version`. Commit, and push `main`: the listing loads its images from there.
-3. `npm run package:release`, then install `revelio-release.vsix` in a clean profile (`code --profile revelio-release --install-extension revelio-release.vsix`), and run the Manual QA of `DEVELOPING.md`.
+3. `npm run package:release`, then install `revelio-release.vsix` in a clean profile, and run the Manual QA of `DEVELOPING.md`. `--install-extension` does not create a profile, so open a window with it first:
+   ```sh
+   code --profile revelio-release <the folder of an app>
+   code --profile revelio-release --install-extension revelio-release.vsix
+   ```
+   Then reload that window (⇧⌘P → **Developer: Reload Window**).
 4. At https://marketplace.visualstudio.com/manage, choose the publisher `revelio-ai`, then **New extension → Visual Studio Code**, and upload `revelio-release.vsix`.
 5. Look over the listing once it is verified, and install from it in the clean profile.
 6. On the same site, **Trusted Publishing → Create**: owner `AlexandreDeMoura`, repository `revelio`, workflow `extension-release.yml`, no environment. Renaming the workflow file breaks publishing until this is updated.

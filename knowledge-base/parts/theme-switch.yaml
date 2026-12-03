@@ -1,9 +1,0 @@
-name: Theme switch
-is: Lets the Builder choose Dark, Light or System at the foot of the web view and follows the computer's appearance when System is selected.
-anchors:
-  - label: Choosing and applying a theme
-    at: packages/vscode-extension/webview/src/browser.tsx#BrowserView
-    side: screen
-  - label: The light colours of the view
-    at: view/themes.css
-    side: screen

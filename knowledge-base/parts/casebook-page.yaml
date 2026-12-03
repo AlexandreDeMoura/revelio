@@ -1,9 +1,0 @@
-name: Casebook page
-is: Lists the Builder's Undecided Cases and their Rulings in VS Code, filters them, and opens each one, even when its Flag has left the knowledge base.
-anchors:
-  - label: The page, its filters and its two groups
-    at: packages/vscode-extension/webview/src/bug-or-feature.tsx#CasebookPage
-    side: screen
-  - label: Telling a Case that is gone from one that cannot be read now
-    at: packages/vscode-extension/webview/src/to-cases.ts#currency
-    side: screen

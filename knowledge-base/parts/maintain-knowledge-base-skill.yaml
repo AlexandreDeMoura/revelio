@@ -1,9 +1,0 @@
-name: Maintain the Knowledge base skill
-is: Guides the agent through updating the Knowledge base and writing every affected Flow during the app task, and through correcting it when the Builder says it reads wrong. It keeps each Flag while its behavior stays, and removes it once the behavior is fixed or recorded as meant.
-anchors:
-  - label: The instructions for maintaining affected Flows and for correcting what reads wrong
-    at: skills/maintain-knowledge-base/SKILL.md
-    side: backend
-  - label: When a Flag is written, kept, replaced or removed, and how a decision is recorded
-    at: skills/maintain-knowledge-base/flags.md
-    side: backend

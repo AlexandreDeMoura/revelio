@@ -1,9 +1,0 @@
-name: Changes
-is: Shows the latest commits that changed a Flow file, with the Flows listed under each commit.
-anchors:
-  - label: The Changes page and its commits
-    at: packages/vscode-extension/webview/src/changes-page.tsx#ChangesPage
-    side: screen
-  - label: What Changes shows, worked out from the knowledge base and git
-    at: packages/vscode-extension/webview/src/to-changes.ts#toChanges
-    side: screen

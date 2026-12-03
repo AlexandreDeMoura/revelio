@@ -1,9 +1,0 @@
-name: Terminal for the app
-is: Opens a local terminal in the app’s folder, can start the Deterministic Check there, and tells the Builder what to do if the web view cannot open a terminal.
-anchors:
-  - label: Asking the computer to open a terminal for this checkout
-    at: src/view/browser-terminal.ts#openBrowserTerminal
-    side: backend
-  - label: What the web view shows when opening the terminal fails
-    at: packages/vscode-extension/webview/src/browser-host.ts#browserHost
-    side: screen
