@@ -2,7 +2,7 @@
   "name": "revelio",
   "displayName": "Revelio AI",
   "description": "Understand the app your agent built, without reading its code: every user flow in plain words, tied to the code behind it. For Claude Code and Codex.",
-  "version": "0.0.29",
+  "version": "0.1.0",
   "publisher": "revelio-ai",
   "private": true,
   "license": "MIT",
@@ -77,20 +77,28 @@
             "id": "open",
             "title": "Open your app in Revelio",
             "description": "Open your app's folder, then open the Revelio view. The **Revelio** button in the status bar opens it too.\n[Open Revelio](command:revelio.open)",
-            "media": { "markdown": "media/walkthrough-open.md" },
-            "completionEvents": ["onCommand:revelio.open"]
+            "media": {
+              "markdown": "media/walkthrough-open.md"
+            },
+            "completionEvents": [
+              "onCommand:revelio.open"
+            ]
           },
           {
             "id": "install",
             "title": "Install Revelio in your app",
             "description": "**Install it in the terminal** adds the skills and hooks that Claude Code or Codex needs. Commit the files it lists.",
-            "media": { "markdown": "media/walkthrough-install.md" }
+            "media": {
+              "markdown": "media/walkthrough-install.md"
+            }
           },
           {
             "id": "map",
             "title": "Map your first Area",
             "description": "**Map it with the agent** hands a prompt to Claude Code or Codex. You send it, pick an Area, and read its first Flows as they are written.",
-            "media": { "markdown": "media/walkthrough-map.md" }
+            "media": {
+              "markdown": "media/walkthrough-map.md"
+            }
           }
         ]
       }
