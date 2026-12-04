@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- The extension page is the same as the project README.
+- The Preview label is gone.
+
 ## 0.1.0
 
 The first public release.

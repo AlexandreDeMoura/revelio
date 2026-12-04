@@ -2,7 +2,7 @@
   "name": "revelio",
   "displayName": "Revelio AI",
   "description": "Understand the app your agent built, without reading its code: every user flow in plain words, tied to the code behind it. For Claude Code and Codex.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "revelio-ai",
   "private": true,
   "license": "MIT",
