@@ -1,6 +1,6 @@
 {
   "name": "revelio-ai",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "A plain-words Knowledge base of your app, kept true to the code by your agent: every user flow, the parts of the system each step runs through, and a manual QA script for each path, checked against the code after every change.",
   "keywords": [
     "claude-code",
