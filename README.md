@@ -22,15 +22,30 @@ Your agent ships a feature in ten minutes. A month later, you own an app you can
 
 ## Try it
 
-**In VS Code**: install [Revelio AI](https://marketplace.visualstudio.com/items?itemName=revelio-ai.revelio), open your app’s folder, and click **Revelio** in the status bar. It walks you through the rest.
+Revelio has two pieces. **The package**, `revelio-ai`, goes in your app: it gives your agent the skills and the hook that write and check the Knowledge base. **The VS Code extension**, Revelio AI, is where you read the Knowledge base, mark Manual QA Checks and judge Cases. Start with either one. The extension can install the package for you.
 
-**In a terminal**, in the folder with your app’s `package.json`:
+### Start in VS Code (recommended)
+
+1. Install the extension [Revelio AI](https://marketplace.visualstudio.com/items?itemName=revelio-ai.revelio). Do one of these:
+   - Open the Extensions view (⇧⌘X, or Ctrl+Shift+X), search for **Revelio AI**, and click **Install**.
+   - Or, in a terminal: `code --install-extension revelio-ai.revelio`
+2. Open your app’s folder and click **Revelio** in the status bar (or ⇧⌘P → **Revelio: Open**).
+3. Click **Install it in the terminal**. It runs `npm init revelio` in your app. Commit the files it lists.
+4. Click **Map it with the agent**, and pick an Area.
+
+The extension is on the Visual Studio Marketplace only. Cursor, Windsurf and VSCodium install from Open VSX, where it is not yet. Use the terminal path below, and read your Knowledge base with `npx revelio-ai view`.
+
+### Start in a terminal
+
+In the folder with your app’s `package.json`:
 
 ```sh
 npm init revelio
 ```
 
 Then open a fresh Claude Code or Codex session and type `/map-the-app` (`$map-the-app` in Codex). The agent reads your code, splits the app into a few Areas, and starts to write the Flows of the one you pick.
+
+To read the Knowledge base, add the VS Code extension (step 1 above) and click **Revelio** in the status bar, or run `npx revelio-ai view` to open it in the browser.
 
 You need Node 20 or later, a git repo, and Claude Code or Codex. Revelio runs on your machine: it has no account, no cloud and no telemetry of its own. Your agent does the reading and the writing, on your plan.
 
