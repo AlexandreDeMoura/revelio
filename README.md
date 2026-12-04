@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/hero.png" alt="Revelio: understand the app your agent built, without reading its code" width="100%">
+  <img src="docs/images/hero.png" alt="Revelio: understand your app, without reading its code. Beside it, the Revelio view in VS Code shows a Flow, its Steps in plain words and where each Part lives in the code" width="100%">
 </p>
 
 <p align="center"><b>A plain-words Knowledge base of your app, kept true to the code by your agent.</b></p>
