@@ -84,7 +84,7 @@ One checklist per thing the view does. Run them in the installed extension (see 
 
 ### The listing
 
-- [ ] In the Extensions view, Revelio AI has its icon, its description, and a README whose images load (once they are on `main`).
+- [ ] In the Extensions view, Revelio AI has its icon, its description and no **Preview** badge. Its **Details** page is the repo README: its images load (once they are on `main`), and its links open on GitHub.
 - [ ] ⇧⌘P → **Welcome: Open Walkthrough…** → **Get started with Revelio** has three steps, and **Open Revelio** opens the view.
 
 ### An app with nothing mapped yet

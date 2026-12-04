@@ -36,7 +36,6 @@
     "color": "#0d1020",
     "theme": "dark"
   },
-  "preview": true,
   "qna": "https://github.com/AlexandreDeMoura/revelio/discussions",
   "extensionKind": [
     "workspace"
@@ -112,8 +111,9 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p webview/tsconfig.json && tsc -p test/integration/tsconfig.json",
     "test": "vitest run",
     "test:integration": "npm run build && node esbuild.mjs --integration && vscode-test",
-    "package": "npm run typecheck && npm version patch --no-git-tag-version && rm -f revelio-*.vsix && vsce package --no-dependencies",
-    "package:release": "npm run typecheck && vsce package --no-dependencies --out revelio-release.vsix",
+    "readme": "mkdir -p dist && cp ../../README.md dist/README.md",
+    "package": "npm run typecheck && npm version patch --no-git-tag-version && rm -f revelio-*.vsix && npm run readme && vsce package --no-dependencies --readme-path dist/README.md --baseContentUrl https://github.com/AlexandreDeMoura/revelio/blob/main --baseImagesUrl https://raw.githubusercontent.com/AlexandreDeMoura/revelio/main",
+    "package:release": "npm run typecheck && npm run readme && vsce package --no-dependencies --readme-path dist/README.md --baseContentUrl https://github.com/AlexandreDeMoura/revelio/blob/main --baseImagesUrl https://raw.githubusercontent.com/AlexandreDeMoura/revelio/main --out revelio-release.vsix",
     "vscode:prepublish": "npm run typecheck && node esbuild.mjs --production && vite build"
   },
   "dependencies": {

@@ -1,37 +1,31 @@
-# Revelio AI
+# Revelio AI, the VS Code extension
 
-**Understand the app your agent built, without reading its code.**
+The extension shows an app's Knowledge base in a tab beside the code: its Flows, Areas and Parts, Manual QA Checks, Bug or Feature? and Changes. Words are as in [`GLOSSARY.md`](../../GLOSSARY.md).
 
-Your coding agent writes down what your app does, in plain words, and updates it whenever it changes the code. Revelio shows it beside your code.
+**This file is not the Marketplace page.** The extension's **Details** page is the repo's root [`README.md`](../../README.md): `npm run readme` copies it into `dist/` before `vsce` packages. Change the root README to change the listing.
 
-![From the Overview to a Flow, the code behind a Step, a Manual QA Check and a Case to judge](https://raw.githubusercontent.com/AlexandreDeMoura/revelio/main/docs/images/demo.gif)
+## Where things are
 
-*Pantry is a made-up recipes app.*
+- `src/`: the extension host (Node, `vscode` API). `extension.ts` registers **Revelio: Open** and the status-bar button; `revelio-panel.ts` opens the view; `messages.ts` types every message between the two halves.
+- `webview/src/`: the React pages. The CLI's web view (`npx revelio-ai view`) uses them too, through `browser.tsx`.
+- `../../src/view/`: code both views share (QA Results, Casebook, activity, git changes, handoff).
+- `test/integration/`: tests that run in a real VS Code.
 
-## What you can do
+## Commands
 
-- **Read your app through its Flows.** Each Step says what the person does, what they see, and what the system does.
-- **Go to the code.** Each Step names the Parts it runs through. A click opens the code beside the view.
-- **Check by hand.** Every path has a Manual QA Check. Your QA Results stay on your computer.
-- **Judge: Bug or Feature?** The agent flags surprising behaviors. You rule on them one at a time.
-- **See what changed.** The commits that edited a Flow, with their diffs.
-- **Hand a prompt to your agent.** Claude Code or Codex, in its sidebar or a terminal. You always send it yourself.
+Run them from `packages/vscode-extension/`. The root `npm test` does not run these tests.
 
-## Get started
+| Command | What it does |
+| --- | --- |
+| `npm test` | Unit tests (vitest) |
+| `npm run typecheck` | Types of the host, the webview and the integration tests |
+| `npm run test:integration` | Builds, then tests in VS Code. Run it when `src/` changed |
+| `npm run build` | Builds `dist/extension.js` and `dist/webview/` |
+| `npm run package` | Bumps the patch version and makes `revelio-*.vsix` to install by hand |
+| `npm run package:release` | Makes `revelio-release.vsix` for the release workflow, with no version bump |
 
-1. Open your app’s folder and click **Revelio** in the status bar.
-2. **Install it in the terminal** runs `npm init revelio`. Commit the files it lists.
-3. **Map it with the agent**, pick an Area, and read its first Flows as they are written.
+## Read next
 
-You need Node 20 or later, a git repo with a `package.json`, and Claude Code or Codex. macOS and Linux; Windows is untested.
-
-## What it writes
-
-The extension itself collects nothing and sends nothing. It opens terminals only when you click.
-
-- **In your app**: `npm init revelio` adds skills and hooks for your agent, and the agent writes `knowledge-base/`. `npx revelio-ai uninstall` removes Revelio and keeps your Knowledge base.
-- **On your computer**: your QA Results, your Casebook and what the agent did, in `~/.revelio/`.
-
-An automated check verifies that the Knowledge base is well formed and points to real code. It cannot prove that every sentence is true: read it, question it, try it.
-
-[Documentation and source](https://github.com/AlexandreDeMoura/revelio) · [Questions and ideas](https://github.com/AlexandreDeMoura/revelio/discussions) · [Report a bug](https://github.com/AlexandreDeMoura/revelio/issues)
+- [`DEVELOPING.md`](DEVELOPING.md): how the two halves talk, how to try a change in VS Code, and the *Manual QA* list.
+- [`docs/e2e-vscode.md`](docs/e2e-vscode.md): how to drive a change in a real VS Code.
+- [`../../docs/releasing.md`](../../docs/releasing.md): before you change a version or release.

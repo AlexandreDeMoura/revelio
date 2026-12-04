@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://marketplace.visualstudio.com/items?itemName=revelio-ai.revelio"><img alt="VS Code extension" src="https://img.shields.io/badge/VS%20Code-Install-0078d4"></a>
   <a href="https://www.npmjs.com/package/revelio-ai"><img alt="npm version" src="https://img.shields.io/npm/v/revelio-ai?color=ffc857&label=npm"></a>
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-8b97bf"></a>
+  <a href="https://github.com/AlexandreDeMoura/revelio/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-8b97bf"></a>
   <img alt="Works with Claude Code and Codex" src="https://img.shields.io/badge/works%20with-Claude%20Code%20%C2%B7%20Codex-1d2340">
 </p>
 
@@ -16,9 +16,9 @@ Your agent ships a feature in ten minutes. A month later, you own an app you can
 **Revelio has your agent write down what the app does, and update it whenever it changes the code.** You read your app as the people using it live it: what they do, what they see, what the system does, and where that is in the code.
 
 <p align="center">
-  <a href="docs/images/revelio-promo.mp4"><img src="docs/images/revelio-promo.gif" alt="Revelio in VS Code, beside Claude Code. The agent maps Dispatch, an example app, and writes each thing people can do in it as a Flow while Revelio shows its progress live. Then a Flow: each Step says what the person does, what they see and what the system does, and a Part opens to show where it lives in the code" width="860"></a>
+  <a href="https://github.com/AlexandreDeMoura/revelio/blob/main/docs/images/revelio-promo.mp4"><img src="docs/images/revelio-promo.gif" alt="Revelio in VS Code, beside Claude Code. The agent maps Dispatch, an example app, and writes each thing people can do in it as a Flow while Revelio shows its progress live. Then a Flow: each Step says what the person does, what they see and what the system does, and a Part opens to show where it lives in the code" width="860"></a>
 </p>
-<p align="center"><sub>Revelio on Dispatch, an example app. <a href="docs/images/revelio-promo.mp4">Watch the full tour, with sound (2 min)</a>.</sub></p>
+<p align="center"><sub>Revelio on Dispatch, an example app. <a href="https://github.com/AlexandreDeMoura/revelio/blob/main/docs/images/revelio-promo.mp4">Watch the full tour, with sound (2 min)</a>.</sub></p>
 
 ## Try it
 
@@ -59,8 +59,8 @@ A **Flow** is one thing someone does in your app, step by step, with the ways it
 
 ### A test script for every path
 
-<a href="docs/images/revelio-check-by-hand.mp4"><img src="docs/images/revelio-check-by-hand.gif" alt="A Manual QA Check of Dispatch. In the app, Jamie still gets the Technician workspace after a reload. Back in Revelio, the QA Step gets a note and is marked Failed. Revelio writes a prompt with what was done, what was expected and what was seen, and it goes to Codex" width="860"></a>
-<p><sub>One Manual QA Check, from the bug in the app to the prompt for your agent. <a href="docs/images/revelio-check-by-hand.mp4">Watch it in full, with sound (2 min)</a>.</sub></p>
+<a href="https://github.com/AlexandreDeMoura/revelio/blob/main/docs/images/revelio-check-by-hand.mp4"><img src="docs/images/revelio-check-by-hand.gif" alt="A Manual QA Check of Dispatch. In the app, Jamie still gets the Technician workspace after a reload. Back in Revelio, the QA Step gets a note and is marked Failed. Revelio writes a prompt with what was done, what was expected and what was seen, and it goes to Codex" width="860"></a>
+<p><sub>One Manual QA Check, from the bug in the app to the prompt for your agent. <a href="https://github.com/AlexandreDeMoura/revelio/blob/main/docs/images/revelio-check-by-hand.mp4">Watch it in full, with sound (2 min)</a>.</sub></p>
 
 Each path comes with a **Manual QA Check** to follow by hand. Mark each step, and hand the ones that failed to your agent. Revelio lists the commits that changed each Flow, so you know what to check again.
 

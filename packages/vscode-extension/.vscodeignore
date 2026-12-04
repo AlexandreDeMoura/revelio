@@ -9,7 +9,8 @@
 !package.json
 !media/icon.png
 !media/walkthrough-*.md
-!README.md
 !CHANGELOG.md
 !THIRD-PARTY-NOTICES.md
 !LICENSE
+# The Details page is the repo README, copied here by `npm run readme`.
+!dist/README.md
