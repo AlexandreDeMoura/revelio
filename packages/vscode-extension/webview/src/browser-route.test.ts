@@ -14,3 +14,11 @@ it("round trips the Part under its Step, Changes, and the Overview", () => {
     expect(new URL(pageUrl(pageFromUrl(url)), url).search).toBe(search);
   }
 });
+
+it("reopens Bug or Feature?, the Casebook and an individual Case by URL", () => {
+  for (const search of ["?page=cases", "?page=casebook", "?page=case&flag=a%26b"]) {
+    const url = new URL("http://localhost/" + search);
+    expect(pageUrl(pageFromUrl(url))).toBe("/" + search);
+  }
+  expect(pageFromUrl(new URL("http://localhost/?page=case"))).toEqual({ name: "overview" });
+});

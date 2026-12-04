@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { readGit } from "../change-git.js";
-import type { KnowledgeBase } from "../knowledge-base.js";
+import type { KnowledgeBase, KnowledgeBaseRead } from "../knowledge-base.js";
 import { definitionRanges } from "../symbols.js";
 import { commitChanges } from "./commit-changes.js";
 
@@ -27,12 +27,13 @@ function anchors(kb: KnowledgeBase) {
 }
 
 // Source is limited to the Flow files and Anchors the view actually offers.
-export async function browserSource(root: string, query: URLSearchParams, kb: KnowledgeBase) {
+export async function browserSource(root: string, query: URLSearchParams, { knowledgeBase: kb, problems }: KnowledgeBaseRead) {
   const flow = query.get("flow");
   const at = query.get("at");
   let file: string;
   let symbol: string | undefined;
-  if (flow && Object.hasOwn(kb.flows, flow)) file = `knowledge-base/flows/${flow}.yaml`;
+  const flowFile = `knowledge-base/flows/${flow}.yaml`;
+  if (flow && (Object.hasOwn(kb.flows, flow) || problems.some(problem => problem.file === flowFile))) file = flowFile;
   else if (at && anchors(kb).includes(at)) {
     const [name, target] = at.split("#");
     file = name!;

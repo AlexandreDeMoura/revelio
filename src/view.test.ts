@@ -2,6 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { commitAll, hostRepo, knowledgeBase, partWithAnchor } from "./testing/host-repo.js";
+import { caseEntry } from "./testing/cases.js";
+import { flag, flowWith } from "./testing/flags.js";
+import { casebookMessage, changeCase } from "./view/casebook-message.js";
 import { recordActivity } from "./activity.js";
 import { qaResultsFile, recordQaResult } from "./qa-results.js";
 import { startView, type View } from "./view.js";
@@ -233,7 +236,7 @@ test("the page is served with its script, its stylesheet and its themes, and not
 test("the web view serves all of its presentation assets locally", async () => {
   const { get } = await view({});
   const html = await (await get("/")).text();
-  const assets = [...html.matchAll(/<(?:link|script)\b[^>]*(?:href|src)="([^"]+)"/g)].map((match) => match[1]);
+  const assets = [...html.matchAll(/<(?:link|script)\b[^>]*(?:href|src)="([^"]+)"/g)].map((match) => match[1]!);
 
   expect(assets.length).toBeGreaterThan(0);
   for (const asset of assets) {
@@ -250,6 +253,7 @@ test("the browser can load the Overview, Happening now, QA Results and Changes s
   const initial = await (await get("/api/view")).json();
   expect(initial.messages).toContainEqual(expect.objectContaining({ type: "knowledgeBase" }));
   expect(initial.messages).toContainEqual({ type: "qaResults", results: null });
+  expect(initial.messages).toContainEqual({ type: "casebook", state: { kind: "nowhere" } });
   expect(initial.messages).toContainEqual({ type: "activity", events: [], mapping: null, sessions: null });
   fs.writeFileSync(path.join(root, "tool.ts"), "export function ToolStep() {}\n");
   const sha = commitAll(root, "Add the tool");
@@ -309,4 +313,39 @@ test("terminal actions require local JSON and a recognized operation", async () 
   expect((await post({ "content-type": "text/plain" }, "{}")).status).toBe(415);
   expect((await post({ "content-type": "application/json", origin: "https://example.com" }, "{}")).status).toBe(403);
   expect((await post({ "content-type": "application/json" }, '{"command":"anything"}')).status).toBe(400);
+});
+
+test("the browser and VS Code see each other's Rulings, follow-ups and undo", async () => {
+  const { root, home, get, url } = await view({
+    ...knowledgeBase("src/tool.ts#run", "backend"),
+    "knowledge-base/flows/approve-a-tool-call.yaml": flowWith(flag),
+  });
+  commitAll(root, "first");
+  const post = (body: object) => fetch(new URL("/api/casebook", url), {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+  });
+  const entry = { ...caseEntry, ruling: { kind: "intended" } } as const;
+  const judgment = { type: "judgeCase", flag: flag.id, entry, was: null };
+  const undo = { type: "undoCase", flag: flag.id, to: null };
+  expect((await post(judgment)).status).toBe(200);
+  expect(casebookMessage(root, home).state).toEqual({ kind: "kept", cases: { [flag.id]: entry } });
+
+  const followUp = { prompt: "Record this in the Flow.", date: "2026-12-01T10:00:00Z" };
+  expect(changeCase(root, home, { type: "followUpCase", flag: flag.id, was: entry.date, followUp })).toBeUndefined();
+  expect((await post({ ...undo, was: entry.date })).status).toBe(409);
+  expect((await (await get("/api/view")).json()).messages).toContainEqual({
+    type: "casebook", state: { kind: "kept", cases: { [flag.id]: { ...entry, followUp } } },
+  });
+  expect((await post({ ...judgment, entry: null, was: followUp.date })).status).toBe(400);
+  const handed = { ...followUp, date: "2026-12-01T11:00:00Z", handedTo: "copy" };
+  expect((await post({ type: "followUpCase", flag: flag.id, was: followUp.date, followUp: handed })).status).toBe(200);
+  expect((await post({ ...undo, was: handed.date })).status).toBe(200);
+  expect(casebookMessage(root, home).state).toEqual({ kind: "kept", cases: {} });
+});
+
+test("opens the unreadable Flow file named on the Cases page", async () => {
+  const { get } = await view({ "knowledge-base/flows/nested/broken.yaml": "bad: [" });
+  expect(await (await get("/api/source?flow=nested%2Fbroken")).json()).toMatchObject({
+    file: "knowledge-base/flows/nested/broken.yaml", text: "bad: [",
+  });
 });

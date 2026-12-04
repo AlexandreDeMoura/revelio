@@ -13,7 +13,7 @@ export type FlowPosition = {
 };
 
 // "cases" is Bug or Feature?, "casebook" its Casebook, and "case" a Case opened from it, by its
-// Flag's id. Only VS Code has them.
+// Flag's id.
 export type Page =
   | { name: "overview" }
   | { name: "changes" }

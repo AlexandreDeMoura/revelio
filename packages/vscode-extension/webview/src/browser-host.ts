@@ -19,7 +19,11 @@ export type BrowserDetail = {
 
 type Snapshot = { messages: ExtensionMessage[]; changesKey: string };
 type Source = { file: string; absolute: string; text: string; line: number; warning?: string };
-type QaWrite = Extract<WebviewMessage, { type: "recordQaResult" | "noteQaResult" | "resetQaResults" }>;
+const writeEndpoints = {
+  recordQaResult: "result", noteQaResult: "note", resetQaResults: "result-reset",
+  judgeCase: "casebook", undoCase: "casebook", followUpCase: "casebook",
+} as const;
+type PersonalWrite = Extract<WebviewMessage, { type: keyof typeof writeEndpoints }>;
 
 async function request<T>(url: string, data?: unknown): Promise<T> {
   const response = await fetch(url, data === undefined ? {} : {
@@ -56,8 +60,8 @@ export function browserHost(detail: (view: BrowserDetail) => void): Host {
   const previous = new Map<string, string>();
   let receivedChanges: string | undefined;
   let loadingChanges = false;
-  let qaWrites = 0;
-  let qaRevision = 0;
+  let pendingWrites = 0;
+  let writeRevision = 0;
   let writes = Promise.resolve();
   let reading = false;
   let retry = false;
@@ -92,13 +96,13 @@ export function browserHost(detail: (view: BrowserDetail) => void): Host {
     if (!listeners.size || document.hidden) return;
     if (reading) { retry = true; return; }
     reading = true;
-    const revision = qaRevision;
+    const revision = writeRevision;
     try {
       const snapshot = await request<Snapshot>("/api/view");
       previous.delete("error");
       for (const message of snapshot.messages) {
-        // A response that predates an optimistic QA write must never undo it.
-        if (message.type === "qaResults" && (qaWrites || revision !== qaRevision)) continue;
+        // An older poll must not undo an optimistic edit in either personal file.
+        if ((message.type === "qaResults" || message.type === "casebook") && (pendingWrites || revision !== writeRevision)) continue;
         if (message.type === "knowledgeBase") root = message.knowledgeBase.repo.root;
         deliver(message);
       }
@@ -112,24 +116,25 @@ export function browserHost(detail: (view: BrowserDetail) => void): Host {
     }
   }
 
-  function write(message: QaWrite) {
-    const endpoint = { recordQaResult: "result", noteQaResult: "note", resetQaResults: "result-reset" }[message.type];
-    qaRevision++;
-    qaWrites++;
+  function write(message: PersonalWrite) {
+    const endpoint = writeEndpoints[message.type];
+    const casebook = endpoint === "casebook";
+    writeRevision++;
+    pendingWrites++;
     writes = writes.then(async () => {
       try {
         await request("/api/" + endpoint, message);
       } catch (error) {
-        detail({ title: "Could not save the QA Result", text: why(error) });
+        detail({ title: casebook ? "Could not change your Casebook" : "Could not save the QA Result", text: why(error) });
       } finally {
-        qaWrites--;
-        previous.delete("qaResults");
-        if (!qaWrites) void refresh();
+        pendingWrites--;
+        previous.delete(casebook ? "casebook" : "qaResults");
+        if (!pendingWrites) void refresh();
       }
     });
   }
 
-  async function action(message: Exclude<WebviewMessage, QaWrite | { type: "ready" }>) {
+  async function action(message: Exclude<WebviewMessage, PersonalWrite | { type: "ready" }>) {
     switch (message.type) {
       case "openAnchor":
       case "openFlowFile": {
@@ -233,7 +238,10 @@ export function browserHost(detail: (view: BrowserDetail) => void): Host {
         case "ready": return void refresh();
         case "recordQaResult":
         case "noteQaResult":
-        case "resetQaResults": return write(message);
+        case "resetQaResults":
+        case "judgeCase":
+        case "undoCase":
+        case "followUpCase": return write(message);
         case "readHandoffTargets": return void readHandoffTargets();
         case "handOff": return void handOff(message.target, message.prompt);
         case "copyPrompt": return void copyPrompt(message.prompt).then(copied => send({ type: "promptCopied", copied }));

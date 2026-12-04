@@ -1,16 +1,29 @@
-// The Builder's Casebook of the app open in VS Code.
+// The Builder's Casebook for the app open in either view.
 import type { CasebookEntry } from "../case.js";
-import { casebookFile, changeCasebook, readCasebook } from "../casebook.js";
-import { readFlags } from "../flags.js";
+import { casebookFile, changeCasebook, isCasebookEntry, isFollowUp, readCasebook } from "../casebook.js";
+import { isFields, readFlags } from "../flags.js";
 import { readKnowledgeBase } from "../read-knowledge-base.js";
 import type { ExtensionMessage, WebviewMessage } from "./messages.js";
 
 export type CaseChange = Extract<WebviewMessage, { type: "judgeCase" | "undoCase" | "followUpCase" }>;
 
-// `appRoot` is the folder open in VS Code, or undefined when none is. `home` is the Builder's
-// home folder, where Revelio keeps their Casebook.
-export function casebookMessage(appRoot: string | undefined, home: string): Extract<ExtensionMessage, { type: "casebook" }> {
-  const file = appRoot && casebookFile(appRoot, home);
+// The local server receives these messages as JSON.
+export function isCaseChange(value: unknown): value is CaseChange {
+  if (!isFields(value) || typeof value.flag !== "string" || !value.flag) return false;
+  if (value.was !== null && typeof value.was !== "string") return false;
+  switch (value.type) {
+    case "judgeCase": return isCasebookEntry(value.entry);
+    case "undoCase": return value.to === null || isCasebookEntry(value.to);
+    case "followUpCase": return typeof value.was === "string" && isFollowUp(value.followUp);
+    default: return false;
+  }
+}
+
+export function casebookMessage(appRoot: string | undefined, home: string) {
+  return casebookFromFile(appRoot && casebookFile(appRoot, home));
+}
+
+export function casebookFromFile(file: string | undefined): Extract<ExtensionMessage, { type: "casebook" }> {
   if (!file) return { type: "casebook", state: { kind: "nowhere" } };
   try {
     return { type: "casebook", state: { kind: "kept", cases: readCasebook(file) } };

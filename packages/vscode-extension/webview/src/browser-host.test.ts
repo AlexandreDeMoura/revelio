@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { caseEntry } from "../../../../src/testing/cases.js";
 import type { HandoffTarget } from "../../../../src/view/handoff.js";
 import type { ExtensionMessage } from "../../src/messages";
 import { browserHost } from "./browser-host";
@@ -142,4 +143,41 @@ it("sends a note after its pending QA Result and reads back the saved results", 
     await vi.waitFor(() => expect(received).toHaveBeenCalledWith({ type: "qaResults", results: {} }));
     expect(calls.slice(0, 3)).toEqual(["/api/result", "/api/note", "/api/view"]);
   } finally { stop(); }
+});
+
+it("keeps Casebook writes in order and restores the saved Ruling after a conflict", async () => {
+  const snapshot = (cases: object) => Response.json({
+    messages: [{ type: "casebook", state: { kind: "kept", cases } }], changesKey: "commit",
+  });
+  let finishPoll!: (response: Response) => void;
+  let finishWrite!: (response: Response) => void;
+  const oldPoll = new Promise<Response>(resolve => { finishPoll = resolve; });
+  const firstWrite = new Promise<Response>(resolve => { finishWrite = resolve; });
+  const write = vi.fn().mockReturnValueOnce(firstWrite)
+    .mockResolvedValueOnce(Response.json({ error: "changed in another window" }, { status: 409 }));
+  const saved = { one: caseEntry };
+  const poll = vi.fn().mockReturnValueOnce(oldPoll).mockImplementation(() => snapshot(saved));
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (url === "/api/casebook") return write(JSON.parse(init.body as string));
+    if (url === "/api/view") return poll();
+    return Response.json({ type: "changes", flows: {}, recent: [], newFlows: [] });
+  });
+  const detail = vi.fn();
+  const host = browserHost(detail);
+  const received = vi.fn();
+  const stop = host.onMessage(received);
+  onTestFinished(stop);
+  host.post({ type: "ready" });
+  const judge = { type: "judgeCase", flag: "one", entry: caseEntry, was: null } as const;
+  const undo = { type: "undoCase", flag: "one", to: null, was: caseEntry.date } as const;
+  host.post(judge);
+  host.post(undo);
+  await vi.waitFor(() => expect(write.mock.calls).toEqual([[judge]]));
+  finishPoll(snapshot({}));
+  await vi.waitFor(() => expect(received).toHaveBeenCalledWith(expect.objectContaining({ type: "changes" })));
+  expect(received).not.toHaveBeenCalledWith(expect.objectContaining({ type: "casebook" }));
+  finishWrite(Response.json({}));
+  await vi.waitFor(() => expect(received).toHaveBeenCalledWith({ type: "casebook", state: { kind: "kept", cases: saved } }));
+  expect(write.mock.calls).toEqual([[judge], [undo]]);
+  expect(detail).toHaveBeenCalledWith(expect.objectContaining({ text: "changed in another window" }));
 });

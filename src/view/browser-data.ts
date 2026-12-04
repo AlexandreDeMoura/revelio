@@ -7,6 +7,7 @@ import { refsKey } from "../history.js";
 import { appDataDirectory } from "../qa-results.js";
 import type { readKnowledgeBase } from "../read-knowledge-base.js";
 import { checkoutActivity } from "./activity-message.js";
+import { casebookFromFile } from "./casebook-message.js";
 import { findClaude, readAgentSessions } from "./agent-sessions.js";
 import { wantsPoll } from "./agent-work.js";
 import type { ExtensionMessage } from "./messages.js";
@@ -49,6 +50,7 @@ export function browserSnapshots(root: string, home: string, read: typeof readKn
     const messages: ExtensionMessage[] = [
       { type: "knowledgeBase", ...data },
       qaResultsFromFile(directory && path.join(directory, "qa-results.json")),
+      casebookFromFile(directory && path.join(directory, "casebook.json")),
       activity,
     ];
     const files = new Set(Object.values(kb.parts).flatMap(part => (part?.anchors ?? []).map(a => a.at.split("#")[0]!)));

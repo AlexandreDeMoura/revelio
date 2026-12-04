@@ -100,7 +100,7 @@ export type ExtensionMessage =
     }
   // The Builder's QA Results. Null when they cannot be recorded: outside a git repo, or in one with no commit.
   | { type: "qaResults"; results: QaResults | null }
-  // The Builder's Casebook. Only VS Code sends it: the browser has no Bug or Feature?.
+  // The Builder's Casebook, shared by the browser and VS Code.
   | { type: "casebook"; state: CasebookState }
   // What the agent, the Stop hook and the terminal did. Sent again when they do more, and when
   // Claude Code says a session changed.

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { CasebookEntry } from "./case.js";
 import { casebookFile, changeCasebook, readCasebook } from "./casebook.js";
 import { caseEntry } from "./testing/cases.js";
@@ -54,6 +54,26 @@ describe("the Casebook file", () => {
     expect(changeCasebook(file, "one", other, null)).toBe(false);
     expect(changeCasebook(file, "one", null, other.date)).toBe(false);
     expect(readCasebook(file)).toEqual({ one: bug });
+  });
+
+  test("two views cannot both replace the same Ruling while their writes overlap", () => {
+    const file = emptyFile();
+    changeCasebook(file, "one", caseEntry, null);
+    const read = fs.readFileSync;
+    const competing = { ...caseEntry, date: "2026-12-03T11:00:00Z" };
+    const intended: CasebookEntry = { ...caseEntry, date: "2026-12-03T10:00:00Z", ruling: { kind: "intended" } };
+    let otherSaved = false;
+    const spy = vi.spyOn(fs, "readFileSync").mockImplementationOnce((...args) => {
+      const current = read(...args);
+      try { otherSaved = changeCasebook(file, "one", competing, caseEntry.date); }
+      catch (error) { expect((error as Error).message).toContain("Another view is saving"); }
+      return current;
+    });
+    try {
+      const saved = changeCasebook(file, "one", intended, caseEntry.date);
+      expect([saved, otherSaved].filter(Boolean)).toHaveLength(1);
+      expect(readCasebook(file).one).toEqual(saved ? intended : competing);
+    } finally { spy.mockRestore(); }
   });
 
   test("keeps the follow-up of a Ruling, and refuses a change that has not seen it", () => {

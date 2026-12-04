@@ -68,7 +68,7 @@ Each path comes with a **Manual QA Check** to follow by hand. Mark each step, an
 
 <img src="docs/images/bug-or-feature.png" alt="A Case: a shared recipe is deleted. Bug, intended, or need reproduction?" width="720">
 
-While it reads your code, the agent flags behaviors that may surprise you. Judge them one at a time, in VS Code: **Bug**, **Intended**, or **Need reproduction**. A Bug becomes a prompt for a fix plan. An intended behavior can be recorded in its Flow.
+While it reads your code, the agent flags behaviors that may surprise you. Judge them one at a time in the browser or VS Code. Choose **Bug**, **Intended**, or **Need reproduction**. A Bug becomes a prompt for a fix plan. An intended behavior can be recorded in its Flow. Both views share your Casebook, including Cases you put aside to decide later.
 
 ### It keeps up with your agent
 

@@ -59,7 +59,7 @@ function open(knowledgeBase: KnowledgeBase, { saved = { name: "cases" } as Page,
   const send = (message: ExtensionMessage) => act(() => listeners.forEach((listener) => listener(message)));
   render(<App host={host} />);
   send({ type: "knowledgeBase", knowledgeBase });
-  if (view !== "browser") send({ type: "casebook", state: casebook });
+  send({ type: "casebook", state: casebook });
   const judged = () => sent.filter((message) => message.type === "judgeCase" || message.type === "undoCase");
   return { sent, send, kept, judged };
 }
@@ -101,10 +101,13 @@ describe("the Overview", () => {
     expect(band().queryByRole("button")).toBeNull();
   });
 
-  it("has no Bug or Feature? in the browser, nor any of its pages", () => {
-    open(kb([aFlag("a")]), { saved: { name: "cases" }, view: "browser" });
-    expect(screen.queryByRole("region", { name: "Bug or Feature?" })).toBeNull();
-    expect(heading()).toBe("pantry");
+  it("opens a Case from the browser Overview and finds its Ruling in the Casebook", () => {
+    open(kb([aFlag("a")]), { saved: overview, view: "browser" });
+    fireEvent.click(band().getByRole("button", { name: "Judge it" }));
+    expect(heading()).toBe("Case a");
+    press("2", "b");
+    expect(heading()).toBe("Casebook");
+    expect(shows("Case a")).toBe(true);
   });
 
   it("still leads to the Casebook of an app with nothing mapped now", () => {

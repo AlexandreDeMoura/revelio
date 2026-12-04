@@ -1,5 +1,5 @@
 // Bug or Feature?: the Builder judges one Case at a time, in Sections, and finds them again in the
-// Casebook. Also its band on the Overview. Only VS Code has it.
+// Casebook. Also its band on the Overview.
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { Casebook, CasebookState } from "../../../../src/case.js";
 import { CasePage, UnreadableList, UnreadableNotice, type CaseActions } from "./case-page";

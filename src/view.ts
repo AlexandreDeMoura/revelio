@@ -5,6 +5,7 @@ import os from "node:os";
 import { browserSnapshots } from "./view/browser-data.js";
 import { browserDiff, browserSource, ViewError } from "./view/browser-files.js";
 import { openAgentTerminal, openBrowserTerminal } from "./view/browser-terminal.js";
+import { changeCase, isCaseChange } from "./view/casebook-message.js";
 import { changesMessage } from "./view/changes-message.js";
 import { fromHome, unavailableTerminals } from "./view/terminal-targets.js";
 import { knowledgeBaseAnchors } from "./flow-anchors.js";
@@ -65,9 +66,16 @@ export async function startView(
             case "/api/view": return sendJson(res, 200, await snapshot());
             case "/api/changes": return sendJson(res, 200, await changesMessage(repoRoot, home, read(repoRoot).knowledgeBase));
             case "/api/handoff": return sendJson(res, 200, { unavailable: unavailableTerminals(home), app: fromHome(repoRoot, home) });
-            case "/api/source": return sendJson(res, 200, await browserSource(repoRoot, url.searchParams, read(repoRoot).knowledgeBase));
+            case "/api/source": return sendJson(res, 200, await browserSource(repoRoot, url.searchParams, read(repoRoot)));
             case "/api/diff": return sendJson(res, 200, browserDiff(repoRoot, url.searchParams, read(repoRoot).knowledgeBase));
           }
+        }
+        if (pathname === "/api/casebook" && req.method === "POST") {
+          const message: unknown = await body(req);
+          if (!isCaseChange(message)) throw new ViewError(400, "Invalid Casebook change.");
+          const refused = changeCase(repoRoot, home, message, read);
+          if (refused) throw new ViewError(409, refused);
+          return sendJson(res, 200, {});
         }
         if (pathname === "/api/terminal" && req.method === "POST") {
           const { check } = await body(req);
@@ -128,8 +136,7 @@ function sendJson(res: http.ServerResponse, status: number, body: unknown) {
 
 const states = ["passed", "failed", "could-not-perform"] as const;
 
-// The one thing the web view writes: a Builder's QA Results. A result is
-// only taken for a QA Step the knowledge base has.
+// A QA Result is only taken for a QA Step the Knowledge base has.
 async function change(repoRoot: string, file: string | undefined, pathname: string, req: http.IncomingMessage, changes: Awaited<ReturnType<typeof changeReader>>["changes"], read: () => KnowledgeBase) {
   if (!["/api/result", "/api/note", "/api/result-reset"].includes(pathname) || req.method !== "POST")
     throw new ViewError(404, "Not found.");

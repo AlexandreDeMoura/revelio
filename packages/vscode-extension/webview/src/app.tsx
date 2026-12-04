@@ -63,7 +63,7 @@ function Pages({ host, askAgent }: { host: Host; askAgent: AskAgent }) {
   const [visit, setVisit] = useState(0);
   // Null when results cannot be recorded; undefined until the extension has sent them.
   const [qaResults, setQaResults] = useState<QaResults | null>();
-  // Undefined until the extension has sent it. The browser never gets it.
+  // Undefined until the host sends the Casebook.
   const [casebook, setCasebook] = useState<CasebookState>();
   // The Areas open in the Overview's list: none at first, so Happening now shows without a scroll.
   const [openAreas, setOpenAreas] = useState<ReadonlySet<string>>(new Set());
@@ -213,8 +213,6 @@ function PageContent({
     () => merged(activityHappenings(activity.events, openedAt, words), withSources(feed, activity.events)),
     [words, activity.events, openedAt, feed],
   );
-  // Bug or Feature? is in VS Code only.
-  const inVsCode = (host.view ?? "vscode") === "vscode";
   const review = useReview(host, root, casebook, setCasebook);
   const { cases, unreadable: badFlags } = useMemo(() => currentCases(kb), [kb]);
   // A file being written is not one that cannot be read.
@@ -229,7 +227,7 @@ function PageContent({
   const unreadableFlow = chosen.name === "flow" && problems.some(({ file }) =>
     file === `knowledge-base/flows/${chosen.flow}.yaml` || file === "knowledge-base/flows",
   );
-  const missing = (chosen.name === "flow" && !order.includes(chosen.flow) && !unreadableFlow) || (isCasesPage(chosen) && !inVsCode);
+  const missing = chosen.name === "flow" && !order.includes(chosen.flow) && !unreadableFlow;
   const page: Page = missing ? { name: "overview" } : chosen;
   const pageKey = page.name === "flow" ? `flow:${page.flow}` : page.name;
   useLayoutEffect(() => {
@@ -284,7 +282,7 @@ function PageContent({
   }
   const waiting = newCases(cases, review.cases);
   const underWay = review.section !== undefined && review.section.at < review.section.cases.length;
-  const band = inVsCode && (
+  const band = (
     <CasesBand
       casebook={casebook}
       fresh={waiting.length}
