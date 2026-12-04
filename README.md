@@ -24,7 +24,7 @@ Your agent ships a feature in ten minutes. A month later, you own an app you can
 
 Revelio has two pieces. **The package**, `revelio-ai`, goes in your app: it gives your agent the skills and the hook that write and check the Knowledge base. **The VS Code extension**, Revelio AI, is where you read the Knowledge base, mark Manual QA Checks and judge Cases. Start with either one. The extension can install the package for you.
 
-### Start in VS Code (recommended)
+### Start in VS Code
 
 1. Install the extension [Revelio AI](https://marketplace.visualstudio.com/items?itemName=revelio-ai.revelio). Do one of these:
    - Open the Extensions view (⇧⌘X, or Ctrl+Shift+X), search for **Revelio AI**, and click **Install**.
