@@ -2,6 +2,8 @@
   <img src="docs/images/hero.png" alt="Revelio: understand the app your agent built, without reading its code" width="100%">
 </p>
 
+<p align="center"><b>A plain-words Knowledge base of your app, kept true to the code by your agent.</b></p>
+
 <p align="center">
   <a href="https://marketplace.visualstudio.com/items?itemName=revelio-ai.revelio"><img alt="VS Code extension" src="https://img.shields.io/badge/VS%20Code-Install-0078d4"></a>
   <a href="https://www.npmjs.com/package/revelio-ai"><img alt="npm version" src="https://img.shields.io/npm/v/revelio-ai?color=ffc857&label=npm"></a>
@@ -14,9 +16,9 @@ Your agent ships a feature in ten minutes. A month later, you own an app you can
 **Revelio has your agent write down what the app does, and update it whenever it changes the code.** You read your app as the people using it live it: what they do, what they see, what the system does, and where that is in the code.
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="From the Overview to a Flow, the code behind a Step, a Manual QA Check and a Case to judge" width="860">
+  <a href="docs/images/revelio-promo.mp4"><img src="docs/images/revelio-promo.gif" alt="Revelio in VS Code, beside Claude Code. The agent maps Dispatch, an example app, and writes each thing people can do in it as a Flow while Revelio shows its progress live. Then a Flow: each Step says what the person does, what they see and what the system does, and a Part opens to show where it lives in the code" width="860"></a>
 </p>
-<p align="center"><sub>Revelio in VS Code, on Pantry, a made-up recipes app.</sub></p>
+<p align="center"><sub>Revelio on Dispatch, an example app. <a href="docs/images/revelio-promo.mp4">Watch the full tour, with sound (2 min)</a>.</sub></p>
 
 ## Try it
 
@@ -28,7 +30,7 @@ Your agent ships a feature in ten minutes. A month later, you own an app you can
 npm init revelio
 ```
 
-Then open a fresh Claude Code or Codex session and type `/map-the-app` (`$map-the-app` in Codex). The agent reads your code, proposes Areas, and writes the first Flows of the one you pick.
+Then open a fresh Claude Code or Codex session and type `/map-the-app` (`$map-the-app` in Codex). The agent reads your code, splits the app into a few Areas, and starts to write the Flows of the one you pick.
 
 You need Node 20 or later, a git repo, and Claude Code or Codex. Revelio runs on your machine: it has no account, no cloud and no telemetry of its own. Your agent does the reading and the writing, on your plan.
 
@@ -36,15 +38,16 @@ You need Node 20 or later, a git repo, and Claude Code or Codex. Revelio runs on
 
 ### Your app, told through its Flows
 
-<img src="docs/images/flow.png" alt="A Flow: what the Cook does and sees, what the system does, and the Part behind a Step" width="720">
+<img src="docs/images/flow-and-its-code.png" alt="Two Steps of the Flow 'Change a staff member's role': what the Administrator does and sees, what the system does, and the Variants that leave at Step 2. The Part 'Audit event' is open, with where it lives in the code: three files, each one click away" width="720">
 
 A **Flow** is one thing someone does in your app, step by step, with the ways it can go differently. Each Step names the **Parts** of the system it runs through. One click takes you from a Part to its code, or to your agent with a question about it.
 
 ### A test script for every path
 
-<img src="docs/images/check-by-hand.png" alt="A Manual QA Check with passed, failed and could-not-perform steps" width="720">
+<a href="docs/images/revelio-check-by-hand.mp4"><img src="docs/images/revelio-check-by-hand.gif" alt="A Manual QA Check of Dispatch. In the app, Jamie still gets the Technician workspace after a reload. Back in Revelio, the QA Step gets a note and is marked Failed. Revelio writes a prompt with what was done, what was expected and what was seen, and it goes to Codex" width="860"></a>
+<p><sub>One Manual QA Check, from the bug in the app to the prompt for your agent. <a href="docs/images/revelio-check-by-hand.mp4">Watch it in full, with sound (2 min)</a>.</sub></p>
 
-Each path comes with a **Manual QA Check** to follow by hand. Mark each step, and hand the ones that failed to your agent. Changes lists the commits that edited a Flow, so you know what to check again.
+Each path comes with a **Manual QA Check** to follow by hand. Mark each step, and hand the ones that failed to your agent. Revelio lists the commits that changed each Flow, so you know what to check again.
 
 ### Bug or Feature?
 
@@ -54,7 +57,7 @@ While it reads your code, the agent flags behaviors that may surprise you. Judge
 
 ### It keeps up with your agent
 
-<img src="docs/images/overview.png" alt="The Overview: Areas, Flows written and still to write, live" width="720">
+<img src="docs/images/agent-mapping.png" alt="VS Code with Revelio's Overview beside Claude Code running /map-the-app. 22 of 23 Flows are written, and the agent is working on the Area Team and access" width="860">
 
 After a code change, the agent updates the Flows it affects in the same task. At the end of its turn, a hook checks that every reference still points to real code, and asks for a repair when one does not. It all lives in `knowledge-base/`, in your repo, in plain YAML.
 
@@ -82,7 +85,7 @@ Revelio does not review your code, replace your automated tests, or serve as you
 | Write a named Flow | `/write-a-flow Share the list` | `$write-a-flow Share the list` |
 | Update after a code change | `/maintain-knowledge-base` | `$maintain-knowledge-base` |
 
-You can also ask in plain words. Both agents share one Mapping record, so either can carry on where the other stopped.
+You can also ask in plain words. Claude Code and Codex can each carry on a mapping where the other stopped.
 
 <details>
 <summary><b>What gets installed, and Codex hook trust</b></summary>
@@ -113,7 +116,7 @@ Revelio was called Fledgy until 0.3.0, and installed for you only, in `.revelio/
 
 - Apps without a `package.json`: run `npm init -y` at the root first. Windows is untested.
 - Code references into languages other than TypeScript, JavaScript and Python.
-- QA Results shared in a team: they stay on your computer.
+- Manual QA Checks marked as a team: what you mark stays on your computer.
 - A measure of the tokens that mapping an Area costs.
 
 ## Help shape it
