@@ -1,5 +1,5 @@
 // What the Revelio view sends again when a file of the app changes: the whole knowledge base
-// when one of its files changed or Revelio is installed or removed, else only what git says of the Flows, when the change can
+// when one of its files changed, Revelio is installed or removed, or the app's package.json is added or removed, else only what git says of the Flows, when the change can
 // change that. Git's answer moves when a commit, a checkout or staging moves git, and when a
 // file an Anchor points to changes.
 import type { KnowledgeBase } from "./messages";
@@ -19,6 +19,8 @@ const gitState = /^\.git\/(HEAD|index|packed-refs|refs\/.+)$/;
 export function refreshFor(file: string, anchored: Set<string>): Refresh | undefined {
   if (file === "knowledge-base" || file.startsWith("knowledge-base/")) return "knowledgeBase";
   if (file === ".claude" || file === ".claude/skills" || file.startsWith(".claude/skills/map-the-app")) return "knowledgeBase";
+  // Where Revelio can install moves with it.
+  if (file === "package.json") return "knowledgeBase";
   if (gitState.test(file) || anchored.has(file)) return "changes";
   return undefined;
 }

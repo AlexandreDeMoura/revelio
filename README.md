@@ -30,7 +30,7 @@ Revelio has two pieces. **The package**, `revelio-ai`, goes in your app: it give
    - Open the Extensions view (⇧⌘X, or Ctrl+Shift+X), search for **Revelio AI**, and click **Install**.
    - Or, in a terminal: `code --install-extension revelio-ai.revelio`
 2. Open your app’s folder and click **Revelio** in the status bar (or ⇧⌘P → **Revelio: Open**).
-3. Click **Install it in the terminal**. It runs `npm init revelio` in your app. Commit the files it lists.
+3. Click **Install it in the terminal**. It runs `npm init revelio@latest` in your app. If your app’s folder has no `package.json`, the card offers the folders of your app that have one. Commit the files it lists.
 4. Click **Map it with the agent**, and pick an Area.
 
 The extension is on the Visual Studio Marketplace only. Cursor, Windsurf and VSCodium install from Open VSX, where it is not yet. Use the terminal path below, and read your Knowledge base with `npx revelio-ai view`.
@@ -40,7 +40,7 @@ The extension is on the Visual Studio Marketplace only. Cursor, Windsurf and VSC
 In the folder with your app’s `package.json`:
 
 ```sh
-npm init revelio
+npm init revelio@latest
 ```
 
 Then open a fresh Claude Code or Codex session and type `/map-the-app` (`$map-the-app` in Codex). The agent reads your code, splits the app into a few Areas, and starts to write the Flows of the one you pick.
@@ -89,7 +89,7 @@ Revelio does not review your code, replace your automated tests, or serve as you
 
 | Command | What it does |
 |---|---|
-| `npm init revelio` | Installs Revelio in your app, or upgrades it |
+| `npm init revelio@latest` | Installs Revelio in your app, or upgrades it |
 | `npx revelio-ai view` | Opens your app’s Knowledge base in the browser, at http://localhost:4173 |
 | `npx revelio-ai check` | Checks its structure and code references |
 | `npx revelio-ai uninstall` | Removes Revelio, and keeps your Knowledge base |
@@ -123,7 +123,7 @@ With pnpm, yarn or bun, add `revelio-ai` as a dev dependency, then run `npx reve
 
 <br>
 
-Revelio was called Fledgy until 0.3.0, and installed for you only, in `.revelio/`, with the Knowledge base hidden from git. Run `npm init revelio`: it replaces that install, and git then sees `knowledge-base/`, ready to commit. Your QA Results and history are kept.
+Revelio was called Fledgy until 0.3.0, and installed for you only, in `.revelio/`, with the Knowledge base hidden from git. Run `npm init revelio@latest`: it replaces that install, and git then sees `knowledge-base/`, ready to commit. Your QA Results and history are kept.
 
 </details>
 

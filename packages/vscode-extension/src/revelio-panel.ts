@@ -13,6 +13,7 @@ import { findClaude, readAgentSessions } from "../../../src/view/agent-sessions.
 import { casebookMessage, changeCase, type CaseChange } from "../../../src/view/casebook-message.js";
 import { changesMessage } from "../../../src/view/changes-message.js";
 import { claudeCode, copyPrompt, handOff, handoffTargetsMessage } from "./handoff";
+import { packageFolders } from "./install-folders";
 import { revelioInstalled } from "./installed";
 import { knowledgeBaseMessage } from "./knowledge-base-message";
 import type { ActivityEvent, ExtensionMessage, FlowChange, SessionStatus, WebviewMessage } from "./messages";
@@ -137,7 +138,7 @@ export class RevelioPanel {
       case "openUncommitted":
         return void (root && openUncommitted(root, message.file));
       case "openTerminal":
-        return openTerminal(root, message.command);
+        return openTerminal(root, message.command, message.folder);
       case "openFolder":
         return void vscode.commands.executeCommand("workbench.action.files.openFolder");
       case "recordQaResult":
@@ -180,7 +181,8 @@ export class RevelioPanel {
   }
 
   private postInstalled(root: string | undefined): void {
-    if (root) this.post({ type: "installed", installed: revelioInstalled(root) });
+    if (!root) return;
+    this.post(revelioInstalled(root) ? { type: "installed", installed: true } : { type: "installed", installed: false, packageFolders: packageFolders(root) });
   }
 
   private postHandoffTargets(): void {

@@ -13,14 +13,23 @@ const reading: LiveWork = { waiting: false, text: "Reading src/app/page.tsx." };
 const asking: LiveWork = { waiting: true, text: "The agent is waiting for you in the chat." };
 const found = ["Grocery list", "Account", "Meal plan"];
 
-type Shown = { installed?: boolean; areas?: string[]; live?: LiveWork; areaPicked?: boolean; handedTo?: Handed; feed?: Happening[] };
+type Shown = {
+  installed?: boolean;
+  packageFolders?: string[];
+  areas?: string[];
+  live?: LiveWork;
+  areaPicked?: boolean;
+  handedTo?: Handed;
+  feed?: Happening[];
+};
 
 function page(shown: Shown = {}, askToMap = vi.fn(async (): Promise<Handed> => "claudeExt")) {
-  const actions = { openChanges: vi.fn(), askToMap, install: vi.fn() };
-  const shownWith = ({ installed, areas = [], live, areaPicked = false, handedTo = false, feed = [] }: Shown) => (
+  const actions = { openChanges: vi.fn(), askToMap, install: vi.fn(), openTerminal: vi.fn() };
+  const shownWith = ({ installed, packageFolders, areas = [], live, areaPicked = false, handedTo = false, feed = [] }: Shown) => (
     <NothingMappedPage
       app="pantry"
       installed={installed}
+      packageFolders={packageFolders}
       areas={areas}
       live={live}
       areaPicked={areaPicked}
@@ -101,6 +110,38 @@ describe("NothingMappedPage, in an app without Revelio", () => {
     show({ installed: true });
     expect(installButton()).toBeNull();
     expect(mapButton()).toBeTruthy();
+  });
+
+  it("says the install runs npm init revelio@latest in the app's folder", () => {
+    page({ installed: false });
+    expect(screen.getByRole("region", { name: "Install Revelio in pantry" }).textContent).toContain(
+      "Runs npm init revelio@latest in this folder.",
+    );
+  });
+
+  it("offers to install in each folder of the app with a package.json when its own folder has none", () => {
+    const { actions } = page({ installed: false, packageFolders: ["apps/web", "desktop"] });
+    const card = screen.getByRole("region", { name: "Install Revelio in pantry" });
+    expect(card.textContent).toContain("pantry has no package.json in this folder.");
+    expect(installButton()).toBeNull();
+    expect(screen.getAllByRole("button", { name: /^Install it in / }).map((button) => button.textContent)).toEqual([
+      "Install it in apps/web/",
+      "Install it in desktop/",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Install it in desktop/" }));
+    expect(actions.install).toHaveBeenCalledWith("desktop");
+    expect(mapButton()).toBeNull();
+  });
+
+  it("asks for a package.json when no folder of the app has one", () => {
+    const { actions } = page({ installed: false, packageFolders: [] });
+    const card = screen.getByRole("region", { name: "Install Revelio in pantry" });
+    expect(card.textContent).toContain("pantry has no package.json.");
+    expect(card.textContent).toContain("npm init -y");
+    expect(screen.queryByRole("button", { name: /^Install it/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open a terminal here" }));
+    expect(actions.openTerminal).toHaveBeenCalledOnce();
+    expect(actions.install).not.toHaveBeenCalled();
   });
 
   it("follows the mapping when an agent maps the app all the same", () => {

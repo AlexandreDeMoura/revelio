@@ -5,6 +5,7 @@ import nodePath from "node:path";
 import * as vscode from "vscode";
 import { anchorTarget, definitionOffset } from "./anchor-target";
 import { commitChanges, fileAt } from "../../../src/view/commit-changes.js";
+import { installFolder } from "./install-folders";
 import { packageFolder } from "./package-folder";
 
 // Opens beside the view the place `at` names, at its symbol when it names one.
@@ -95,9 +96,15 @@ async function focusBeside(): Promise<void> {
 }
 
 // Opens a terminal in the app's folder, or in VS Code's own folder when none is open. With a
-// command, opens it in the folder that has the Revelio package, and runs the command there.
-export function openTerminal(appRoot: string | undefined, command?: string): void {
-  const cwd = appRoot && (command ? packageFolder(appRoot) : appRoot);
+// command, opens it in the folder that has the Revelio package, and runs the command there, or in
+// `folder`, from the app's root, when Revelio can install there.
+export function openTerminal(appRoot: string | undefined, command?: string, folder?: string): void {
+  const installIn = appRoot && command && folder !== undefined ? installFolder(appRoot, folder) ?? null : undefined;
+  if (installIn === null) {
+    void vscode.window.showErrorMessage(`Revelio cannot run ${command} in ${folder}: it is not a folder of this app with a package.json.`);
+    return;
+  }
+  const cwd = appRoot && (!command ? appRoot : installIn ?? packageFolder(appRoot));
   const terminal = vscode.window.createTerminal({ name: "Revelio", ...(cwd && { cwd }) });
   terminal.show();
   if (command) terminal.sendText(command);

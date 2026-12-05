@@ -53,6 +53,11 @@ describe("refreshFor", () => {
     expect(refreshFor(".claude/settings.json", anchored)).toBeUndefined();
   });
 
+  it("sends the whole knowledge base again when the app's package.json is added or removed, so the install card follows", () => {
+    expect(refreshFor("package.json", anchored)).toBe("knowledgeBase");
+    expect(refreshFor("web/package.json", anchored)).toBeUndefined();
+  });
+
   it("sends nothing for a file no Anchor points to, or the rest of git's files", () => {
     expect(refreshFor("src/list/Other.tsx", anchored)).toBeUndefined();
     expect(refreshFor("dist/webview.js", anchored)).toBeUndefined();

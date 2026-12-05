@@ -20,6 +20,8 @@ import { searchEntries, toNavigation } from "./to-navigation";
 import { checkCommand, installCommand, toOverview, writePrompt } from "./to-overview";
 import { useReview } from "./use-review";
 
+type Installed = { installed: true } | { installed: false; packageFolders: string[] };
+
 type KnowledgeBaseMessage = Extract<ExtensionMessage, { type: "knowledgeBase" }>;
 type Problems = NonNullable<KnowledgeBaseMessage["problems"]>;
 const NO_PROBLEMS: Problems = [];
@@ -69,8 +71,9 @@ function Pages({ host, askAgent }: { host: Host; askAgent: AskAgent }) {
   const [openAreas, setOpenAreas] = useState<ReadonlySet<string>>(new Set());
   // What the agent, the Stop hook and the terminal did, as the extension sent it last.
   const [activity, setActivity] = useState<Activity>(NO_ACTIVITY);
-  // The browser never gets it, and runs from an installed Revelio.
-  const [installed, setInstalled] = useState(true);
+  // Whether Revelio is installed, and where it can install when it is not. The browser never gets
+  // it, and runs from an installed Revelio.
+  const [installed, setInstalled] = useState<Installed>({ installed: true });
   // Happening now lists only what happened once the view was open.
   const [openedAt] = useState(() => Date.now());
   // Whether the agent still works is read again every few seconds.
@@ -95,7 +98,7 @@ function Pages({ host, askAgent }: { host: Host; askAgent: AskAgent }) {
       else if (message.type === "qaResults") setQaResults(message.results);
       else if (message.type === "casebook") setCasebook(message.state);
       else if (message.type === "activity") setActivity({ events: message.events, sessions: message.sessions, mapping: message.mapping });
-      else if (message.type === "installed") setInstalled(message.installed);
+      else if (message.type === "installed") setInstalled(message);
       else if (message.type === "error") setRefreshFailed(true);
     });
     host.post({ type: "ready" });
@@ -162,7 +165,7 @@ function PageContent({
   show: (page: Page, tab?: Tab, part?: ShownPart) => void;
   git: GitSays | undefined;
   activity: Activity;
-  installed: boolean;
+  installed: Installed;
   work: ReturnType<typeof agentWork>;
   openedAt: number;
   // Whether the knowledge base is being written.
@@ -332,7 +335,8 @@ function PageContent({
       return (
         <NothingMappedPage
           app={overview.app}
-          installed={installed}
+          installed={installed.installed}
+          packageFolders={installed.installed ? undefined : installed.packageFolders}
           areas={activity.mapping?.areas.map(({ name }) => name) ?? []}
           live={live}
           areaPicked={work?.area !== undefined}
@@ -342,7 +346,8 @@ function PageContent({
           actions={{
             openChanges,
             askToMap: askToMapFirst,
-            install: () => host.post({ type: "openTerminal", command: installCommand }),
+            install: (folder) => host.post({ type: "openTerminal", command: installCommand, ...(folder && { folder }) }),
+            openTerminal: () => host.post({ type: "openTerminal" }),
           }}
         />
       );

@@ -78,9 +78,10 @@ One checklist per thing the view does. Run them in the installed extension (see 
 ### An app without Revelio
 
 - [ ] In a git repo with a `package.json`, no `knowledge-base/` and no Revelio, the card says "Install Revelio in <app>" and offers **Install it in the terminal**, over "How it goes".
-- [ ] **Install it in the terminal** opens a terminal named Revelio and runs `npm init revelio` in the app's folder. When it says Revelio is installed, the card becomes "Map <app> with an agent" without a reload.
+- [ ] **Install it in the terminal** opens a terminal named Revelio and runs `npm init revelio@latest` in the app's folder. When it says Revelio is installed, the card becomes "Map <app> with an agent" without a reload.
 - [ ] Delete `.claude/skills/map-the-app/`: the install card is back.
-- [ ] In a folder with no `package.json`, the terminal says where to run it, and the card stays.
+- [ ] In a git repo with no `package.json` at its root but with `web/package.json` and `desktop/package.json`, the card says the app has no `package.json` in this folder and offers **Install it in desktop/** and **Install it in web/**. Each opens a terminal named Revelio in that folder and runs `npm init revelio@latest`. Once installed, the card becomes "Map <app> with an agent" and the knowledge base is read at the root.
+- [ ] In a git repo with no `package.json` at all, the card says to run `npm init -y` and offers **Open a terminal here**, which opens a terminal in the app's folder. Run `npm init -y` there: the card offers **Install it in the terminal** without a reload.
 
 ### The listing
 

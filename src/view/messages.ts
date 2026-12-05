@@ -80,8 +80,9 @@ export type WebviewMessage =
   // Keeps what the Builder did after a Ruling: their prompt, and where it was handed over.
   | { type: "followUpCase"; flag: string; followUp: FollowUp; was: string }
   // Opens a terminal in the app's folder. With a command, opens it in the folder that has the
-  // Revelio package, and runs the command there.
-  | { type: "openTerminal"; command?: string }
+  // Revelio package, and runs the command there, or in `folder`, from the app's root, when it is
+  // one of the folders the "installed" message names. Only VS Code takes `folder`.
+  | { type: "openTerminal"; command?: string; folder?: string }
   // Opens VS Code's dialog to open a folder, when none is open. Only VS Code has it.
   | { type: "openFolder" };
 
@@ -114,7 +115,10 @@ export type ExtensionMessage =
   | { type: "promptCopied"; copied: boolean }
   | { type: "noWorkspace" }
   // Whether Revelio is installed in the app, sent before the knowledge base. Only VS Code sends
-  // it: the web view runs from an installed Revelio.
-  | { type: "installed"; installed: boolean }
+  // it: the web view runs from an installed Revelio. When it is not, `packageFolders` names where
+  // it can install: the folders with a package.json, from the app's root with `/`. The app's root
+  // alone ("") when it has one, and none when no folder has one.
+  | { type: "installed"; installed: true }
+  | { type: "installed"; installed: false; packageFolders: string[] }
   // An unexpected failure refreshing the view.
   | { type: "error"; message: string };

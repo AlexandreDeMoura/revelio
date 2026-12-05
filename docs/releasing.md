@@ -33,7 +33,7 @@ The Claude Code plugin and the npm package always use the same version. Keep `ve
    gh release create vX.Y.Z --title "X.Y.Z" --notes "<what changed, for a Builder>"
    ```
 
-Builders get the new version with `npm init revelio`, or `npm install -D revelio-ai@latest` then `npx revelio-ai init`, in the folder with the app's `package.json`. `init` copies the new skills.
+Builders get the new version with `npm init revelio@latest`, or `npm install -D revelio-ai@latest` then `npx revelio-ai init`, in the folder with the app's `package.json`. `init` copies the new skills.
 
 ## If something goes wrong
 
@@ -43,7 +43,7 @@ Builders get the new version with `npm init revelio`, or `npm install -D revelio
 
 ## `create-revelio`
 
-`packages/create-revelio/` is the small package behind `npm init revelio`. It only adds the latest `revelio-ai` to the app, then runs `npx revelio-ai init`, so a Revelio release does not need a new version of it. It is not part of the `Release` workflow and has its own version, starting at `0.1.0`.
+`packages/create-revelio/` is the small package behind `npm init revelio@latest`. Always write it with `@latest`: without a version, npm runs the copy of `create-revelio` it keeps from an earlier `npm init revelio`, however old. It only adds the latest `revelio-ai` to the app, then runs `npx revelio-ai init`, so a Revelio release does not need a new version of it. It is not part of the `Release` workflow and has its own version, starting at `0.1.0`.
 
 Publish it by hand, only when `packages/create-revelio/` changes:
 
@@ -51,7 +51,7 @@ Publish it by hand, only when `packages/create-revelio/` changes:
 2. Bump `version` in `packages/create-revelio/package.json`.
 3. From `packages/create-revelio/`, check the contents with `npm pack --dry-run`, then run `npm publish`, logged in and with your 2FA code. Versions published this way have no provenance.
 4. Check: `npm view create-revelio --prefer-online dist-tags`.
-5. Wait a few minutes, then try it: `npm init revelio` in a test repo. Tried too soon after the publish, npm can answer "404 Not Found" for the new tarball and keep answering it for about 5 minutes.
+5. Wait a few minutes, then try it: `npm init revelio@latest` in a test repo. Tried too soon after the publish, npm can answer "404 Not Found" for the new tarball and keep answering it for about 5 minutes.
 
 Its **Publishing access** on npmjs.com is "Require two-factor authentication and disallow tokens", like `revelio-ai`. Its `0.0.0-stage` placeholder and staged version stay as they are.
 

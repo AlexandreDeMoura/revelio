@@ -9,14 +9,17 @@ import { useHanded, whenHanded, type Handed, type Handoff } from "./host";
 import { Chat, Check, Terminal } from "./icons";
 import { HappeningNow, OverviewCrumbs, reducedMotion, useNow } from "./overview-page";
 import { plural } from "./text";
+import { installCommand } from "./to-overview";
 import { Toolbar } from "./toolbar";
 
 export type NothingMappedActions = {
   openChanges(): void;
   // Hands an agent /map-the-app, for the Builder to send.
   askToMap(): Handoff;
-  // Installs Revelio in the app, in the terminal.
-  install(): void;
+  // Installs Revelio in the app, in the terminal, in `folder` of `packageFolders`.
+  install(folder: string): void;
+  // Opens a terminal in the app's folder.
+  openTerminal(): void;
 };
 
 // "reading": the agent maps and has found no Area yet. "areas": the Mapping record names Areas.
@@ -25,6 +28,7 @@ type Stage = "empty" | "reading" | "areas";
 export function NothingMappedPage({
   app,
   installed = true,
+  packageFolders = [""],
   areas,
   live,
   areaPicked,
@@ -37,6 +41,9 @@ export function NothingMappedPage({
   app: string;
   // Whether Revelio is installed in the app. Until then, the agent has no skill to map it with.
   installed?: boolean;
+  // Where Revelio can install: the folders with a package.json, from the app's root. The app's
+  // root alone ("") when it has one, and none when no folder has one.
+  packageFolders?: string[];
   // The names of the Areas in the Mapping record.
   areas: string[];
   // What the agent does while it maps the app. Undefined while it does not.
@@ -75,7 +82,7 @@ export function NothingMappedPage({
         {cases}
         <section aria-labelledby="start-title" className={`start-card ${stage === "empty" ? "" : "started"}`}>
           {/* Stays there at every stage, so that a prompt just handed over still shows if the stage goes back. */}
-          {stage === "empty" && !installed && <Install app={app} onShowHow={showHow} install={actions.install} />}
+          {stage === "empty" && !installed && <Install app={app} folders={packageFolders} onShowHow={showHow} actions={actions} />}
           <Start app={app} working={live !== undefined} hidden={stage !== "empty" || !installed} onShowHow={showHow} askToMap={actions.askToMap} />
           {stage !== "empty" && <UnderWay areas={areas} live={live} handedTo={handedTo} />}
         </section>
@@ -104,8 +111,22 @@ function underWay(stage: Stage, areaPicked: boolean): number | undefined {
   return areaPicked ? 2 : 1;
 }
 
-// What installing Revelio adds to the app, and the button that does it in the terminal.
-function Install({ app, onShowHow, install }: { app: string; onShowHow: () => void; install: () => void }) {
+// What installing Revelio adds to the app, and the buttons that do it in the terminal: in the app's
+// folder, in each folder of the app with a package.json when its own folder has none, or none
+// until the app has a package.json.
+function Install({ app, folders, onShowHow, actions }: {
+  app: string;
+  folders: string[];
+  onShowHow: () => void;
+  actions: Pick<NothingMappedActions, "install" | "openTerminal">;
+}) {
+  const here = folders.includes("");
+  const showHow = (
+    <button type="button" className="link" onClick={onShowHow}>
+      How mapping works
+    </button>
+  );
+
   return (
     <div className="start">
       <h2 id="start-title">Install Revelio in {app}</h2>
@@ -113,18 +134,53 @@ function Install({ app, onShowHow, install }: { app: string; onShowHow: () => vo
         Revelio adds skills and hooks to your app, so that Claude Code or Codex can write its Knowledge base and keep it true as
         the code changes. The terminal lists the files it wrote, for you to commit.
       </p>
-      <div className="start-actions">
-        <button type="button" className="primary-button" onClick={install}>
-          <Terminal />
-          Install it in the terminal
-        </button>
-        <button type="button" className="link" onClick={onShowHow}>
-          How mapping works
-        </button>
-      </div>
-      <p className="start-foot muted">
-        Runs <code>npm init revelio</code> in this folder. It needs Node 20 or later, a git repo and a <code>package.json</code>.
-      </p>
+      {here ? (
+        <>
+          <div className="start-actions">
+            <button type="button" className="primary-button" onClick={() => actions.install("")}>
+              <Terminal />
+              Install it in the terminal
+            </button>
+            {showHow}
+          </div>
+          <p className="start-foot muted">
+            Runs <code>{installCommand}</code> in this folder. It needs Node 20 or later, a git repo and a <code>package.json</code>.
+          </p>
+        </>
+      ) : folders.length > 0 ? (
+        <>
+          <p>
+            {app} has no <code>package.json</code> in this folder. Install Revelio in a folder of {app} that has one. Revelio
+            still maps all of {app}.
+          </p>
+          <div className="start-actions">
+            {folders.map((folder) => (
+              <button key={folder} type="button" className="primary-button" onClick={() => actions.install(folder)}>
+                <Terminal />
+                Install it in {folder}/
+              </button>
+            ))}
+            {showHow}
+          </div>
+          <p className="start-foot muted">
+            Runs <code>{installCommand}</code> in the folder you pick. It needs Node 20 or later and a git repo.
+          </p>
+        </>
+      ) : (
+        <>
+          <p>
+            {app} has no <code>package.json</code>. Revelio installs in a folder that has one. To add one, run{" "}
+            <code>npm init -y</code> in this folder. Then this card offers the install.
+          </p>
+          <div className="start-actions">
+            <button type="button" className="primary-button" onClick={actions.openTerminal}>
+              <Terminal />
+              Open a terminal here
+            </button>
+            {showHow}
+          </div>
+        </>
+      )}
     </div>
   );
 }

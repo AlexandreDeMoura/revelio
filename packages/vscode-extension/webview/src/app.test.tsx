@@ -488,12 +488,30 @@ describe("App", () => {
   it("runs the install in the terminal when the app has no Revelio", () => {
     const { host, send, sent } = fakeHost();
     render(<App host={host} />);
-    send({ type: "installed", installed: false });
+    send({ type: "installed", installed: false, packageFolders: [""] });
     send({ type: "knowledgeBase", knowledgeBase: kb({}) });
     fireEvent.click(screen.getByRole("button", { name: "Install it in the terminal" }));
-    expect(sent).toContainEqual({ type: "openTerminal", command: "npm init revelio" });
+    expect(sent).toContainEqual({ type: "openTerminal", command: "npm init revelio@latest" });
     send({ type: "installed", installed: true });
     expect(screen.getByRole("button", { name: "Map it with the agent" })).toBeTruthy();
+  });
+
+  it("runs the install in the folder the Builder picks when the app's folder has no package.json", () => {
+    const { host, send, sent } = fakeHost();
+    render(<App host={host} />);
+    send({ type: "installed", installed: false, packageFolders: ["desktop", "web"] });
+    send({ type: "knowledgeBase", knowledgeBase: kb({}) });
+    fireEvent.click(screen.getByRole("button", { name: "Install it in web/" }));
+    expect(sent).toContainEqual({ type: "openTerminal", command: "npm init revelio@latest", folder: "web" });
+  });
+
+  it("opens a terminal in the app's folder to add a package.json when no folder has one", () => {
+    const { host, send, sent } = fakeHost();
+    render(<App host={host} />);
+    send({ type: "installed", installed: false, packageFolders: [] });
+    send({ type: "knowledgeBase", knowledgeBase: kb({}) });
+    fireEvent.click(screen.getByRole("button", { name: "Open a terminal here" }));
+    expect(sent).toContainEqual({ type: "openTerminal" });
   });
 
   it("shows what git says of the Flow once the extension sends it", () => {
