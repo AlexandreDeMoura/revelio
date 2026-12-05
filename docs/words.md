@@ -181,7 +181,7 @@ One behavior put to you to judge. Each one comes from a Flag.
 
 *Delete a chat* might give “A chat disappears at once”: how you get there, in two to four steps, then the moment to judge.
 
-Good to know: you judge before you read why the agent wrote it down. Some Cases tell one behavior in two situations, and you judge each. They come in Sections of up to three, then a place to stop.
+Good to know: you judge before you read why the agent wrote it down. Some Cases tell one behavior in two situations, and you judge each. They come in Sections of up to three, then a place to stop. The agent also says how bad it expects each one to be: the worst come first, and those it expects to be low come last, counted apart.
 
 ### Ruling
 

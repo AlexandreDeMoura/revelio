@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { changedAt, type Casebook, type CasebookEntry, type FollowUp } from "./case.js";
-import { isFields, type Fields } from "./flags.js";
+import { isFields, isSeverity, type Fields } from "./flags.js";
 import { appDataDirectory } from "./qa-results.js";
 import { handoffTargets } from "./view/handoff.js";
 
@@ -82,14 +82,14 @@ function isRuling(ruling: unknown): boolean {
   if (!isFields(ruling)) return false;
   const judged = (value: unknown) => value === "fine" || value === "defect";
   switch (ruling.kind) {
-    case "bug": return ruling.severity === "low" || ruling.severity === "medium" || ruling.severity === "high";
+    case "bug": return isSeverity(ruling.severity);
     case "split": return judged(ruling.a) && judged(ruling.b) && isText(ruling.condition);
     default: return ruling.kind === "intended" || ruling.kind === "repro";
   }
 }
 
 function isCase(seen: unknown): boolean {
-  if (!texts(seen, "title", "mapped_at", "why")) return false;
+  if (!texts(seen, "title", "mapped_at", "why") || !absentOr(seen.severity, isSeverity)) return false;
   const { source, walkthrough, two_contexts: two, quotes, parts, missing, drafts } = seen;
   return texts(source, "flow", "flowName") && ["step", "variant", "variantName"].every((name) => absentOr(source[name], isText)) &&
     texts(walkthrough, "moment") && list(walkthrough.steps, isText) &&

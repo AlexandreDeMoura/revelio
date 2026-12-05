@@ -446,6 +446,7 @@ function KnowledgeBaseSays({ seen, hasFlow, now, actions }: {
           The mapper’s Flag · its opinion, written while mapping {onDay(seen.mapped_at, now)}
         </p>
         <p>{seen.why}</p>
+        {seen.severity && <p className="muted">If it is a bug, the mapper expects it to be {seen.severity}.</p>}
       </div>
       <ul className="kb-quotes">
         {seen.quotes.map((quote, i) => (

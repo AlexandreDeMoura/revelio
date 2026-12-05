@@ -131,9 +131,11 @@ One checklist per thing the view does. Run them in the installed extension (see 
 
 ### Bug or Feature?
 
-The Cases come from the Flags of `knowledge-base/flows/*.yaml`. Their format is in `skills/maintain-knowledge-base/flags.md`, at the repo root. Use a test repo with at least four Flags, one of them with `two_contexts`. Compare each screen with its artboard, in a dark and a light theme and at 500 px.
+The Cases come from the Flags of `knowledge-base/flows/*.yaml`. Their format is in `skills/maintain-knowledge-base/flags.md`, at the repo root. Use a test repo with at least four Flags, one of them with `two_contexts`, one with `severity: high` that comes last in its file, and one with `severity: low`. Compare each screen with its artboard, in a dark and a light theme and at 500 px.
 
 - [ ] The Overview has a **Bug or Feature?** band above the list, with the number of new Cases. Its button reads **Judge it**, **Judge them**, or **Start a Section** above three. The same band appears in the browser.
+- [ ] The band counts the low Case apart: "… 1 more, which the mapper expects to be low, comes last." The first Case of the Section is the high one, and the low one comes last. Rule every Case but the low one: the band is no longer highlighted, its button is secondary, and it says the Case waits "when you have time".
+- [ ] After a Ruling, a Flag with a `severity` says under the mapper's reason "If it is a bug, the mapper expects it to be …". Before the Ruling, it does not show.
 - [ ] The button opens a Case on "How you get there" and the moment. No reason, quote or Step shows before the Ruling.
 - [ ] By keyboard alone: `1` asks "How bad?", `Esc` goes back, `1` `3` rules "Bug · High". The follow-up comes first, then the reason, the quotes, and the Parts, folded. A quote opens its Flow, and a place in the code opens beside the view. Back through **Overview**, the same Case shows.
 - [ ] `U` takes the Ruling back, and the reason is hidden again. `2` rules Intended, `N` opens the next Case, `D` puts one aside with nothing revealed.

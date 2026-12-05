@@ -86,6 +86,21 @@ describe("the Overview", () => {
     expect(heading()).toBe("Case a");
   });
 
+  it("counts apart the new Cases the mapper expects to be low, and opens the others first", () => {
+    open(kb([aFlag("a", { severity: "low" }), aFlag("b", { severity: "high" }), aFlag("c")]), { saved: overview });
+    expect(band().getByText("2 new Cases wait for your judgment: is this what your app should do? 1 more, which the mapper expects to be low, comes last.")).toBeTruthy();
+    fireEvent.click(band().getByRole("button", { name: "Judge them" }));
+    expect(heading()).toBe("Case b");
+  });
+
+  it("does not press the Builder when every new Case is one the mapper expects to be low", () => {
+    open(kb([aFlag("a", { severity: "low" }), aFlag("b", { severity: "low" })]), { saved: overview });
+    expect(screen.getByRole("region", { name: "Bug or Feature?" }).className).not.toContain("waits");
+    expect(band().getByText("2 new Cases wait, which the mapper expects to be low. Judge them when you have time.")).toBeTruthy();
+    fireEvent.click(band().getByRole("button", { name: "Judge them" }));
+    expect(heading()).toBe("Case a");
+  });
+
   it("keeps the way to the Casebook when no Case is new", () => {
     open(kb([aFlag("a")]), { saved: overview, casebook: { kind: "kept", cases: { a: entry({ ruling: bug }), old: entry() } } });
     expect(band().getByText("No new Cases. Your Casebook holds 2 Cases, 1 of them Undecided.")).toBeTruthy();
@@ -134,6 +149,13 @@ describe("a Case", () => {
     expect(sent).toContainEqual({ type: "openAnchor", at: "src/list.ts#clear" });
     click("Clear the list › one");
     expect(heading()).toBe("Clear the list");
+  });
+
+  it("tells the severity the mapper expects only once the Case is ruled", () => {
+    open(kb([aFlag("a", { severity: "medium" })]));
+    expect(shows(/the mapper expects it to be medium/)).toBe(false);
+    press("2");
+    expect(shows(/the mapper expects it to be medium/)).toBe(true);
   });
 
   it("keeps a whole snapshot with the Ruling", () => {

@@ -1,7 +1,7 @@
 // Flags, for whoever reads the knowledge base and for the Deterministic Check, so that both agree
 // on which Flag is well formed and which of its references resolve. Nothing here reads a file: a
 // page that runs in a browser can import it.
-import type { Evidence, Flag, KnowledgeBase, StepRef, UnreadableFlag } from "./knowledge-base.js";
+import type { Evidence, Flag, KnowledgeBase, Severity, StepRef, UnreadableFlag } from "./knowledge-base.js";
 
 export type Fields = Record<string, unknown>;
 export const isFields = (value: unknown): value is Fields => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -137,6 +137,11 @@ function shapeFlag(value: Fields): { flag: Flag; wrong: string[] } {
     return day;
   };
 
+  const readSeverity = () => {
+    if (!isSeverity(value.severity)) wrong.push("has a `severity` that is not low, medium or high");
+    return value.severity;
+  };
+
   const flag = {
     id: text(value, "id"),
     ...(isAbsent(value.at) ? {} : { at: readAt() }),
@@ -145,11 +150,14 @@ function shapeFlag(value: Fields): { flag: Flag; wrong: string[] } {
     walkthrough: readWalkthrough(),
     ...(isAbsent(value.two_contexts) ? {} : { two_contexts: readTwoContexts() }),
     why: text(value, "why"),
+    ...(isAbsent(value.severity) ? {} : { severity: readSeverity() }),
     evidence: readEvidence(),
     drafts: readDrafts(),
   } as Flag;
   return { flag, wrong: [...(missing.length ? [`is missing ${missing.join(", ")}`] : []), ...wrong] };
 }
+
+export const isSeverity = (value: unknown): value is Severity => value === "low" || value === "medium" || value === "high";
 
 function isDay(text: string): boolean {
   const date = new Date(`${text}T00:00:00Z`);

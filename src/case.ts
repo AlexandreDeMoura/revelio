@@ -1,6 +1,6 @@
 // A Case as the Builder judges it, and the Casebook that keeps it. It has no Node: the extension's
 // webview, which runs in a browser, imports this file too.
-import type { Flag, Part, StepRef } from "./knowledge-base.js";
+import type { Flag, Part, Severity, StepRef } from "./knowledge-base.js";
 import type { HandoffTarget } from "./view/handoff.js";
 
 // A Step of a Flow, with the names to show for it.
@@ -11,7 +11,7 @@ export type CaseQuote = CaseStep & { field: "does" | "sees" | "system"; quote: s
 
 // Everything the Builder sees of a Case, with the names and the words the Knowledge base had. The
 // Casebook keeps it whole, so that it still reads once the app or the Flag has changed.
-export type Case = Pick<Flag, "title" | "mapped_at" | "walkthrough" | "two_contexts" | "why" | "drafts"> & {
+export type Case = Pick<Flag, "title" | "mapped_at" | "walkthrough" | "two_contexts" | "why" | "severity" | "drafts"> & {
   // The Flow the Flag is on, and the Step when it names one.
   source: { flow: string; flowName: string; variant?: string; variantName?: string; step?: string };
   quotes: CaseQuote[];
@@ -20,7 +20,7 @@ export type Case = Pick<Flag, "title" | "mapped_at" | "walkthrough" | "two_conte
   missing: string[];
 };
 
-export type Severity = "low" | "medium" | "high";
+export type { Severity };
 export type Judgment = "fine" | "defect";
 
 // A split holds what the Builder judged in each situation of a Two-context case.

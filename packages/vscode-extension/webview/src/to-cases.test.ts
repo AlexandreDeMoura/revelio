@@ -31,6 +31,12 @@ describe("currentCases", () => {
     expect(cases.map(({ id }) => id)).toEqual(["b1", "b2", "a1"]);
   });
 
+  it("holds the severity the mapper expects, when the Flag has one", () => {
+    const { cases } = currentCases(kb({ a: flow("A", "list", [aFlag("rated", { severity: "high" }), aFlag("unrated")]) }));
+    expect(cases[0]!.seen.severity).toBe("high");
+    expect(cases[1]!.seen).not.toHaveProperty("severity");
+  });
+
   it("holds the names and the quotes of what the Flag cites, in this Flow, its Variants and others", () => {
     const { cases } = currentCases(kb({
       a: flow("A", "list", [aFlag("x", {
@@ -82,6 +88,12 @@ describe("a Section", () => {
     const fresh = [one("a", true), one("b", true), one("c"), one("d")];
     expect(takeSection(fresh).map(({ id }) => id)).toEqual(["a", "c", "d"]);
     expect(takeSection([one("a", true), one("b", true)]).map(({ id }) => id)).toEqual(["a"]);
+  });
+
+  it("puts the new Cases the mapper expects to be high first and low last, each in the order of the Overview", () => {
+    const rated = (id: string, severity?: "low" | "medium" | "high"): CurrentCase => ({ id, seen: { ...aCase, ...(severity && { severity }) } });
+    const fresh = newCases([rated("l1", "low"), rated("m1", "medium"), rated("none"), rated("h1", "high"), rated("l2", "low"), rated("h2", "high")], {});
+    expect(fresh.map(({ id }) => id)).toEqual(["h1", "h2", "m1", "none", "l1", "l2"]);
   });
 
   // A regression has a fresh id, so it is new even when the Case it repeats was ruled.

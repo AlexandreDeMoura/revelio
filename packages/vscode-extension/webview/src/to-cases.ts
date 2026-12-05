@@ -38,13 +38,14 @@ function toCase(kb: KnowledgeBase, own: string, flag: Flag, missing: string[]): 
     ...(variant !== undefined && { variant, variantName: pathOf(flow, variant)?.name ?? variant }),
     step,
   });
-  const { title, mapped_at, walkthrough, two_contexts, why, drafts } = flag;
+  const { title, mapped_at, walkthrough, two_contexts, why, severity, drafts } = flag;
   return {
     title,
     mapped_at,
     walkthrough,
     ...(two_contexts && { two_contexts }),
     why,
+    ...(severity && { severity }),
     drafts,
     source: flag.at ? place(own, flag.at) : { flow: own, flowName: kb.flows[own]?.name ?? own },
     quotes: flag.evidence.flatMap((cited) => {
@@ -67,9 +68,15 @@ export function entryOf(casebook: Casebook, id: string): CasebookEntry | undefin
   return Object.hasOwn(casebook, id) ? casebook[id] : undefined;
 }
 
+// The Cases the Casebook does not hold yet: those the mapper expects to be high first, low last,
+// and a Flag without a severity with the medium ones. The sort keeps the order of the Overview.
 export function newCases(cases: CurrentCase[], casebook: Casebook): CurrentCase[] {
-  return cases.filter(({ id }) => !entryOf(casebook, id));
+  const rank = ({ seen }: CurrentCase) => (seen.severity === "high" ? 0 : seen.severity === "low" ? 2 : 1);
+  return cases.filter(({ id }) => !entryOf(casebook, id)).sort((a, b) => rank(a) - rank(b));
 }
+
+// The new Cases that ask for the Builder's attention: all but those the mapper expects to be low.
+export const pressing = (fresh: CurrentCase[]): number => fresh.filter(({ seen }) => seen.severity !== "low").length;
 
 const SECTION_LENGTH = 3;
 

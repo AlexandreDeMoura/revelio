@@ -455,10 +455,12 @@ function CasebookPage({ app, casebook, cases, unreadable, filter, setFilter, ope
 
 // Bug or Feature? on the Overview: how many new Cases wait, and the way to the Casebook, which stays
 // when none does. Nothing until the extension has sent the Casebook.
-export function CasesBand({ casebook, fresh, under, judge, openBook }: {
+export function CasesBand({ casebook, fresh, pressing, under, judge, openBook }: {
   casebook: CasebookState | undefined;
   // How many Cases are new.
   fresh: number;
+  // How many of them the mapper does not expect to be low. Only these press the Builder.
+  pressing: number;
   // Whether a Section is under way.
   under: boolean;
   judge: () => void;
@@ -466,17 +468,18 @@ export function CasesBand({ casebook, fresh, under, judge, openBook }: {
 }) {
   if (!casebook) return null;
   const count = countOf(casebook.kind === "kept" ? casebook.cases : {});
-  const waits = casebook.kind === "kept" && fresh > 0;
+  const judges = casebook.kind === "kept" && fresh > 0;
+  const waits = judges && pressing > 0;
   return (
     <section aria-labelledby="bof-title" className={`cases-band ${waits ? "waits" : ""}`}>
       <Scale size={20} />
       <div className="cases-band-text">
         <h2 id="bof-title">Bug or Feature?</h2>
-        <p>{bandText(casebook, fresh, count)}</p>
+        <p>{bandText(casebook, fresh, pressing, count)}</p>
       </div>
       <div className="cases-band-actions">
-        {waits && (
-          <button type="button" className="primary-button big" onClick={judge}>
+        {judges && (
+          <button type="button" className={`${waits ? "primary" : "secondary"}-button big`} onClick={judge}>
             {fresh === 1 ? "Judge it" : fresh > 3 && !under ? "Start a Section" : "Judge them"}
             <ArrowRight size={14} />
           </button>
@@ -490,10 +493,15 @@ export function CasesBand({ casebook, fresh, under, judge, openBook }: {
   );
 }
 
-function bandText(casebook: CasebookState, fresh: number, count: Count): string {
+function bandText(casebook: CasebookState, fresh: number, pressing: number, count: Count): string {
   if (casebook.kind === "nowhere") return NOWHERE;
   if (casebook.kind === "unreadable") return "Revelio couldn’t read your Casebook, so no Case can be ruled.";
-  if (fresh) return `${plural(fresh, "new Case")} ${fresh === 1 ? "waits" : "wait"} for your judgment: is this what your app should do?`;
+  const low = fresh - pressing;
+  if (pressing) {
+    const asks = `${plural(pressing, "new Case")} ${pressing === 1 ? "waits" : "wait"} for your judgment: is this what your app should do?`;
+    return low ? `${asks} ${low} more, which the mapper expects to be low, ${low === 1 ? "comes" : "come"} last.` : asks;
+  }
+  if (low) return `${plural(low, "new Case")} ${low === 1 ? "waits" : "wait"}, which the mapper expects to be low. Judge ${low === 1 ? "it" : "them"} when you have time.`;
   return count.all
     ? `No new Cases. Your Casebook holds ${plural(count.all, "Case")}${ofThem(count)}.`
     : "No new Cases. They show up here when the mapper notes a behaviour for you to judge.";

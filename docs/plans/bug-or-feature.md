@@ -61,7 +61,7 @@ The wireframes leave these points open or show them differently. Decided here:
 - **A record prompt says what becomes of the Flag.** It names the Flag’s ID, to remove for Intended and to keep for a split. A fix plan says that the Flag goes away with the fix.
 - **A split is told with the situations the Builder judged,** from the saved copy. The rest of a prompt comes from the Case as it is now, while it is current.
 - **A handoff is noted even when the Flag is gone by then.** The agent may remove it before the Builder closes the pop-up.
-- **A Section takes its Cases when it starts,** in the order of the Flows on the Overview, then the order of the Flags in the file. A Two-context case that would be the second in its Section waits for the next one. Flags written meanwhile wait too. The Section number counts from 1 each time the view opens.
+- **A Section takes its Cases when it starts,** those the mapper expects to be high first and low last (a Flag with no `severity` goes with the medium ones), each in the order of the Flows on the Overview, then the order of the Flags in the file. The Overview band counts the low ones apart, and is not highlighted when only they wait. Added 5 December 2026. A Two-context case that would be the second in its Section waits for the next one. Flags written meanwhile wait too. The Section number counts from 1 each time the view opens.
 - **Prompts ask for `npx revelio-ai check`.** The wireframes’ `git revelio check` no longer exists.
 - **Outside a git repo, or in one with no commit,** there is nowhere to keep the Casebook, as for QA Results. The Overview entry says why and does not open a Case.
 - **An unreadable Casebook is never overwritten.** The page says which file could not be read and takes no Ruling until it can.
@@ -92,7 +92,7 @@ Store optional `flags` in `knowledge-base/flows/<flow>.yaml`. The extension read
 | --- | --- |
 | Identity and source | A unique `id` and `mapped_at`. The containing file names the Flow. An optional `at` names a Step with `step` and, for a Variant’s Step, `variant`. |
 | Before the Ruling | `title` and `walkthrough` with two to four `steps` and a `moment`. Optional `two_contexts` gives the shared behavior, two short stories, and suggested conditions for a split. |
-| After the Ruling | `why`, a short explanation of what makes the behavior worth reviewing, and `evidence`. Each evidence entry names a Step field or a Part, with an optional plain-words note. |
+| After the Ruling | `why`, a short explanation of what makes the behavior worth reviewing, the optional `severity` the mapper expects (`low`, `medium` or `high`, added 5 December 2026), and `evidence`. Each evidence entry names a Step field or a Part, with an optional plain-words note. |
 | Follow-up | `drafts.expected` says what the app could do instead. `drafts.intended` suggests how to record the decision in the Flow. `drafts.repro` gives actions to try and the observation that would confirm the behavior. |
 
 Use the first Step where the Actor can observe the behavior. Omit `at` when the behavior can only be explained across the whole Flow. When two Flows meet, write one Flag and cite the relevant Step of the other Flow in its evidence. A Step reference has separate keys for `flow`, `variant`, `step`, and `field` where applicable. When `flow` is omitted, use the containing Flow. Parts are the way from a Flag to code, through their existing Anchors. Evidence needs at least one Step field from the Knowledge base so the reveal can quote it.

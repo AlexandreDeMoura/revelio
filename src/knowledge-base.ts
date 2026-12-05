@@ -48,6 +48,9 @@ type Story = { title: string; text: string };
 
 // A Flag, on the Flow whose file holds it. It gives one Case. Without `at`, it is about the whole
 // Flow. With `two_contexts`, it gives a Two-context case.
+// How bad a bug is: the Builder's in a Ruling, the mapper's guess on a Flag.
+export type Severity = "low" | "medium" | "high";
+
 export type Flag = {
   id: string;
   at?: StepRef;
@@ -56,6 +59,8 @@ export type Flag = {
   walkthrough: { steps: string[]; moment: string };
   two_contexts?: { behavior: string; a: Story; b: Story; conditions: string[] };
   why: string;
+  // How bad the mapper expects the Builder to find it, if it is a bug. It decides the order of new Cases.
+  severity?: Severity;
   evidence: Evidence[];
   drafts: { expected: string; intended: string; repro: { steps: string[]; observe: string } };
 };

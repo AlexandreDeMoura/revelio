@@ -45,6 +45,17 @@ describe("reading Flags", () => {
     expect(read({ [flowFile]: flowWith(two) }).readable.map((read) => read.flag)).toEqual([two]);
   });
 
+  test("reads the severity the mapper expects, and refuses one that is not low, medium or high", () => {
+    const rated = { ...flag, severity: "low" };
+    expect(read({ [flowFile]: flowWith(rated) }).readable.map((read) => read.flag)).toEqual([rated]);
+
+    const { readable, hidden } = read({ [flowFile]: flowWith({ ...flag, severity: "urgent" }) });
+    expect(readable).toEqual([]);
+    expect(hidden).toEqual([
+      { flow: "approve-a-tool-call", flag: 'Flag "The tool runs at once"', id: flag.id, wrong: ["has a `severity` that is not low, medium or high"] },
+    ]);
+  });
+
   test("resolves a Step of a Variant and a Step of another Flow", () => {
     const crossing = {
       ...flag,

@@ -20,6 +20,8 @@ A behavior warrants a Flag when all four hold:
 
 Code that deliberately does something, such as erasing at once, can warrant a Flag as much as code that forgot a case.
 
+**A behavior the Actor meets only during an outage**, when a service, the network or a connection fails, warrants a Flag only when it costs **lost work**, or **a misleading screen about something that lasts**: data shown as saved that is not, a publication shown as private that is public. A wrong, vague or generic message during the outage has no Flag: it goes away when the service comes back, and every app has some. The same behavior met in ordinary use is judged by the four points above.
+
 **One behavior, one Flag.** Read the Flags of every Flow the behavior touches before you write one.
 
 - Where two Flows meet (the Actor goes from one into the other and something breaks), there is one Flag, on the Flow where the Actor first observes it. It cites the Step of the other Flow in its `evidence`.
@@ -39,6 +41,7 @@ flags:
         - Open the thread menu and choose Delete.
       moment: The thread and its file disappear without confirmation or undo.
     why: A click on Delete can lose the work the agent did in the thread.
+    severity: high
     evidence:
       - { step: delete, field: sees }
       - { part: thread-deletion }
@@ -61,6 +64,10 @@ Every field is required but `at`. The Builder rules from `title`, `walkthrough` 
 - `title` is 3 to 8 words. `mapped_at` is the day the Flag was written, as `2026-11-30`.
 - `walkthrough` is the context the Case opens on: two to four `steps`, one sentence each, as someone using the app goes through them, then the `moment` to judge, in one or two sentences. Someone who has never opened the Flow can picture it.
 - `why` says in one or two sentences what makes the behavior worth reviewing: what it costs the Actor.
+- `severity` is how bad you expect the Builder to find it if they rule it a bug: `low`, `medium` or `high`. New Cases come to the Builder high first and low last, and the Overview counts the low ones apart, so be honest: most Flags are not high.
+  - `high`: an Actor loses work or data, someone sees what they must not, or money or trust is at stake, in ordinary use.
+  - `medium`: an Actor in ordinary use gets stuck, is misled, or is not told, and can recover.
+  - `low`: it needs a rare sequence or an outage, or costs the Actor little: a moment of confusion, an action to do again.
 - `evidence` has one to five entries. Each cites a Step field (`step`, `field` as `does`, `sees` or `system`, with `variant` and `flow` as needed) or a `part`, and may add a `note` in plain words. Without `flow` the Step is one of this Flow. At least one entry cites a Step field, and the field it cites is filled in. Code is reached through a Part's Anchors, so cite the Part whose Anchors point at the code that causes the behavior, adding an Anchor when none does.
 - `drafts.expected` says in one sentence what the app could do instead.
 - `drafts.intended` is the sentence that would record the behavior in the Flow as the Builder's decision. It says "on purpose" and gives a reason the Builder could hold.
@@ -96,7 +103,7 @@ Trace each one's sequence through the code again, guards included, and take its 
 
 | The Actor now | The Flag |
 |---|---|
-| meets the same behavior under the same conditions | keeps its `id` and `mapped_at`. Repair `at`, `evidence` and any sentence that is no longer true. Renamed Steps, moved code, a refactor and a Flow written again all end here. |
+| meets the same behavior under the same conditions | keeps its `id` and `mapped_at`. Repair `at`, `evidence` and any sentence that is no longer true, and give it a `severity` when it has none. Renamed Steps, moved code, a refactor and a Flow written again all end here. |
 | meets a materially different behavior, or the same one under different conditions | is removed. When the new behavior warrants a Flag, it gets one of its own, with a fresh `id`. |
 | does not meet it any more: it was fixed, guarded or removed | is removed. |
 | meets it, and the Flow now says it is on purpose in every situation | is removed. |
@@ -119,6 +126,6 @@ The Step still says what the code does, in both. "On purpose" is written for a d
 
 ## Tell the Builder
 
-One line per Flag you wrote: its Flow, its title, and its `walkthrough.moment`. Leave its reason in the file, since the Builder rules before they read it. One line per Flag you removed, with what removed it: fixed, replaced or recorded as meant. A Flag you only repaired goes unsaid.
+One line per Flag you wrote: its Flow, its title, its `severity`, and its `walkthrough.moment`. Leave its reason in the file, since the Builder rules before they read it. One line per Flag you removed, with what removed it: fixed, replaced or recorded as meant. A Flag you only repaired goes unsaid.
 
 Say once, the first time in the knowledge base that Flags are written, what one is: something the app does that they may want to judge, as a bug or as meant.

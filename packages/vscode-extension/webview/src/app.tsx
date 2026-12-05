@@ -12,7 +12,7 @@ import type { Handed, Host, Page } from "./host";
 import { happenings, recordHappenings, type Happening } from "./happening-now";
 import { NothingMappedPage } from "./nothing-mapped-page";
 import { OverviewPage, useNow } from "./overview-page";
-import { currentCases, newCases, type Unreadable } from "./to-cases";
+import { currentCases, newCases, pressing, type Unreadable } from "./to-cases";
 import { toChanges } from "./to-changes";
 import { Toolbar } from "./toolbar";
 import { askPrompt, fixPrompt, flowOrder, toFlow } from "./to-flow";
@@ -289,6 +289,7 @@ function PageContent({
     <CasesBand
       casebook={casebook}
       fresh={waiting.length}
+      pressing={pressing(waiting)}
       under={underWay}
       judge={() => {
         // A closed Section gives way to the next one.

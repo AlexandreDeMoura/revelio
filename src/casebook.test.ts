@@ -46,6 +46,14 @@ describe("the Casebook file", () => {
     expect(readCasebook(file)).toEqual({ one: unfinished });
   });
 
+  test("keeps the severity the mapper expected, and refuses one it could not read again", () => {
+    const file = emptyFile();
+    const rated = { ...bug, seen: { ...bug.seen, severity: "high" as const } };
+    expect(changeCasebook(file, "one", rated, null)).toBe(true);
+    expect(() => changeCasebook(file, "two", { ...bug, seen: { ...bug.seen, severity: "urgent" } } as unknown as CasebookEntry, null)).toThrow();
+    expect(readCasebook(file)).toEqual({ one: rated });
+  });
+
   // Another window may have judged the Case since this one read the Casebook.
   test("refuses a change made from an entry that is no longer the one kept", () => {
     const file = emptyFile();
