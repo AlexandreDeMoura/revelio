@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- **Install Revelio** uses `npm init revelio@latest`, and installs in the folder that has your app's `package.json`.
+- **Bug or Feature?** shows the Cases the mapper expects to be high first and the low ones last. The Overview counts the low ones separately.
+- After your Ruling, a Case shows the severity the mapper expected.
+
 ## 0.2.0
 
 - The extension page is the same as the project README.
